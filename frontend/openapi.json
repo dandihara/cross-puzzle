@@ -1,0 +1,806 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "낱말한판 API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/games/crossword/today": {
+      "get": {
+        "summary": "Today",
+        "operationId": "today_api_games_crossword_today_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Today Api Games Crossword Today Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices": {
+      "post": {
+        "summary": "Devices",
+        "operationId": "devices_api_devices_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Nickname",
+        "operationId": "nickname_api_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/crossword/puzzles/{day}": {
+      "get": {
+        "summary": "Puzzle",
+        "operationId": "puzzle_api_games_crossword_puzzles__day__get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Puzzle"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/crossword/progress/{day}": {
+      "get": {
+        "summary": "Get Progress",
+        "operationId": "get_progress_api_games_crossword_progress__day__get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update Progress",
+        "operationId": "update_progress_api_games_crossword_progress__day__put",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Action"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/link-codes": {
+      "post": {
+        "summary": "Link",
+        "operationId": "link_api_link_codes_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/link-codes/redeem": {
+      "post": {
+        "summary": "Redeem",
+        "operationId": "redeem_api_link_codes_redeem_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Redeem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Action": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "title": "Request Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submit",
+              "initial",
+              "letter",
+              "word"
+            ],
+            "title": "Action"
+          },
+          "word_id": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Word Id"
+          },
+          "guess": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Guess",
+            "default": ""
+          },
+          "cell": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 80.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "request_id",
+          "action",
+          "word_id"
+        ],
+        "title": "Action"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Items": {
+        "properties": {
+          "initial": {
+            "type": "integer",
+            "title": "Initial",
+            "default": 2
+          },
+          "letter": {
+            "type": "integer",
+            "title": "Letter",
+            "default": 1
+          },
+          "word": {
+            "type": "integer",
+            "title": "Word",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "initial",
+          "letter",
+          "word"
+        ],
+        "title": "Items"
+      },
+      "LinkCode": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "expires_at": {
+            "type": "number",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "LinkCode"
+      },
+      "Profile": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "xp": {
+            "type": "integer",
+            "title": "Xp",
+            "default": 0
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak",
+            "default": 0
+          },
+          "rank": {
+            "type": "string",
+            "title": "Rank",
+            "default": "낱말 새싹"
+          },
+          "avatar": {
+            "type": "string",
+            "enum": [
+              "rat",
+              "ox",
+              "tiger",
+              "rabbit",
+              "dragon",
+              "snake",
+              "horse",
+              "sheep",
+              "monkey",
+              "rooster",
+              "dog",
+              "pig"
+            ],
+            "title": "Avatar",
+            "default": "tiger"
+          },
+          "frame": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "pink",
+              "mint",
+              "gold"
+            ],
+            "title": "Frame",
+            "default": "blue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "nickname",
+          "xp",
+          "streak",
+          "rank",
+          "avatar",
+          "frame"
+        ],
+        "title": "Profile"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rat",
+                  "ox",
+                  "tiger",
+                  "rabbit",
+                  "dragon",
+                  "snake",
+                  "horse",
+                  "sheep",
+                  "monkey",
+                  "rooster",
+                  "dog",
+                  "pig"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "blue",
+                  "pink",
+                  "mint",
+                  "gold"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileUpdate"
+      },
+      "Progress": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "drafts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Drafts"
+          },
+          "solved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Solved"
+          },
+          "hinted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hinted"
+          },
+          "revealed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Revealed"
+          },
+          "initials": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Initials"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score",
+            "default": 0
+          },
+          "combo": {
+            "type": "integer",
+            "title": "Combo",
+            "default": 1
+          },
+          "hints_used": {
+            "type": "integer",
+            "title": "Hints Used",
+            "default": 0
+          },
+          "items": {
+            "$ref": "#/components/schemas/Items"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "elapsed_seconds": {
+            "type": "integer",
+            "title": "Elapsed Seconds",
+            "default": 0
+          },
+          "completed": {
+            "type": "boolean",
+            "title": "Completed",
+            "default": false
+          },
+          "stars": {
+            "type": "integer",
+            "title": "Stars",
+            "default": 0
+          },
+          "xp_awarded": {
+            "type": "integer",
+            "title": "Xp Awarded",
+            "default": 0
+          },
+          "logs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Logs"
+          },
+          "last_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Correct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "drafts",
+          "solved",
+          "hinted",
+          "revealed",
+          "initials",
+          "score",
+          "combo",
+          "hints_used",
+          "items",
+          "started_at",
+          "elapsed_seconds",
+          "completed",
+          "stars",
+          "xp_awarded",
+          "logs",
+          "last_correct"
+        ],
+        "title": "Progress"
+      },
+      "Puzzle": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "default": 9
+          },
+          "sample": {
+            "type": "boolean",
+            "title": "Sample",
+            "default": true
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/Word"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "size",
+          "sample",
+          "words"
+        ],
+        "title": "Puzzle"
+      },
+      "Redeem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{12}$",
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "Redeem"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Word": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "col": {
+            "type": "integer",
+            "title": "Col"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "across",
+              "down"
+            ],
+            "title": "Direction"
+          },
+          "length": {
+            "type": "integer",
+            "title": "Length"
+          },
+          "clue": {
+            "type": "string",
+            "title": "Clue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "row",
+          "col",
+          "direction",
+          "length",
+          "clue"
+        ],
+        "title": "Word"
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.pyc
+*.egg-info/
 *.sqlite3*
 .env
 .env.*
@@ -13,3 +14,5 @@ __pycache__/
 .claude/
 test-results/
 playwright-report/
+CLAUDE_HANDOFF.md
+docs/Codex-return.md

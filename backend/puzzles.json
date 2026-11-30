@@ -1,0 +1,1087 @@
+[
+  [
+    {
+      "answer": "자전거",
+      "row": 0,
+      "col": 1,
+      "direction": "across",
+      "clue": "페달을 밟아 두 바퀴로 달리는 탈것",
+      "number": 1,
+      "id": "1a"
+    },
+    {
+      "answer": "자동차",
+      "row": 0,
+      "col": 1,
+      "direction": "down",
+      "clue": "도로 위를 달리는 네 바퀴 탈것",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "거미",
+      "row": 0,
+      "col": 3,
+      "direction": "down",
+      "clue": "여덟 개의 다리로 줄을 짜는 동물",
+      "number": 2,
+      "id": "2d"
+    },
+    {
+      "answer": "미술",
+      "row": 1,
+      "col": 3,
+      "direction": "across",
+      "clue": "그리거나 만드는 활동을 배우는 과목",
+      "number": 3,
+      "id": "3a"
+    },
+    {
+      "answer": "술래",
+      "row": 1,
+      "col": 4,
+      "direction": "down",
+      "clue": "숨은 친구들을 찾아다니는 역할",
+      "number": 4,
+      "id": "4d"
+    },
+    {
+      "answer": "차표",
+      "row": 2,
+      "col": 1,
+      "direction": "across",
+      "clue": "기차나 버스를 타기 위해 사는 표",
+      "number": 5,
+      "id": "5a"
+    },
+    {
+      "answer": "표범",
+      "row": 2,
+      "col": 2,
+      "direction": "down",
+      "clue": "몸에 검은 무늬가 있는 고양잇과 동물",
+      "number": 6,
+      "id": "6d"
+    },
+    {
+      "answer": "범인",
+      "row": 3,
+      "col": 2,
+      "direction": "across",
+      "clue": "범죄를 저지른 사람",
+      "number": 7,
+      "id": "7a"
+    },
+    {
+      "answer": "인사",
+      "row": 3,
+      "col": 3,
+      "direction": "down",
+      "clue": "만나거나 헤어질 때 건네는 말과 몸짓",
+      "number": 8,
+      "id": "8d"
+    },
+    {
+      "answer": "사과",
+      "row": 4,
+      "col": 3,
+      "direction": "across",
+      "clue": "빨갛거나 초록빛인 둥근 과일",
+      "number": 9,
+      "id": "9a"
+    },
+    {
+      "answer": "과자",
+      "row": 4,
+      "col": 4,
+      "direction": "down",
+      "clue": "봉지를 뜯어 바삭하게 먹는 간식",
+      "number": 10,
+      "id": "10d"
+    },
+    {
+      "answer": "자석",
+      "row": 5,
+      "col": 4,
+      "direction": "across",
+      "clue": "쇠붙이를 끌어당기는 물체",
+      "number": 11,
+      "id": "11a"
+    },
+    {
+      "answer": "석양",
+      "row": 5,
+      "col": 5,
+      "direction": "down",
+      "clue": "해 질 무렵 서쪽 하늘의 붉은 빛",
+      "number": 12,
+      "id": "12d"
+    },
+    {
+      "answer": "양말",
+      "row": 6,
+      "col": 5,
+      "direction": "across",
+      "clue": "신발 안에서 발을 감싸는 옷",
+      "number": 13,
+      "id": "13a"
+    },
+    {
+      "answer": "말풍선",
+      "row": 6,
+      "col": 6,
+      "direction": "down",
+      "clue": "만화에서 대사를 담는 테두리",
+      "number": 14,
+      "id": "14d"
+    },
+    {
+      "answer": "선물",
+      "row": 8,
+      "col": 6,
+      "direction": "across",
+      "clue": "마음을 담아 다른 사람에게 주는 물건",
+      "number": 15,
+      "id": "15a"
+    }
+  ],
+  [
+    {
+      "answer": "가방",
+      "row": 0,
+      "col": 0,
+      "direction": "down",
+      "clue": "물건을 넣고 들거나 메는 물건",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "방학",
+      "row": 1,
+      "col": 0,
+      "direction": "across",
+      "clue": "학교 수업을 일정 기간 쉬는 때",
+      "number": 2,
+      "id": "2a"
+    },
+    {
+      "answer": "학교",
+      "row": 1,
+      "col": 1,
+      "direction": "down",
+      "clue": "학생들이 함께 배우러 가는 곳",
+      "number": 3,
+      "id": "3d"
+    },
+    {
+      "answer": "교실",
+      "row": 2,
+      "col": 1,
+      "direction": "across",
+      "clue": "책상과 칠판이 있는 배움의 방",
+      "number": 4,
+      "id": "4a"
+    },
+    {
+      "answer": "실내",
+      "row": 2,
+      "col": 2,
+      "direction": "down",
+      "clue": "건물의 바깥이 아닌 안쪽 공간",
+      "number": 5,
+      "id": "5d"
+    },
+    {
+      "answer": "내일",
+      "row": 3,
+      "col": 2,
+      "direction": "across",
+      "clue": "오늘의 다음 날",
+      "number": 6,
+      "id": "6a"
+    },
+    {
+      "answer": "일기",
+      "row": 3,
+      "col": 3,
+      "direction": "down",
+      "clue": "하루의 일을 날짜별로 적은 글",
+      "number": 7,
+      "id": "7d"
+    },
+    {
+      "answer": "기상",
+      "row": 4,
+      "col": 3,
+      "direction": "across",
+      "clue": "잠자리에서 일어나는 일",
+      "number": 8,
+      "id": "8a"
+    },
+    {
+      "answer": "상상",
+      "row": 4,
+      "col": 4,
+      "direction": "down",
+      "clue": "눈앞에 없는 모습을 마음속으로 그리는 일",
+      "number": 9,
+      "id": "9d"
+    },
+    {
+      "answer": "연필",
+      "row": 4,
+      "col": 7,
+      "direction": "down",
+      "clue": "흑연 심으로 글씨를 쓰는 도구",
+      "number": 10,
+      "id": "10d"
+    },
+    {
+      "answer": "상어",
+      "row": 5,
+      "col": 4,
+      "direction": "across",
+      "clue": "날카로운 이빨로 먹이를 잡는 바다 물고기",
+      "number": 11,
+      "id": "11a"
+    },
+    {
+      "answer": "어부",
+      "row": 5,
+      "col": 5,
+      "direction": "down",
+      "clue": "물고기 잡는 일을 직업으로 하는 사람",
+      "number": 12,
+      "id": "12d"
+    },
+    {
+      "answer": "필통",
+      "row": 5,
+      "col": 7,
+      "direction": "across",
+      "clue": "연필과 지우개를 넣어 두는 통",
+      "number": 13,
+      "id": "13a"
+    },
+    {
+      "answer": "통나무",
+      "row": 5,
+      "col": 8,
+      "direction": "down",
+      "clue": "껍질을 벗기거나 가지를 친 나무줄기",
+      "number": 14,
+      "id": "14d"
+    },
+    {
+      "answer": "부채",
+      "row": 6,
+      "col": 5,
+      "direction": "across",
+      "clue": "손으로 흔들어 바람을 일으키는 도구",
+      "number": 15,
+      "id": "15a"
+    },
+    {
+      "answer": "채소",
+      "row": 6,
+      "col": 6,
+      "direction": "down",
+      "clue": "밭에서 길러 먹는 잎과 뿌리 등",
+      "number": 16,
+      "id": "16d"
+    },
+    {
+      "answer": "소나무",
+      "row": 7,
+      "col": 6,
+      "direction": "across",
+      "clue": "겨울에도 푸른 바늘잎을 가진 나무",
+      "number": 17,
+      "id": "17a"
+    },
+    {
+      "answer": "나무",
+      "row": 7,
+      "col": 7,
+      "direction": "down",
+      "clue": "줄기와 가지를 뻗으며 자라는 식물",
+      "number": 18,
+      "id": "18d"
+    }
+  ],
+  [
+    {
+      "answer": "화가",
+      "row": 0,
+      "col": 0,
+      "direction": "down",
+      "clue": "그림 그리는 일을 직업으로 삼는 사람",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "가방",
+      "row": 1,
+      "col": 0,
+      "direction": "across",
+      "clue": "물건을 넣고 들거나 메는 물건",
+      "number": 2,
+      "id": "2a"
+    },
+    {
+      "answer": "방학",
+      "row": 1,
+      "col": 1,
+      "direction": "down",
+      "clue": "학교 수업을 일정 기간 쉬는 때",
+      "number": 3,
+      "id": "3d"
+    },
+    {
+      "answer": "학교",
+      "row": 2,
+      "col": 1,
+      "direction": "across",
+      "clue": "학생들이 함께 배우러 가는 곳",
+      "number": 4,
+      "id": "4a"
+    },
+    {
+      "answer": "교실",
+      "row": 2,
+      "col": 2,
+      "direction": "down",
+      "clue": "책상과 칠판이 있는 배움의 방",
+      "number": 5,
+      "id": "5d"
+    },
+    {
+      "answer": "실내",
+      "row": 3,
+      "col": 2,
+      "direction": "across",
+      "clue": "건물의 바깥이 아닌 안쪽 공간",
+      "number": 6,
+      "id": "6a"
+    },
+    {
+      "answer": "내일",
+      "row": 3,
+      "col": 3,
+      "direction": "down",
+      "clue": "오늘의 다음 날",
+      "number": 7,
+      "id": "7d"
+    },
+    {
+      "answer": "일기",
+      "row": 4,
+      "col": 3,
+      "direction": "across",
+      "clue": "하루의 일을 날짜별로 적은 글",
+      "number": 8,
+      "id": "8a"
+    },
+    {
+      "answer": "기상",
+      "row": 4,
+      "col": 4,
+      "direction": "down",
+      "clue": "잠자리에서 일어나는 일",
+      "number": 9,
+      "id": "9d"
+    },
+    {
+      "answer": "연필",
+      "row": 4,
+      "col": 7,
+      "direction": "down",
+      "clue": "흑연 심으로 글씨를 쓰는 도구",
+      "number": 10,
+      "id": "10d"
+    },
+    {
+      "answer": "상어",
+      "row": 5,
+      "col": 4,
+      "direction": "across",
+      "clue": "날카로운 이빨로 먹이를 잡는 바다 물고기",
+      "number": 11,
+      "id": "11a"
+    },
+    {
+      "answer": "어부",
+      "row": 5,
+      "col": 5,
+      "direction": "down",
+      "clue": "물고기 잡는 일을 직업으로 하는 사람",
+      "number": 12,
+      "id": "12d"
+    },
+    {
+      "answer": "필통",
+      "row": 5,
+      "col": 7,
+      "direction": "across",
+      "clue": "연필과 지우개를 넣어 두는 통",
+      "number": 13,
+      "id": "13a"
+    },
+    {
+      "answer": "통나무",
+      "row": 5,
+      "col": 8,
+      "direction": "down",
+      "clue": "껍질을 벗기거나 가지를 친 나무줄기",
+      "number": 14,
+      "id": "14d"
+    },
+    {
+      "answer": "부채",
+      "row": 6,
+      "col": 5,
+      "direction": "across",
+      "clue": "손으로 흔들어 바람을 일으키는 도구",
+      "number": 15,
+      "id": "15a"
+    },
+    {
+      "answer": "채소",
+      "row": 6,
+      "col": 6,
+      "direction": "down",
+      "clue": "밭에서 길러 먹는 잎과 뿌리 등",
+      "number": 16,
+      "id": "16d"
+    },
+    {
+      "answer": "소나무",
+      "row": 7,
+      "col": 6,
+      "direction": "across",
+      "clue": "겨울에도 푸른 바늘잎을 가진 나무",
+      "number": 17,
+      "id": "17a"
+    },
+    {
+      "answer": "나비",
+      "row": 7,
+      "col": 7,
+      "direction": "down",
+      "clue": "고운 날개로 꽃 사이를 날아다니는 곤충",
+      "number": 18,
+      "id": "18d"
+    }
+  ],
+  [
+    {
+      "answer": "동화",
+      "row": 0,
+      "col": 0,
+      "direction": "down",
+      "clue": "어린이를 위해 지은 이야기",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "화분",
+      "row": 1,
+      "col": 0,
+      "direction": "across",
+      "clue": "흙을 담아 식물을 기르는 그릇",
+      "number": 2,
+      "id": "2a"
+    },
+    {
+      "answer": "분수",
+      "row": 1,
+      "col": 1,
+      "direction": "down",
+      "clue": "물을 위로 뿜어 올리는 시설",
+      "number": 3,
+      "id": "3d"
+    },
+    {
+      "answer": "수영",
+      "row": 2,
+      "col": 1,
+      "direction": "across",
+      "clue": "팔과 다리로 물속을 헤엄치는 운동",
+      "number": 4,
+      "id": "4a"
+    },
+    {
+      "answer": "영화",
+      "row": 2,
+      "col": 2,
+      "direction": "down",
+      "clue": "극장의 큰 화면으로 감상하는 이야기",
+      "number": 5,
+      "id": "5d"
+    },
+    {
+      "answer": "화가",
+      "row": 3,
+      "col": 2,
+      "direction": "across",
+      "clue": "그림 그리는 일을 직업으로 삼는 사람",
+      "number": 6,
+      "id": "6a"
+    },
+    {
+      "answer": "가방",
+      "row": 3,
+      "col": 3,
+      "direction": "down",
+      "clue": "물건을 넣고 들거나 메는 물건",
+      "number": 7,
+      "id": "7d"
+    },
+    {
+      "answer": "방학",
+      "row": 4,
+      "col": 3,
+      "direction": "across",
+      "clue": "학교 수업을 일정 기간 쉬는 때",
+      "number": 8,
+      "id": "8a"
+    },
+    {
+      "answer": "학교",
+      "row": 4,
+      "col": 4,
+      "direction": "down",
+      "clue": "학생들이 함께 배우러 가는 곳",
+      "number": 9,
+      "id": "9d"
+    },
+    {
+      "answer": "교실",
+      "row": 5,
+      "col": 4,
+      "direction": "across",
+      "clue": "책상과 칠판이 있는 배움의 방",
+      "number": 10,
+      "id": "10a"
+    },
+    {
+      "answer": "실내",
+      "row": 5,
+      "col": 5,
+      "direction": "down",
+      "clue": "건물의 바깥이 아닌 안쪽 공간",
+      "number": 11,
+      "id": "11d"
+    },
+    {
+      "answer": "내일",
+      "row": 6,
+      "col": 5,
+      "direction": "across",
+      "clue": "오늘의 다음 날",
+      "number": 12,
+      "id": "12a"
+    },
+    {
+      "answer": "일기",
+      "row": 6,
+      "col": 6,
+      "direction": "down",
+      "clue": "하루의 일을 날짜별로 적은 글",
+      "number": 13,
+      "id": "13d"
+    },
+    {
+      "answer": "기상",
+      "row": 7,
+      "col": 6,
+      "direction": "across",
+      "clue": "잠자리에서 일어나는 일",
+      "number": 14,
+      "id": "14a"
+    },
+    {
+      "answer": "상자",
+      "row": 7,
+      "col": 7,
+      "direction": "down",
+      "clue": "물건을 담는 네모난 통",
+      "number": 15,
+      "id": "15d"
+    },
+    {
+      "answer": "자석",
+      "row": 8,
+      "col": 7,
+      "direction": "across",
+      "clue": "쇠붙이를 끌어당기는 물체",
+      "number": 16,
+      "id": "16a"
+    }
+  ],
+  [
+    {
+      "answer": "호수",
+      "row": 0,
+      "col": 0,
+      "direction": "down",
+      "clue": "육지에 둘러싸인 넓은 물",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "수영",
+      "row": 1,
+      "col": 0,
+      "direction": "across",
+      "clue": "팔과 다리로 물속을 헤엄치는 운동",
+      "number": 2,
+      "id": "2a"
+    },
+    {
+      "answer": "영화",
+      "row": 1,
+      "col": 1,
+      "direction": "down",
+      "clue": "극장의 큰 화면으로 감상하는 이야기",
+      "number": 3,
+      "id": "3d"
+    },
+    {
+      "answer": "화가",
+      "row": 2,
+      "col": 1,
+      "direction": "across",
+      "clue": "그림 그리는 일을 직업으로 삼는 사람",
+      "number": 4,
+      "id": "4a"
+    },
+    {
+      "answer": "가방",
+      "row": 2,
+      "col": 2,
+      "direction": "down",
+      "clue": "물건을 넣고 들거나 메는 물건",
+      "number": 5,
+      "id": "5d"
+    },
+    {
+      "answer": "방학",
+      "row": 3,
+      "col": 2,
+      "direction": "across",
+      "clue": "학교 수업을 일정 기간 쉬는 때",
+      "number": 6,
+      "id": "6a"
+    },
+    {
+      "answer": "학교",
+      "row": 3,
+      "col": 3,
+      "direction": "down",
+      "clue": "학생들이 함께 배우러 가는 곳",
+      "number": 7,
+      "id": "7d"
+    },
+    {
+      "answer": "교실",
+      "row": 4,
+      "col": 3,
+      "direction": "across",
+      "clue": "책상과 칠판이 있는 배움의 방",
+      "number": 8,
+      "id": "8a"
+    },
+    {
+      "answer": "실내",
+      "row": 4,
+      "col": 4,
+      "direction": "down",
+      "clue": "건물의 바깥이 아닌 안쪽 공간",
+      "number": 9,
+      "id": "9d"
+    },
+    {
+      "answer": "내일",
+      "row": 5,
+      "col": 4,
+      "direction": "across",
+      "clue": "오늘의 다음 날",
+      "number": 10,
+      "id": "10a"
+    },
+    {
+      "answer": "일기",
+      "row": 5,
+      "col": 5,
+      "direction": "down",
+      "clue": "하루의 일을 날짜별로 적은 글",
+      "number": 11,
+      "id": "11d"
+    },
+    {
+      "answer": "기차",
+      "row": 6,
+      "col": 5,
+      "direction": "across",
+      "clue": "긴 철길 위를 달리는 여러 칸의 탈것",
+      "number": 12,
+      "id": "12a"
+    },
+    {
+      "answer": "차표",
+      "row": 6,
+      "col": 6,
+      "direction": "down",
+      "clue": "기차나 버스를 타기 위해 사는 표",
+      "number": 13,
+      "id": "13d"
+    },
+    {
+      "answer": "표범",
+      "row": 7,
+      "col": 6,
+      "direction": "across",
+      "clue": "몸에 검은 무늬가 있는 고양잇과 동물",
+      "number": 14,
+      "id": "14a"
+    },
+    {
+      "answer": "범인",
+      "row": 7,
+      "col": 7,
+      "direction": "down",
+      "clue": "범죄를 저지른 사람",
+      "number": 15,
+      "id": "15d"
+    },
+    {
+      "answer": "인사",
+      "row": 8,
+      "col": 7,
+      "direction": "across",
+      "clue": "만나거나 헤어질 때 건네는 말과 몸짓",
+      "number": 16,
+      "id": "16a"
+    }
+  ],
+  [
+    {
+      "answer": "자전거",
+      "row": 0,
+      "col": 0,
+      "direction": "across",
+      "clue": "페달을 밟아 두 바퀴로 달리는 탈것",
+      "number": 1,
+      "id": "1a"
+    },
+    {
+      "answer": "자동차",
+      "row": 0,
+      "col": 0,
+      "direction": "down",
+      "clue": "도로 위를 달리는 네 바퀴 탈것",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "거미",
+      "row": 0,
+      "col": 2,
+      "direction": "down",
+      "clue": "여덟 개의 다리로 줄을 짜는 동물",
+      "number": 2,
+      "id": "2d"
+    },
+    {
+      "answer": "미소",
+      "row": 1,
+      "col": 2,
+      "direction": "across",
+      "clue": "입가에 살짝 피어나는 웃음",
+      "number": 3,
+      "id": "3a"
+    },
+    {
+      "answer": "소금",
+      "row": 1,
+      "col": 3,
+      "direction": "down",
+      "clue": "음식의 짠맛을 내는 하얀 알갱이",
+      "number": 4,
+      "id": "4d"
+    },
+    {
+      "answer": "내일",
+      "row": 1,
+      "col": 5,
+      "direction": "down",
+      "clue": "오늘의 다음 날",
+      "number": 5,
+      "id": "5d"
+    },
+    {
+      "answer": "차표",
+      "row": 2,
+      "col": 0,
+      "direction": "across",
+      "clue": "기차나 버스를 타기 위해 사는 표",
+      "number": 6,
+      "id": "6a"
+    },
+    {
+      "answer": "표범",
+      "row": 2,
+      "col": 1,
+      "direction": "down",
+      "clue": "몸에 검은 무늬가 있는 고양잇과 동물",
+      "number": 7,
+      "id": "7d"
+    },
+    {
+      "answer": "금요일",
+      "row": 2,
+      "col": 3,
+      "direction": "across",
+      "clue": "목요일 다음, 토요일 전인 날",
+      "number": 8,
+      "id": "8a"
+    },
+    {
+      "answer": "요리",
+      "row": 2,
+      "col": 4,
+      "direction": "down",
+      "clue": "재료를 손질하고 익혀 음식을 만드는 일",
+      "number": 9,
+      "id": "9d"
+    },
+    {
+      "answer": "범인",
+      "row": 3,
+      "col": 1,
+      "direction": "across",
+      "clue": "범죄를 저지른 사람",
+      "number": 10,
+      "id": "10a"
+    },
+    {
+      "answer": "인사",
+      "row": 3,
+      "col": 2,
+      "direction": "down",
+      "clue": "만나거나 헤어질 때 건네는 말과 몸짓",
+      "number": 11,
+      "id": "11d"
+    },
+    {
+      "answer": "사과",
+      "row": 4,
+      "col": 2,
+      "direction": "across",
+      "clue": "빨갛거나 초록빛인 둥근 과일",
+      "number": 12,
+      "id": "12a"
+    },
+    {
+      "answer": "과자",
+      "row": 4,
+      "col": 3,
+      "direction": "down",
+      "clue": "봉지를 뜯어 바삭하게 먹는 간식",
+      "number": 13,
+      "id": "13d"
+    },
+    {
+      "answer": "자석",
+      "row": 5,
+      "col": 3,
+      "direction": "across",
+      "clue": "쇠붙이를 끌어당기는 물체",
+      "number": 14,
+      "id": "14a"
+    },
+    {
+      "answer": "석양",
+      "row": 5,
+      "col": 4,
+      "direction": "down",
+      "clue": "해 질 무렵 서쪽 하늘의 붉은 빛",
+      "number": 15,
+      "id": "15d"
+    },
+    {
+      "answer": "양말",
+      "row": 6,
+      "col": 4,
+      "direction": "across",
+      "clue": "신발 안에서 발을 감싸는 옷",
+      "number": 16,
+      "id": "16a"
+    },
+    {
+      "answer": "말풍선",
+      "row": 6,
+      "col": 5,
+      "direction": "down",
+      "clue": "만화에서 대사를 담는 테두리",
+      "number": 17,
+      "id": "17d"
+    },
+    {
+      "answer": "풍선",
+      "row": 8,
+      "col": 4,
+      "direction": "across",
+      "clue": "공기를 넣으면 둥글게 부푸는 장난감",
+      "number": 18,
+      "id": "18a"
+    }
+  ],
+  [
+    {
+      "answer": "기차",
+      "row": 0,
+      "col": 0,
+      "direction": "down",
+      "clue": "긴 철길 위를 달리는 여러 칸의 탈것",
+      "number": 1,
+      "id": "1d"
+    },
+    {
+      "answer": "차표",
+      "row": 1,
+      "col": 0,
+      "direction": "across",
+      "clue": "기차나 버스를 타기 위해 사는 표",
+      "number": 2,
+      "id": "2a"
+    },
+    {
+      "answer": "표범",
+      "row": 1,
+      "col": 1,
+      "direction": "down",
+      "clue": "몸에 검은 무늬가 있는 고양잇과 동물",
+      "number": 3,
+      "id": "3d"
+    },
+    {
+      "answer": "범인",
+      "row": 2,
+      "col": 1,
+      "direction": "across",
+      "clue": "범죄를 저지른 사람",
+      "number": 4,
+      "id": "4a"
+    },
+    {
+      "answer": "인사",
+      "row": 2,
+      "col": 2,
+      "direction": "down",
+      "clue": "만나거나 헤어질 때 건네는 말과 몸짓",
+      "number": 5,
+      "id": "5d"
+    },
+    {
+      "answer": "사과",
+      "row": 3,
+      "col": 2,
+      "direction": "across",
+      "clue": "빨갛거나 초록빛인 둥근 과일",
+      "number": 6,
+      "id": "6a"
+    },
+    {
+      "answer": "과자",
+      "row": 3,
+      "col": 3,
+      "direction": "down",
+      "clue": "봉지를 뜯어 바삭하게 먹는 간식",
+      "number": 7,
+      "id": "7d"
+    },
+    {
+      "answer": "자전거",
+      "row": 4,
+      "col": 3,
+      "direction": "across",
+      "clue": "페달을 밟아 두 바퀴로 달리는 탈것",
+      "number": 8,
+      "id": "8a"
+    },
+    {
+      "answer": "거미",
+      "row": 4,
+      "col": 5,
+      "direction": "down",
+      "clue": "여덟 개의 다리로 줄을 짜는 동물",
+      "number": 9,
+      "id": "9d"
+    },
+    {
+      "answer": "미소",
+      "row": 5,
+      "col": 5,
+      "direction": "across",
+      "clue": "입가에 살짝 피어나는 웃음",
+      "number": 10,
+      "id": "10a"
+    },
+    {
+      "answer": "소나무",
+      "row": 5,
+      "col": 6,
+      "direction": "down",
+      "clue": "겨울에도 푸른 바늘잎을 가진 나무",
+      "number": 11,
+      "id": "11d"
+    },
+    {
+      "answer": "연필",
+      "row": 6,
+      "col": 3,
+      "direction": "across",
+      "clue": "흑연 심으로 글씨를 쓰는 도구",
+      "number": 12,
+      "id": "12a"
+    },
+    {
+      "answer": "필통",
+      "row": 6,
+      "col": 4,
+      "direction": "down",
+      "clue": "연필과 지우개를 넣어 두는 통",
+      "number": 13,
+      "id": "13d"
+    },
+    {
+      "answer": "나무",
+      "row": 6,
+      "col": 6,
+      "direction": "across",
+      "clue": "줄기와 가지를 뻗으며 자라는 식물",
+      "number": 14,
+      "id": "14a"
+    },
+    {
+      "answer": "통나무",
+      "row": 7,
+      "col": 4,
+      "direction": "across",
+      "clue": "껍질을 벗기거나 가지를 친 나무줄기",
+      "number": 15,
+      "id": "15a"
+    },
+    {
+      "answer": "나비",
+      "row": 7,
+      "col": 5,
+      "direction": "down",
+      "clue": "고운 날개로 꽃 사이를 날아다니는 곤충",
+      "number": 16,
+      "id": "16d"
+    }
+  ]
+]
