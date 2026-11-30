@@ -55,11 +55,22 @@ test('wardrobe persists friend/frame and in-game change preserves puzzle state',
   const date = await page.request.get('/api/games/crossword/today').then(r => r.json());
   const ordinal = Math.floor(Date.parse(`${date.date}T00:00:00Z`) / 86400000) + 719163;
   const first = boards[ordinal % boards.length][0];
+  // Reproduce a fast server commit followed by a slow browser response: server polling
+  // alone must not make the test capture the previous, still-rendered score.
+  await page.route('**/api/games/crossword/progress/*', async route => {
+    if (route.request().method() === 'PUT' && route.request().postDataJSON().action === 'submit') {
+      const response = await route.fetch();
+      await new Promise(resolve => setTimeout(resolve, 300));
+      await route.fulfill({ response });
+    } else await route.continue();
+  });
   await openWord(page, first);
   await page.getByLabel('선택한 낱말의 정답').fill(first.answer);
   await page.getByRole('button', { name: /^정답!/ }).click();
   await expect.poll(async () => page.request.get(`/api/games/crossword/progress/${date.date}`).then(r => r.json()).then(p => p.solved.length)).toBe(1);
-  const before = await page.locator('.score-lcd strong').textContent();
+  const saved = await page.request.get(`/api/games/crossword/progress/${date.date}`).then(r => r.json());
+  const before = String(saved.score).padStart(6, '0');
+  await expect(page.locator('.score-lcd strong')).toHaveText(before);
   await page.getByRole('button', { name: '친구 바꾸기' }).click();
   await page.getByRole('button', { name: '여의 용', exact: true }).click();
   await expect(page.locator('.arcade')).toHaveClass(/avatar-theme-dragon/);
