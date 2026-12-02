@@ -9,3 +9,4 @@
 - Before publication verify actual GitHub authentication and push rights for dandihara/cross-puzzle noninteractively. Codex owns final commit/push. No force push.
 - Checkpoint major stages to local docs/Codex-return.md. Respect the user's conditional usage-limit wait policy.
 - Every new cosmetic must pass docs/cosmetic-acceptance.md. Verify anatomical anchors and front/back occlusion; hats must wrap the head, not merely cover it. Check all six hair bases, lateral hair leakage, under-brim fringe, low ponytail attachment, mobile clipping, and persisted rendering across all games. Do not mark visual approval from data-only tests.
+- Keep product copy brief. Omit decorative subtitles and repeated explanations from game cards and action buttons. No permanent lobby speech bubble. Put necessary rules and controls in contextual help.

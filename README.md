@@ -66,3 +66,8 @@ npm run build
 - [AdSense 심사·광고 적용 단계](docs/ads-plan.md)
 
 비밀 정보, 원본 제안서 PDF, 로컬 DB·백업·실행 로그는 Git에서 제외합니다. 기존 게임의 이미지·음원은 복제하지 않았습니다. 새 그림은 내장 ImageGen, 새 음원은 Sonilo API로 생성했고 원본·프롬프트·출처를 보관합니다. Sonilo 키는 로컬 비공개 설정에만 둡니다. 정식 공개 서비스 전에는 콘텐츠 검수, 데이터 보관·삭제 절차, 배포 운영과 부하 검증이 필요합니다.
+
+
+공개 체험: https://cross-puzzle.vercel.app
+
+[코드와 CS 해설](docs/engineering-guide.md)은 프런트 상태 관리, 착용 합성, 서버 규칙, 멱등 요청·동시성, Firestore 저장과 배포 구조를 설명합니다. [작업 결과](docs/final-report.md)에서 검증과 후속 범위를 확인할 수 있습니다.

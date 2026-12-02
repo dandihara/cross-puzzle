@@ -1,0 +1,17 @@
+{
+  "created": "2026-12-02",
+  "file": "frontend/public/assets/worn-outfits-v2.png",
+  "size": [
+    1619,
+    971
+  ],
+  "sha256": "a746327c67df9ff57218b3886a70ceea981d13cd44705fd00d624e92b25a5e16",
+  "creation_tool": "built-in ImageGen",
+  "source_id": "exec-cfbf08a7-a89f-494a-bcb6-5c3d6487f2e5",
+  "references": [
+    "human-bases-v1.png",
+    "fashion-tops-v1.png"
+  ],
+  "source_is_generated_original": true,
+  "notes": "worn-outfits-v2.md"
+}

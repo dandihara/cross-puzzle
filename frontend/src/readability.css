@@ -1,0 +1,37 @@
+/* Final readable typography: native Korean bold, without synthetic bitmap-like strokes. */
+body{font-synthesis:none;color:#25324a}
+button,input,select,textarea{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+button{font-weight:700;text-shadow:none!important;letter-spacing:0;line-height:1.45}
+.lobby-world p,.lobby-announcement,.room-profile p,.board-page p,.dialog-body p{font-weight:600;color:#35445b;line-height:1.7}
+.hub-brand h1{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:38px;font-weight:800;letter-spacing:-1.4px;-webkit-text-stroke:0;text-shadow:none;transform:none;color:#25324a}
+.hub-brand h1 span{color:#845100}
+.hub-brand h1 sup{color:#334564;text-shadow:none;font-weight:700}
+.hub-brand small{font-weight:700;color:#34455e}
+.cabinet-info h3,.lounge-heading h2,.room-title h2{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:700;letter-spacing:-.7px;line-height:1.4}
+.cabinet-info h3{font-size:25px}
+.orange-button{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:19px;text-shadow:none;letter-spacing:0}
+.game-cabinet .cabinet-info{display:flex;flex-direction:column;gap:16px;min-height:0;padding:20px}
+.cabinet-info h3{margin:0}
+.cabinet-info .orange-button{margin:0;min-height:54px;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:19px;font-weight:700}
+.cabinet-top,.mode-filters button,.lobby-nav button{font-weight:700;color:#334865}
+.avatar-stage{min-height:280px}
+.piece-face{width:82%;height:82%;inset:9%;display:block}
+.arcade{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:600;color:#25324a}
+.arcade .clue{font-weight:600;color:#25324a;line-height:1.65}
+.arcade .active-clue{font-weight:700;color:#25324a}
+@media(max-width:760px){
+ .hub-brand h1{white-space:nowrap;font-size:26px}
+ .avatar-stage{min-height:240px;height:240px}
+ .game-cabinet{grid-template-columns:104px minmax(0,1fr)}
+ .game-cabinet .cabinet-top{grid-column:1/-1}
+ .game-cabinet .cabinet-art{height:142px;min-height:142px;padding:0;align-items:center;justify-content:center}
+ .game-cabinet .cabinet-info{padding:16px 12px;justify-content:center;gap:12px}
+ .piece-game-preview{gap:4px;width:100%}
+ .piece-game-preview .piece-stone{width:45px;flex-shrink:0}
+ .piece-game-preview .piece-stone:last-child{transform:none}
+ .mini-crossword{width:82px;height:82px}
+ .piece-pickers{grid-template-columns:1fr}
+ .piece-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .piece-options button span{white-space:nowrap}
+}
+@media(max-width:760px){.hub-brand h1{letter-spacing:-1px}.cabinet-info h3{font-size:24px}.orange-button{font-size:18px}}

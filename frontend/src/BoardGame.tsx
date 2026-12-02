@@ -18,7 +18,6 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const [profile, setProfile] = useState<Profile | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [mode, setMode] = useState<'ai' | 'local'>('ai');
-  const [human, setHuman] = useState<1 | 2>(1);
   const [black, setBlack] = useState<Create['black_skin']>('tiger');
   const [white, setWhite] = useState<Create['white_skin']>('rabbit');
   const [setup, setSetup] = useState(true);
@@ -81,7 +80,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   function start() {
     if (!profile || pending) return;
     void send({ path: `${base}/matches`, body: { request_id: crypto.randomUUID(), mode,
-      human_color: human, black_skin: black, white_skin: white } });
+      human_color: 1, black_skin: black, white_skin: white } });
   }
   function action(kind: 'move' | 'resign', cell?: number) {
     if (!state || pending || busy || state.status !== 'playing' ||
@@ -110,19 +109,17 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   return <main class={`board-page board-page-${kind}`}>
     <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><h1>{title}</h1>
       <AudioControls scene="board" /><button class="chrome-button" onClick={() => setHelp(!help)} aria-expanded={help}>게임 방법</button></header>
-    <div class="board-intro"><HumanAvatar look={profile ?? undefined} /><div><b>{profile?.nickname ?? '연결 중'}님의 한판</b>
-      <p>{kind === 'gomoku' ? '마음을 읽고, 다섯 알을 이어 보세요.' : '한 수마다 뒤집히는 판, 마지막까지 함께.'}</p></div></div>
+    <div class="board-intro"><HumanAvatar look={profile ?? undefined} /><b>{profile?.nickname ?? '연결 중'}님의 한판</b></div>
     {help && <section class="board-help"><h2>게임 방법</h2>{kind === 'gomoku'
       ? <p>15×15 바둑판에서 흑부터 번갈아 놓습니다. 가로·세로·대각선으로 5개 이상 이어지면 승리합니다. 쌍삼과 쌍사는 둘 수 있지만 그것만으로 승리하지 않습니다.</p>
       : <p>흑부터 번갈아 놓습니다. 상대 돌을 내 돌 사이에 끼우면 모든 방향에서 뒤집습니다. 점으로 표시된 곳에 둘 수 있습니다. 둘 곳이 없으면 자동으로 차례를 넘기고, 양쪽 모두 둘 수 없을 때 돌이 많은 쪽이 이깁니다.</p>}
-      <p>컴퓨터 대국 또는 한 기기에서 2인이 플레이합니다. 방향키로 칸 이동, Enter로 착수할 수 있습니다.</p></section>}
+      <p>컴퓨터랑, 또는 친구와 같은 화면에서 번갈아 즐겨요. 방향키로 칸을 고르고 Enter로 둘 수도 있어요.</p></section>}
     {message && <p class="status-message" role="status">{message}</p>}
     {pending && <section class="board-pending" role="status"><p>응답이 확인되지 않은 요청이 있어요. 중복 착수 없이 결과를 다시 확인할 수 있습니다.</p>
       <button class="chrome-button" disabled={busy} onClick={() => void send(pending, true)}>같은 요청 다시 확인</button></section>}
-    {setup ? <section class="match-setup"><h2>{state ? '새 한판 준비' : '우리의 말을 골라요'}</h2><p>아바타는 그대로, 이번 대국의 말만 바꿔요.</p>
+    {setup ? <section class="match-setup"><h2>{state ? '새 한판 준비' : '우리의 말을 골라요'}</h2>
       <fieldset><legend>대국 방식</legend><div class="setup-buttons"><button disabled={busy || !!pending} aria-pressed={mode === 'ai'} onClick={() => void switchMode('ai')}>컴퓨터와 혼자</button>
-        <button disabled={busy || !!pending} aria-pressed={mode === 'local'} onClick={() => void switchMode('local')}>한 기기에서 둘이</button></div></fieldset>
-      {mode === 'ai' && <fieldset><legend>내 돌</legend><div class="setup-buttons"><button aria-pressed={human === 1} onClick={() => setHuman(1)}>흑 · 먼저 두기</button><button aria-pressed={human === 2} onClick={() => setHuman(2)}>백 · 나중에 두기</button></div></fieldset>}
+        <button disabled={busy || !!pending} aria-pressed={mode === 'local'} onClick={() => void switchMode('local')}>친구랑 둘이</button></div></fieldset>
       <div class="piece-pickers">{([1, 2] as const).map(color => <fieldset key={color}><legend>{color === 1 ? '흑돌 얼굴' : '백돌 얼굴'}</legend><div class="piece-options">{AVATARS.map(animal =>
         <button key={animal.id} aria-pressed={(color === 1 ? black : white) === animal.id} aria-label={`${color === 1 ? '흑' : '백'}돌 ${animal.animal} ${animal.name}`}
           onClick={() => color === 1 ? setBlack(animal.id) : setWhite(animal.id)}><PieceStone skin={animal.id} color={color} /><span>{animal.animal}</span></button>)}</div></fieldset>)}</div>
@@ -144,7 +141,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
             {state.last_move === cell && <span class="last-mark" aria-hidden="true" />}
           </button>)}
         </div><p class="board-caption">{kind === 'gomoku' ? '5개 이상 연결하면 승리 · 쌍삼·쌍사 착수 허용' : '작은 점은 둘 수 있는 곳 · 둘 곳이 없으면 자동 패스'}</p>
-      </div><aside class="match-sidebar"><h2>{state.mode === 'ai' ? '컴퓨터 대국' : '한 기기 2인 대국'}</h2>
+      </div><aside class="match-sidebar"><h2>{state.mode === 'ai' ? '컴퓨터랑 한판' : '친구랑 한판 · 최대 2인'}</h2>
         {state.players.map(player => <div class={`board-player ${state.status === 'playing' && state.turn === player.color ? 'is-turn' : ''}`} key={player.color}>
           <PieceStone skin={player.skin} color={player.color} label /><div><b>{player.color === 1 ? '흑' : '백'} · {player.name}</b><p>{kind === 'reversi' ? `${state.board.filter(v => v === player.color).length}개` : player.color === 1 ? '먼저 두는 돌' : '나중에 두는 돌'}</p></div></div>)}
         <p>{state.moves}수 진행 · 자동 저장</p>
