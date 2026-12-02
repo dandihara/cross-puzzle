@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -79,6 +80,8 @@ class FirestoreStore:
                 time.sleep(min(.03*2**attempt, .3)+random.uniform(.01,.08))
 
     def identify(self, work, token, now):
+        if not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
+            raise HTTPException(401, '기기 계정을 다시 연결해 주세요.')
         session = work.get('sessions', digest(token))
         if not session or session['expires'] <= now:
             raise HTTPException(401, '기기 계정을 다시 연결해 주세요.')
@@ -90,18 +93,27 @@ class FirestoreStore:
     def rate(self, request, category, maximum, window, now, device=None):
         ip = request.client.host if request.client else 'unknown'
         subjects = [digest('ip:'+ip)] + ([digest('device:'+device)] if device else [])
-        bucket = int(now//window)
+        current_bucket = int(now//window)
+        keys = [digest(f'{category}:{subject}') for subject in subjects]
+
         def count(work):
-            blocked = False
-            for subject in subjects:
-                key = digest(f'{category}:{subject}:{bucket}')
-                previous = work.get('limits', key) or {'count': 0}
-                value = previous['count']+1
-                work.set('limits', key, {'count': value, 'expires': (bucket+2)*window})
-                blocked = blocked or value > maximum
-            return blocked
-        if self.run(count):
-            raise HTTPException(429, '요청이 많습니다. 잠시 후 다시 시도해 주세요.', headers={'Retry-After': str(window)})
+            records = [work.get('limits', key) for key in keys]
+            bucket = max([current_bucket] + [record['bucket'] for record in records if record])
+            counts = []
+            for subject, record in zip(subjects, records):
+                if record is None:
+                    # Preserve the active window when adopting the per-subject key.
+                    previous = work.get('limits', digest(f'{category}:{subject}:{bucket}'))
+                    counts.append(previous['count'] if previous else 0)
+                else:
+                    counts.append(record['count'] if record['bucket'] == bucket else 0)
+            if any(value >= maximum for value in counts):
+                raise HTTPException(429, '요청이 많습니다. 잠시 후 다시 시도해 주세요.',
+                                    headers={'Retry-After': str(max(1, math.ceil((bucket + 1)*window - now)))})
+            for key, value in zip(keys, counts):
+                work.set('limits', key, {'bucket': bucket, 'count': value + 1})
+
+        self.run(count)
 
 
 def profile_from_record(device, record, today):
@@ -139,4 +151,4 @@ def configured_store():
         else:
             # Local ADC or Google workload identity is supported; credentials never go to the client.
             client = firestore.Client(project=project)
-    return FirestoreStore(client)
+    return FirestoreStore(client, os.environ.get('FIRESTORE_NAMESPACE', 'cross_puzzle_v1'))

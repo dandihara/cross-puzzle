@@ -14,6 +14,9 @@ Firebase 프로젝트 `moon-play-77fcc`의 Standard `(default)` DB는 `asia-nort
 | `NATMAL_STORAGE=firestore` | 영속 Firestore 선택 |
 | `FIREBASE_PROJECT_ID` | Firebase 프로젝트 식별 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Vercel Secret; 프런트 번들·Git에 포함하지 않음 |
+| `FIRESTORE_NAMESPACE` | 선택 사항. 미리보기는 `cross_puzzle_test_…`의 별도 영역을 사용하며 미설정 운영 기본값은 `cross_puzzle_v1` 유지 |
+
+미리보기는 별도 정확한 `APP_ORIGIN`과 데이터 영역을 설정한 뒤 배포한다. 운영 origin을 넓게 허용하거나 운영 이용자 데이터를 미리보기에서 쓰지 않는다. 같은 Firebase 프로젝트의 서버 자격 증명을 쓰더라도 해당 미리보기 데이터만 생성하며, 클라이언트에는 자격 증명을 전달하지 않는다.
 
 Sonilo 키는 배포 환경에 필요하지 않습니다. WAV를 정적으로 제공합니다. CLI의 로컬 OIDC 파일도 Git에서 제외합니다. 자동 preview 도메인을 운영 API의 origin으로 임의 허용하지 않습니다.
 

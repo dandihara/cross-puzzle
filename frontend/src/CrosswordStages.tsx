@@ -60,7 +60,7 @@ export default function CrosswordStages({ onBack, onProfileChange }: {
     catch (error) { setMessage(error instanceof Error ? error.message : '시작을 확인하지 못했어요. 다시 연결해 주세요.'); }
     finally { serial.current = false; setBusy(false); }
   }
-  if (run) return <CrosswordGame key={run.id} attempt={run} onBack={onBack} onProfileChange={onProfileChange}
+  if (run && profile) return <CrosswordGame key={run.id} attempt={run} initialProfile={profile} onBack={onBack} onProfileChange={next => { setProfile(next); onProfileChange(next); }}
     onStages={() => { setRun(null); void load(false); }} onNext={(stage, retry) => { setRun(null); void start(stage, retry, run.id); }} />;
   return <main class="board-page stage-map">
     <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><Brand compact /><h1><GameIcon kind="crossword" />낱말 퍼즐</h1>

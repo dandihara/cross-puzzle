@@ -11,7 +11,7 @@ from google.auth.credentials import AnonymousCredentials
 from google.cloud import firestore
 
 from backend.firestore_app import create_app
-from backend.firestore_store import FirestoreStore
+from backend.firestore_store import FirestoreStore, digest
 from backend.game import board
 
 pytestmark = pytest.mark.skipif(not os.getenv('FIRESTORE_EMULATOR_HOST'), reason='Requires the isolated Firestore emulator')
@@ -161,6 +161,31 @@ def test_firestore_enforces_origin_json_size_and_server_fields(client):
     assert client.patch('/api/me',content=' '*8193,headers={'content-type':'application/json'}).status_code==413
     assert client.put(PATH,json={'revision':0,'request_id':'bad-score','score':999999}).status_code==422
     assert client.get('/.local/sonilo.env').status_code==404
+
+
+def test_firestore_rate_limit_reuses_records_and_does_not_write_when_blocked(client):
+    store = client.app.state.store
+    limits = store.root.collection('limits')
+    subject = digest('ip:testclient')
+    old = limits.document(digest(f'profile:{subject}:16'))
+    old.set({'count': 59, 'expires': 1080})
+    profile_keys = [f'profile:{subject}', f"profile:{digest('device:' + client.get('/api/me').json()['device_id'])}"]
+    stable = [limits.document(digest(key)) for key in profile_keys]
+
+    client.patch('/api/me', json={'hat': 'rat'}).raise_for_status()
+    snapshots = [ref.get() for ref in stable]
+    assert [row.to_dict() for row in snapshots] == [{'bucket': 16, 'count': 60}, {'bucket': 16, 'count': 1}]
+
+    for _ in range(3):
+        blocked = client.patch('/api/me', json={'hat': 'rabbit'})
+        assert blocked.status_code == 429 and blocked.headers['retry-after'] == '20'
+    assert [ref.get().update_time for ref in stable] == [row.update_time for row in snapshots]
+    assert client.get('/api/me').json()['hat'] == 'rat'
+
+    client.app.state.clock = lambda: 1020
+    client.patch('/api/me', json={'hat': 'rabbit'}).raise_for_status()
+    assert [ref.get().to_dict() for ref in stable] == [{'bucket': 17, 'count': 1}] * 2
+    assert old.get().to_dict()['count'] == 59
 
 
 def test_firestore_catalog_bootstrap_and_server_only_answers(client):

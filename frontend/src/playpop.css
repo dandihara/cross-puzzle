@@ -11,7 +11,7 @@ button:disabled{cursor:default}
 .playpop-brand{display:inline-flex;width:272px;max-width:100%;vertical-align:middle;line-height:0;flex-shrink:0}
 .playpop-brand img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
 .playpop-brand.compact-brand{width:132px}
-.playpop-icon{display:inline-block;flex-shrink:0;width:32px;height:32px;background-image:url('/assets/playpop-icons-v1.png');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:multiply;vertical-align:middle}
+.playpop-icon{display:inline-block;flex-shrink:0;width:32px;height:32px;background-image:url('/assets/playpop-icons-v1.webp');background-size:400% 200%;background-repeat:no-repeat;mix-blend-mode:multiply;vertical-align:middle}
 .result-trophy{display:block;margin:0 auto 8px;width:72px;height:72px}
 /* Real generated four-row button atlas; text and focus remain native HTML. */
 .orange-button,.chrome-button,.wardrobe-button,.audio-controls button,.top-actions button,.stylebook-toggle,.setup-actions>button{
@@ -142,3 +142,6 @@ button.rules-trigger,.top-actions button.rules-trigger{display:inline-flex;align
 @media(max-width:360px){.lobby-main{padding:16px 11px 22px}.my-room{grid-template-columns:110px minmax(0,1fr)}.avatar-stage .human-avatar{width:142px}.stage-pedestal{width:108px}.room-profile h3{font-size:17px}.room-profile .wardrobe-button{font-size:12px}.game-cabinet{grid-template-columns:98px minmax(0,1fr)}.piece-game-preview .piece-stone{width:38px}.cabinet-info h3{font-size:22px}.mode-filters button{font-size:14px;padding:8px 10px}.lobby-header-right{gap:2px}.lobby-header-right .audio-controls{gap:2px}.lobby-header-right .audio-controls button{padding:9px 8px}.lobby-header-right .chrome-button{padding:9px 9px}.board-header .playpop-brand{width:94px}.board-header h1{font-size:21px}.piece-options button span{font-size:13px}.stage-grid{gap:8px}.stage-card span{font-size:12px}}
 @media(max-width:760px){.top-actions{justify-content:flex-end}.lobby-header-right>.chrome-button{display:none}.completion .completion-actions>button{flex:1 1 140px}.onboarding-page{margin-top:24px}.onboarding-card{padding:24px 18px}.onboarding-card h1{font-size:25px}.starter-characters{gap:12px}.starter-characters .human-avatar{height:175px}.starter-characters>button{padding:6px;font-size:19px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Keep six score digits inside the LCD on narrow mobile screens. */
+@media(max-width:600px){.score-lcd strong{font-size:clamp(18px,5.5vw,25px)}}

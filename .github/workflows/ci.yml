@@ -48,13 +48,18 @@ jobs:
         run: |
           APP_ORIGIN=http://127.0.0.1:8891 NATMAL_DB=.local/ci.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8891 > /tmp/hanpan-api.log 2>&1 &
           APP_ORIGIN=http://127.0.0.1:8892 NATMAL_DB=.local/ci-rest.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8892 > /tmp/playpop-rest-api.log 2>&1 &
+          APP_ORIGIN=http://127.0.0.1:8893 NATMAL_DB=.local/ci-qa.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8893 > /tmp/playpop-qa-api.log 2>&1 &
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8891/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8892/api/games/crossword/today; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8891/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8892/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8893/api/games/crossword/today; then exit 0; fi
             sleep 1
           done
           cat /tmp/hanpan-api.log
           exit 1
       - run: npx playwright test e2e/arcade.spec.ts
+        working-directory: frontend
+      - run: npx playwright test e2e/qa-independent.spec.ts
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8893
         working-directory: frontend
       - run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/lobby-loading.spec.ts e2e/shop.spec.ts e2e/onboarding.spec.ts e2e/rules.spec.ts e2e/buttons.spec.ts e2e/accessory-fit.spec.ts
         env:
@@ -104,8 +109,9 @@ jobs:
         run: |
           python -m backend.tests.serve_catalog > /tmp/catalog-api.log 2>&1 &
           QA_PORT=8897 python -m backend.tests.serve_catalog > /tmp/catalog-rest-api.log 2>&1 &
+          QA_PORT=8898 python -m backend.tests.serve_catalog > /tmp/catalog-qa-api.log 2>&1 &
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8896/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8897/api/games/crossword/today; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8896/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8897/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8898/api/games/crossword/today; then exit 0; fi
             sleep 1
           done
           cat /tmp/catalog-api.log
@@ -115,6 +121,11 @@ jobs:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8896
           PLAYWRIGHT_CATALOG_START: '2026-12-03'
         run: npx playwright test e2e/arcade.spec.ts
+        working-directory: frontend
+      - name: Independent answer input regressions
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8898
+        run: npx playwright test e2e/qa-independent.spec.ts
         working-directory: frontend
       - name: Play boards, wardrobe and loading with a separate catalog namespace
         env:

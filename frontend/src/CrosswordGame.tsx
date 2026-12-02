@@ -13,9 +13,10 @@ import { AdSlot } from './AdSlot';
 type Modal = 'settings' | 'privacy' | 'complete' | 'timeout' | null;
 type Cache = { puzzle: Puzzle; profile: Profile; progress: Progress };
 
-export default function CrosswordGame({ onBack, onProfileChange, attempt, onStages, onNext }: {
+export default function CrosswordGame({ onBack, onProfileChange, attempt, initialProfile, onStages, onNext }: {
   onBack: () => void; onProfileChange: (p: Profile) => void;
-  attempt: components['schemas']['StageAttempt']; onStages: () => void; onNext: (stage: number, retry?: boolean) => void;
+  attempt: components['schemas']['StageAttempt']; initialProfile: Profile;
+  onStages: () => void; onNext: (stage: number, retry?: boolean) => void;
 }) {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -45,8 +46,10 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const composing = useRef(false);
-  const compositionEnded = useRef(-1000);
+  const booting = useRef(false);
   const serial = useRef(false);
+  const savingDraft = useRef(false);
+  const queuedSubmit = useRef<{ id: string; guess: string } | null>(null);
   const current = useRef<Progress | null>(null);
   const dateRef = useRef(attempt.id);
   const profileRef = useRef<Profile | null>(null);
@@ -94,12 +97,14 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
     if (openPopup) setPopup({ cell: cell ?? pts[0], choosing: false });
   }
 
-  async function boot() {
+  async function boot(initial = false) {
+    if (booting.current || serial.current) return;
+    booting.current = true;
     setMessage(''); setBusy(true);
     try {
-      const who = await api<Profile>('/devices', 'POST', {});
+      const who = initial ? initialProfile : await api<Profile>('/devices', 'POST', {});
       profileRef.current = who; setProfile(who); setNickname(who.nickname);
-      const fresh = await api<components['schemas']['StageAttempt']>(progressPath());
+      const fresh = initial ? attempt : await api<components['schemas']['StageAttempt']>(progressPath());
       const puz = fresh.puzzle, state = fresh.progress;
       const previousCache = readCache<Cache>(cacheKey);
       const localDrafts = readCache<Record<string, string>>(draftKey()) ?? {};
@@ -126,10 +131,16 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
       }
       setOffline(true);
       setMessage(error instanceof ApiError ? error.message : '연결이 잠시 끊겼어요. 입력은 이 브라우저에 보관됩니다.');
-    } finally { setBusy(false); }
+    } finally {
+      booting.current = false;
+      setBusy(false);
+    }
   }
 
-  useEffect(() => { void boot(); }, []);
+  useEffect(() => {
+    void boot(true);
+    return () => { queuedSubmit.current = null; };
+  }, []);
   useEffect(() => { if (profile) onProfileChange(profile); }, [profile]);
   useEffect(() => {
     const frame = boardRef.current;
@@ -181,11 +192,14 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
     if (existing && !retry) { setMessage('아직 저장되지 않은 요청이 있어요. 재연결을 눌러 주세요.'); return; }
     const body: Action = retry ?? { action: kind, guess, word_id: id,
       cell, revision: current.current.revision, request_id: crypto.randomUUID() };
+    savingDraft.current = kind === 'draft';
     serial.current = true; setBusy(true);
     writeCache(pendingKey(), body);
+    let draftSaved = false;
     try {
       const next = await api<Progress>(progressPath(), 'PUT', body);
       writeCache(pendingKey(), null); accept(next, puz); setOffline(false);
+      draftSaved = kind === 'draft' && !next.completed && !next.timed_out;
       if (kind !== 'draft') {
         setMessage('');
         if (next.last_correct !== null) {
@@ -194,16 +208,20 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
           window.setTimeout(() => setEffect(''), 850);
         }
         if (next.last_correct) {
-          setPopup(null);
           delete drafts.current[id]; writeCache(draftKey(), drafts.current);
-          const nextWord = puz.words.find(w => !next.solved.includes(w.id));
-          if (nextWord) selectWord(nextWord, undefined, next);
-          else { inputRefValue.current = ''; setInput(''); }
+          if (selectedRef.current === id) {
+            setPopup(null);
+            const nextWord = puz.words.find(w => !next.solved.includes(w.id));
+            if (nextWord) selectWord(nextWord, undefined, next);
+            else { inputRefValue.current = ''; setInput(''); }
+          }
         } else if (kind === 'submit' && next.last_correct === false) {
           setMessage('오답이에요.');
           delete drafts.current[id]; writeCache(draftKey(), drafts.current);
-          if (selectedRef.current === id) { inputRefValue.current = ''; setInput(''); }
-          inputRef.current?.focus({ preventScroll: true });
+          if (selectedRef.current === id) {
+            inputRefValue.current = ''; setInput('');
+            inputRef.current?.focus({ preventScroll: true });
+          }
         }
         if (next.completed) {
           setModal('complete');
@@ -211,7 +229,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
         if (next.timed_out) { setPopup(null); setModal('timeout'); }
       }
     } catch (error) {
-      if (error instanceof ApiError) {
+      if (error instanceof ApiError && error.status < 500) {
         writeCache(pendingKey(), null); setMessage(error.message);
         if (error.status === 409) {
           try {
@@ -228,20 +246,29 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
       } else {
         setOffline(true); setMessage('저장 확인을 기다리고 있어요. 재연결하면 같은 요청을 안전하게 확인합니다.');
       }
-    } finally { serial.current = false; setBusy(false); }
+    } finally {
+      const queued = queuedSubmit.current;
+      queuedSubmit.current = null;
+      savingDraft.current = false;
+      serial.current = false;
+      if (draftSaved && queued) void mutate('submit', queued.guess, queued.id);
+      else setBusy(false);
+    }
   }
 
   useEffect(() => {
     if (!word || !progress || offline || busy || progress.completed || progress.timed_out || progress.solved.includes(word.id)) return;
     const value = stableGuess(input, word.length);
     if (composing.current || value === null || value === (progress.drafts[word.id] ?? '')) return;
-    const id = window.setTimeout(() => { void mutate('draft', value, word.id); }, 900);
+    const id = window.setTimeout(() => {
+      if (!composing.current) void mutate('draft', value, word.id);
+    }, 900);
     return () => clearTimeout(id);
   }, [input, selected, busy, offline, progress?.revision]);
 
-  function updateInput(value: string) {
+  function updateInput(value: string, persist = true) {
     inputRefValue.current = value; setInput(value);
-    if (word) {
+    if (word && persist) {
       drafts.current[word.id] = value;
       writeCache(draftKey(), drafts.current);
     }
@@ -249,12 +276,13 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
 
   function submit(event: JSX.TargetedSubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!word || ended || composing.current || performance.now() - compositionEnded.current < 100 || busy || offline) return;
+    if (!word || ended || booting.current || composing.current || offline || queuedSubmit.current || (serial.current && !savingDraft.current)) return;
     const guess = stableGuess(inputRefValue.current, word.length);
     if (!guess || guess.length !== word.length) {
       setMessage(`${word.length}음절을 모두 입력해 주세요.`); inputRef.current?.focus(); return;
     }
-    void mutate('submit', guess);
+    if (savingDraft.current) queuedSubmit.current = { id: word.id, guess };
+    else void mutate('submit', guess, word.id);
   }
 
   function clickCell(cell: number) {
@@ -381,12 +409,12 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
                   {popup.choosing ? <><p>두 낱말이 만나는 칸이에요.</p><div class="crossing-choices">{wordsAtCell(puzzle.words, popup.cell).map(w => <button key={w.id} onClick={() => selectWord(w, popup.cell, current.current, true)}><b>{w.number}번 {w.direction === 'across' ? '가로' : '세로'}</b><span>{w.length}글자{progress.solved.includes(w.id) ? ' · 정답 ✓' : ''}</span></button>)}</div></> : <form class={`answer-box ${effect === 'wrong' ? 'shake' : ''}`} onSubmit={submit}>
                     <label for="answer"><span>{word?.length}글자</span>{word && progress.initials[word.id] && <em>초성 {progress.initials[word.id]}</em>}{word && progress.solved.includes(word.id) && <strong>정답 ✓</strong>}</label>
                     <p class="active-clue">{word?.clue}</p>
-                    <div class="answer-controls"><input id="answer" ref={inputRef} value={word && progress.solved.includes(word.id) ? cells(word).map(c => progress.revealed[String(c)] ?? '').join('') : input} autoComplete="off" spellcheck={false} maxLength={(word?.length ?? 6) * 3}
+                    <div class="answer-controls"><input id="answer" ref={inputRef} value={word && progress.solved.includes(word.id) ? cells(word).map(c => progress.revealed[String(c)] ?? '').join('') : input} autoComplete="off" enterKeyHint="send" spellcheck={false} maxLength={(word?.length ?? 6) * 3}
                       placeholder="정답을 입력하세요" aria-label="선택한 낱말의 정답" disabled={ended || progress.completed || !!(word && progress.solved.includes(word.id))}
-                      onInput={e => updateInput(e.currentTarget.value)} onCompositionStart={() => { composing.current = true; }}
-                      onCompositionEnd={e => { composing.current = false; compositionEnded.current = performance.now(); updateInput(e.currentTarget.value.normalize('NFC')); }}
-                      onKeyDown={e => { if (e.key === 'Enter' && (e.isComposing || composing.current || e.keyCode === 229)) e.preventDefault(); }} />
-                      <button type="submit" class="orange-button" disabled={ended || busy || offline || progress.completed || !!(word && progress.solved.includes(word.id))}>정답!</button></div>
+                      onInput={e => updateInput(e.currentTarget.value, !e.isComposing && !composing.current)} onCompositionStart={() => { composing.current = true; }}
+                      onCompositionEnd={e => { composing.current = false; updateInput(e.currentTarget.value.normalize('NFC')); }}
+                      onKeyDown={e => { if (e.key === 'Enter' && (e.isComposing || composing.current || e.keyCode === 229 || e.repeat)) e.preventDefault(); }} />
+                      <button type="submit" class="orange-button" disabled={ended || (busy && !savingDraft.current) || offline || progress.completed || !!(word && progress.solved.includes(word.id))}>정답!</button></div>
                   </form>}
                 </div>}
                 {effect === 'combo' && <div class="combo-pop" aria-hidden="true">COMBO <b>×{Math.max(2, progress.combo - 1)}</b><small>좋아, 이 기세야!</small></div>}

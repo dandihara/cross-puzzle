@@ -62,6 +62,113 @@ test('wrong guesses disappear from the input and board, including after reload',
   await openWord(page,words[0]); await expect(page.getByLabel('선택한 낱말의 정답')).toHaveValue('');
 });
 
+test('Enter submits once even while the answer draft is saving', async ({ page }) => {
+  const initialRequests: string[] = [];
+  page.on('request', request => initialRequests.push(`${request.method()} ${new URL(request.url()).pathname}`));
+  await play(page);
+  const { words, date } = await todayWords(page);
+  expect(initialRequests.filter(r => r === 'POST /api/devices')).toHaveLength(2); // Lobby and stage map.
+  expect(initialRequests).not.toContain(`GET /api/games/crossword/attempts/${date}`);
+  const input = page.getByLabel('선택한 낱말의 정답');
+  let releaseDraft!: () => void;
+  const draftHeld = new Promise<void>(resolve => { releaseDraft = resolve; });
+  let markDraftStarted!: () => void;
+  const draftStarted = new Promise<void>(resolve => { markDraftStarted = resolve; });
+  let submits = 0;
+  await page.route('**/api/games/crossword/attempts/*', async route => {
+    if (route.request().method() === 'PUT') {
+      const { action } = route.request().postDataJSON();
+      if (action === 'draft') {
+        markDraftStarted();
+        await draftHeld;
+      }
+      if (action === 'submit') submits++;
+    }
+    await route.continue();
+  });
+
+  await input.press('Enter');
+  await expect(page.getByRole('status')).toContainText('음절을 모두 입력해 주세요');
+  expect(submits).toBe(0);
+  await input.fill(words[0].answer);
+  await draftStarted;
+  try {
+    await input.press('Enter');
+    await input.press('Enter');
+    expect(submits).toBe(0);
+  } finally {
+    releaseDraft();
+  }
+
+  await expect(input).toHaveCount(0, { timeout: 5000 });
+  expect((await getProgress(page, date)).solved).toEqual([words[0].id]);
+  expect(submits).toBe(1);
+});
+
+test.describe('touch answer form', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('a wrong answer clears and a correct answer submits through the same form', async ({ page }) => {
+    await play(page);
+    const { words, date } = await todayWords(page);
+    const input = page.getByLabel('선택한 낱말의 정답');
+    const submit = page.getByRole('button', { name: '정답!', exact: true });
+    await input.fill('힣'.repeat(words[0].answer.length));
+    await submit.tap();
+    await expect(input).toHaveValue('');
+    await input.fill(words[0].answer);
+    await submit.tap();
+    await expect(input).toHaveCount(0);
+    expect((await getProgress(page, date)).solved).toEqual([words[0].id]);
+  });
+});
+
+test('confirmation Enter during composition is ignored and a post-composition Enter submits', async ({ page }) => {
+  await play(page);
+  const { words } = await todayWords(page);
+  const input = page.getByLabel('선택한 낱말의 정답');
+  let formSubmits = 0;
+  await page.exposeFunction('countAnswerSubmit', () => { formSubmits++; });
+  await input.evaluate(el => el.closest('form')!.addEventListener('submit', () => {
+    void (window as unknown as { countAnswerSubmit: () => Promise<void> }).countAnswerSubmit();
+  }));
+  // Simulated composition boundaries cover event ordering. Native OS IME is a separate check.
+  await input.dispatchEvent('compositionstart');
+  await input.fill(words[0].answer);
+  await input.press('Enter');
+  expect(formSubmits).toBe(0);
+  await input.dispatchEvent('compositionend', { data: words[0].answer });
+  await input.press('Enter');
+  await expect(input).toHaveCount(0);
+  expect(formSubmits).toBe(1);
+});
+
+test('answer retry after an uncertain response keeps the original request and score', async ({ page }) => {
+  await play(page);
+  const { words, date } = await todayWords(page);
+  const submissions: string[] = [];
+  await page.route('**/api/games/crossword/attempts/*', async route => {
+    if (route.request().method() !== 'PUT' || route.request().postDataJSON().action !== 'submit') return route.continue();
+    submissions.push(route.request().postDataJSON().request_id);
+    if (submissions.length > 1) return route.continue();
+    expect((await route.fetch()).ok()).toBeTruthy();
+    await route.fulfill({ status: 503, json: { detail: '저장 확인 지연' } });
+  });
+  const input = page.getByLabel('선택한 낱말의 정답');
+  await input.fill(words[0].answer);
+  await input.press('Enter');
+  const reconnect = page.getByRole('button', { name: '재연결', exact: true });
+  await expect(reconnect).toBeVisible();
+  const committed = await getProgress(page, date);
+  expect(committed.solved).toEqual([words[0].id]);
+  await reconnect.click();
+  await expect(reconnect).toHaveCount(0);
+  const replayed = await getProgress(page, date);
+  expect(replayed.revision).toBe(committed.revision);
+  expect(replayed.score).toBe(committed.score);
+  expect(submissions).toEqual([submissions[0], submissions[0]]);
+});
+
 test('stage clear unlocks the next challenge with a fresh five-minute countdown', async ({page}) => {
   await play(page);
   const {words} = await todayWords(page);
@@ -96,14 +203,21 @@ test('stage clear unlocks the next challenge with a fresh five-minute countdown'
 });
 
 test('last second opens a timeout popup and stops answer entry', async ({page}) => {
-  let reads = 0;
+  await page.route('**/api/games/crossword/stages/1/attempts', async route => {
+    const response = await route.fetch();
+    const row = await response.json();
+    row.progress.elapsed_seconds = 299;
+    row.progress.remaining_seconds = 1;
+    await route.fulfill({ response, json: row });
+  });
   await page.route('**/api/games/crossword/attempts/*', async route => {
     if (route.request().method() !== 'GET') return route.continue();
-    const response = await route.fetch(); const row = await response.json(); reads++;
-    row.progress.elapsed_seconds = reads === 1 ? 299 : 300;
-    row.progress.remaining_seconds = reads === 1 ? 1 : 0;
-    row.progress.timed_out = reads > 1;
-    await route.fulfill({response,json:row});
+    const response = await route.fetch();
+    const row = await response.json();
+    row.progress.elapsed_seconds = 300;
+    row.progress.remaining_seconds = 0;
+    row.progress.timed_out = true;
+    await route.fulfill({ response, json: row });
   });
   await start(page); await page.locator('.cabinet-crossword button').click(); await enterStage(page);
   await expect(page.getByRole('heading',{name:'시간이 끝났어요',exact:true})).toBeVisible();
