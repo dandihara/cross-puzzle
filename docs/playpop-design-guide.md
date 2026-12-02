@@ -17,6 +17,7 @@
 ## 공식 자산
 
 - 로고: `frontend/public/assets/playpop-logo-v1.png`
+- 링크 공유 이미지: `frontend/public/assets/playpop-share-v1.png` — 1200×630, 로고를 중앙 정사각형 안전 영역 안에 배치한다. `scripts/build_share_card.cjs`로 기존 로고를 변형 없이 구성하며, 초기 HTML의 Open Graph/Twitter 메타데이터에서 절대 HTTPS 주소로 제공한다.
 - 버튼 아틀라스: `frontend/public/assets/playpop-buttons-v1.png` — 1열×4행, 위부터 파랑·노랑·흰색·라임.
 - 아이콘 아틀라스: `frontend/public/assets/playpop-icons-v1.png` — 4열×2행, 낱말·오목·오델로·코디 / 소리·홈·트로피·설정.
 - 주변 소품 아틀라스: `frontend/public/assets/playpop-props-v1.png` — 4열×2행, 구름·물방울·반짝임·조이스틱 / 받침대·화분·작은 섬·표지판.
