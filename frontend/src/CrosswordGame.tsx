@@ -1,10 +1,10 @@
+import { Brand, GameIcon } from './Brand';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { api, ApiError, readCache, writeCache } from './api';
 import { cells, wordsAtCell, shareText, stableGuess, timeText } from './game';
 import type { Action, Profile, Progress, Puzzle, Word } from './game';
 import type { components } from './api.generated';
-import { FRAMES } from './avatars';
 import { HumanAvatar, HumanCustomizer } from './HumanAvatar';
 import type { HumanLook } from './HumanAvatar';
 import { AdSlot } from './AdSlot';
@@ -138,8 +138,8 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
       const frameRect = frame.getBoundingClientRect();
       const gridRect = grid.getBoundingClientRect();
       const styles = getComputedStyle(grid);
-      setBoardBox({ frameWidth: frame.clientWidth, left: gridRect.left - frameRect.left,
-        top: gridRect.top - frameRect.top, width: gridRect.width, height: gridRect.height,
+      setBoardBox({ frameWidth: frame.clientWidth, left: gridRect.left - frameRect.left - frame.clientLeft,
+        top: gridRect.top - frameRect.top - frame.clientTop, width: gridRect.width, height: gridRect.height,
         columnGap: parseFloat(styles.columnGap) || 0, rowGap: parseFloat(styles.rowGap) || 0 });
     };
     const observer = new ResizeObserver(measure);
@@ -339,13 +339,13 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
   return <>
     <main class={`arcade human-theme-${profile?.outfit ?? 'basic'}`} data-attempt={attempt.id} data-stage={attempt.stage}>
       <header class="masthead">
-        <div class="brand"><span class="brand-orbit" aria-hidden="true">✦</span><div><h1>낱말<span>한판</span><sup>2000</sup></h1></div></div>
-        <div class="header-side"><span class="edition">DAILY CROSSWORD CLUB</span><div class="top-actions"><button onClick={onBack}>게임 로비</button><button onClick={() => setModal('help')}>? 게임방법</button><button onClick={() => setSound(!sound)} aria-pressed={sound}>♪ 소리 {sound ? 'ON' : 'OFF'}</button><button onClick={() => setModal('settings')}>⚙ 내 정보</button></div></div>
+        <div class="brand"><Brand compact /><h1>낱말 퍼즐</h1></div>
+        <div class="header-side"><div class="top-actions"><button onClick={onBack}>게임 로비</button><button onClick={() => setModal('help')}>? 게임방법</button><button onClick={() => setSound(!sound)} aria-pressed={sound}>♪ 소리 {sound ? 'ON' : 'OFF'}</button><button onClick={() => setModal('settings')}>⚙ 내 정보</button></div></div>
       </header>
       <nav class="game-tabs" aria-label="스테이지"><span class="active-tab">스테이지 {attempt.stage}</span><span>{attempt.difficulty}</span><button onClick={onStages}>스테이지 선택</button></nav>
       <section class="game-window" aria-label="낱말 퍼즐">
         <div class="dashboard">
-          <div class="player-card"><div class={`avatar-small frame-${profile?.frame ?? 'blue'}`}><HumanAvatar look={profile ?? undefined} /></div><div><strong>{profile?.nickname ?? '연결 중…'}<small>님</small></strong></div></div>
+          <div class="player-card"><div class="avatar-small">{profile && <HumanAvatar look={profile} />}</div><div><strong>{profile?.nickname ?? '연결 중…'}<small>님</small></strong></div></div>
           <div class="lcd"><span>TIME</span><strong>{timeText(remaining)}</strong></div>
           <div class="lcd score-lcd"><span>SCORE</span><strong>{String(progress?.score ?? 0).padStart(6, '0')}</strong></div>
           <div class="combo-meter"><span>COMBO</span><strong>×{progress?.combo ?? 1}</strong><div class="combo-bars">{[1, 2, 3, 4, 5].map(n => <i class={(progress?.combo ?? 1) >= n ? 'lit' : ''} key={n} />)}</div></div>
@@ -411,26 +411,26 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, onStag
         </>}
       </section>
       <AdSlot placement="crossword-footer" />
-      <footer><b>낱말한판<sup>2000</sup></b><div><button onClick={() => setModal('privacy')}>개인정보 안내</button></div></footer>
+      <footer><b>PLAYPOP</b><div><button onClick={() => setModal('privacy')}>개인정보 안내</button></div></footer>
     </main>
     <dialog ref={dialogRef} class="retro-dialog" onCancel={() => setModal(null)} onClose={() => setModal(null)}>
-      <div class="dialog-title"><strong>{modal === 'help' ? '낱말한판 사용 설명서' : modal === 'settings' ? '내 정보 · 이어하기' : modal === 'complete' ? '스테이지 클리어' : modal === 'timeout' ? '시간 종료' : '개인정보 안내'}</strong><button aria-label="창 닫기" onClick={() => setModal(null)}>×</button></div>
+      <div class="dialog-title"><strong>{modal === 'help' ? '게임 방법' : modal === 'settings' ? '내 정보 · 이어하기' : modal === 'complete' ? '스테이지 클리어' : modal === 'timeout' ? '시간 종료' : '개인정보 안내'}</strong><button aria-label="창 닫기" onClick={() => setModal(null)}>×</button></div>
       <div class="dialog-body">
-        {modal === 'settings' && profile && <section class="ingame-wardrobe"><h2>내 아바타 꾸미기</h2><p class="muted">머리와 옷을 고르면 바로 저장돼요.</p><HumanCustomizer value={profile} disabled={busy} onChange={look => void customize(look)} /><div class="frame-choices">{FRAMES.map(f => <button key={f.id} disabled={busy} aria-pressed={profile.frame === f.id} class={`frame-${f.id} ${profile.frame === f.id ? 'chosen-frame' : ''}`} onClick={() => void customize({ frame: f.id })}>{f.name}</button>)}</div><hr /></section>}
+        {modal === 'settings' && profile && <section class="ingame-wardrobe"><h2>내 아바타 꾸미기</h2><p class="muted">머리와 옷을 고르면 바로 저장돼요.</p><HumanCustomizer value={profile} disabled={busy} onChange={look => void customize(look)} /><hr /></section>}
         {modal === 'help' && <><h2>반가워요, 낱말 탐험가!</h2><p>판의 칸이나 문제를 선택하고 입력창에 낱말 전체를 써 주세요. 정답! 버튼이나 Enter로 제출합니다. 교차 칸을 누르면 가로·세로 선택지가 나타납니다. 원하는 문제를 고르면 칸 옆 팝업에서 바로 답을 쓸 수 있어요.</p><p>한 음절당 400점. 연속 정답은 다음 낱말의 배수가 올라가며 최대 ×5입니다. 오답·힌트 사용 시 ×1로 돌아갑니다. 힌트로 도움받은 낱말은 점수가 절반이 됩니다.</p><p>스테이지마다 제한 시간은 5분입니다. 남은 시간 1초당 10점의 완성 보너스를 받습니다. 2분 안에 힌트 없이 완성하면 별 3개, 4분 안에 힌트 2회 이하면 별 2개, 나머지는 별 1개입니다.</p><p>게임을 시작하면 시간이 흐르고 창을 닫아도 멈추지 않습니다. 5분이 끝나면 다시 도전할 수 있습니다. 정답·힌트 확인에는 인터넷 연결이 필요합니다. 키보드 방향키로 칸을 옮길 수 있습니다.</p><button class="orange-button" onClick={() => setModal(null)}>좋아, 시작해 보자!</button></>}
         {modal === 'settings' && <><h2>{profile?.nickname}님의 보관함</h2><p>브라우저 데이터를 지우면 계정을 잃을 수 있어요. 다른 기기로 옮기기 전에 이어하기 코드를 발급해 두세요.</p><label for="nickname">닉네임 · 한글·영문·숫자 2~12자</label><div class="settings-row"><input id="nickname" value={nickname} onInput={e => setNickname(e.currentTarget.value)} maxLength={12} /><button disabled={busy} onClick={() => void settingsAction('nickname')}>변경</button></div><hr /><h3>이 기기의 기록 옮기기</h3><p>24시간 안에 한 번 쓸 수 있습니다. 새 코드를 만들면 이전 코드는 만료돼요. 다른 사람이 계정을 가져갈 수 있으니 비밀로 보관해 주세요.</p><button disabled={busy} onClick={() => void settingsAction('issue')}>이어하기 코드 만들기</button>{issuedCode && <output class="issued-code" aria-live="polite">{issuedCode.match(/.{1,4}/g)?.join('-')}</output>}<hr /><h3>다른 기기에서 이어하기</h3><p>기존 계정으로 전환하며 원래 기기의 연결은 해제됩니다. 현재 기기의 기록은 합쳐지지 않고 별도 보관됩니다. 먼저 현재 기기의 코드를 받아 두세요.</p><label for="link-code">12자리 이어하기 코드</label><div class="settings-row"><input id="link-code" value={code} onInput={e => setCode(e.currentTarget.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX" maxLength={14} autoComplete="off" /><button disabled={busy || code.replaceAll('-', '').replaceAll(' ', '').length !== 12} onClick={() => void settingsAction('redeem')}>계정 전환</button></div></>}
         {modal === 'complete' && progress && puzzle && <div class="completion">
           <h2>스테이지 {attempt.stage} 클리어!</h2>
-          <div class="win-stars" aria-label={`별 ${progress.stars}개`}>{'★'.repeat(progress.stars)}<span>{'☆'.repeat(3-progress.stars)}</span></div>
+          <GameIcon kind="trophy" className="result-trophy" /><div class="win-stars" aria-label={`별 ${progress.stars}개`}>{'★'.repeat(progress.stars)}<span>{'☆'.repeat(3-progress.stars)}</span></div>
           <div class="results"><div>기록<strong>{timeText(progress.elapsed_seconds)}</strong></div><div>점수<strong>{progress.score.toLocaleString()}<small>점</small></strong></div><div>힌트<strong>{progress.hints_used}<small>회</small></strong></div></div>
-          {attempt.stage < 30 && <button class="orange-button" onClick={() => onNext(attempt.stage+1)}>다음 스테이지</button>}
+          <div class="completion-actions">{attempt.stage < 30 && <button class="orange-button" onClick={() => onNext(attempt.stage+1)}>다음 스테이지</button>}
           <button class="chrome-button" onClick={onStages}>스테이지 선택</button>
-          <button class="chrome-button" onClick={() => void share()}>{copied ? '복사 완료!' : '결과 공유'}</button>
+          <button class="chrome-button" onClick={() => void share()}>{copied ? '복사 완료!' : '결과 공유'}</button></div>
           {shareFallback && <><label for="share-text">결과 복사</label><textarea id="share-text" readOnly value={shareFallback} /></>}
         </div>}
         {modal === 'timeout' && <div class="completion"><h2>시간이 끝났어요</h2><p>스테이지 {attempt.stage}</p>
-          <button class="orange-button" onClick={() => onNext(attempt.stage, true)}>다시 도전</button>
-          <button class="chrome-button" onClick={onStages}>스테이지 선택</button></div>}
+          <div class="completion-actions"><button class="orange-button" onClick={() => onNext(attempt.stage, true)}>다시 도전</button>
+          <button class="chrome-button" onClick={onStages}>스테이지 선택</button></div></div>}
         {modal === 'privacy' && <><h2>기록은 어떻게 보관하나요?</h2><p>서버에는 무작위 기기 계정 ID, 닉네임, 낱말 입력과 진행 기록, 인증 토큰·이어하기 코드의 해시를 저장합니다. 이메일과 비밀번호는 받지 않습니다.</p><p>브라우저에는 HttpOnly 인증 쿠키와 임시 입력·최근 진행 캐시를 보관합니다. 쿠키는 최대 1년간 유효합니다. 요청 제한에는 IP 주소의 해시를 사용합니다. 운영 서버의 접속 로그는 배포 설정에 따라 별도로 남을 수 있습니다.</p><p>공개 버전의 기록은 Firebase Cloud Firestore에 보관됩니다. 자동 삭제와 계정 삭제 화면은 아직 준비 중입니다. 보관 기간·삭제 절차·문의 창구는 정식 운영 전에 안내하겠습니다.</p><p>현재 외부 광고·분석·추적 스크립트를 사용하지 않습니다. 이 기기를 다른 사람과 함께 쓸 경우 임시 입력과 연결 계정이 보일 수 있어요.</p></>}
         {message && <p class="dialog-status" role="status">{message}</p>}
       </div>

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import fs from 'node:fs';
 
 test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equipped across games', async ({ page }) => {
@@ -9,7 +9,7 @@ test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equi
   await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
   const dialog = page.locator('.wardrobe-dialog');
   await dialog.getByRole('button', { name: '여자', exact: true }).click();
-  await dialog.getByRole('button', { name: /스타일북.*펼치기/ }).click();
+  await dialog.getByRole('button', { name: '스타일북', exact: true }).click();
   await expect(dialog.locator('.fashion-presets button')).toHaveCount(15);
   await dialog.locator('.fashion-presets').screenshot({ path: '../.local/screens/fashion-female-15.png' });
   await dialog.getByRole('button', { name: '첫눈 산책 세트 입기', exact: true }).click();
@@ -31,7 +31,7 @@ test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equi
   await preview.evaluate(el => { el.style.width = '512px'; el.style.height = '602px'; });
   await preview.screenshot({ path: '../.local/screens/equipped-avatar.png' });
   await preview.evaluate(el => { el.style.removeProperty('width'); el.style.removeProperty('height'); });
-  await dialog.getByRole('button', { name: '이 모습으로 놀러 가기!' }).click();
+  await dialog.getByRole('button', { name: '저장' }).click();
   await expect(dialog).not.toBeVisible();
   await page.reload();
   for (const [key, value] of Object.entries(expected)) await expect(page.locator('.hero-avatar')).toHaveAttribute(key, value);

@@ -79,6 +79,7 @@ class Action(StrictModel):
 class Profile(ResponseModel):
     device_id: str
     nickname: str
+    needs_onboarding: bool = False
     xp: int = 0
     streak: int = 0
     rank: str = '낱말 새싹'
@@ -110,6 +111,11 @@ class ProfileUpdate(StrictModel):
     neckwear: NeckwearId | None = None
     gloves: GlovesId | None = None
     held: HeldId | None = None
+
+
+class Onboarding(StrictModel):
+    nickname: str = Field(min_length=2, max_length=12)
+    gender: Literal['male', 'female']
 
 
 class Redeem(StrictModel):

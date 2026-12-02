@@ -16,7 +16,16 @@ from fastapi.staticfiles import StaticFiles
 from backend.board_api import register_board_routes
 from backend.game import apply, normalize, public_puzzle, tick
 from backend.migrations import migrate
-from backend.models import Action, LinkCode, Profile, ProfileUpdate, Progress, Puzzle, Redeem
+from backend.models import (
+    Action,
+    LinkCode,
+    Onboarding,
+    Profile,
+    ProfileUpdate,
+    Progress,
+    Puzzle,
+    Redeem,
+)
 
 COOKIE = 'natmal_session'
 KST = timezone(timedelta(hours=9))
@@ -29,7 +38,7 @@ def digest(value: str) -> str:
 
 
 def create_app(db_path: str | Path | None = None, origin: str | None = None) -> FastAPI:
-    app = FastAPI(title='낱말한판 API', version='0.1.0', docs_url=None, redoc_url=None)
+    app = FastAPI(title='PLAYPOP API', version='0.1.0', docs_url=None, redoc_url=None)
     app.state.clock = time.time
     app.state.today = lambda: datetime.now(KST).date()
     app.state.db_path = str(db_path or os.getenv('NATMAL_DB', ROOT / '.local/arcade.sqlite3'))
@@ -119,7 +128,7 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
 
     def profile(conn, device):
         identity = conn.execute('SELECT nickname,frame,gender,hair,outfit,bottom,shoes,hat,hair_color,'
-                                'eyewear,neckwear,gloves,held FROM devices WHERE id=?', (device,)).fetchone()
+                                'eyewear,neckwear,gloves,held,onboarding_complete FROM devices WHERE id=?', (device,)).fetchone()
         records = conn.execute("SELECT day,state FROM progress WHERE device=? AND game='crossword'", (device,)).fetchall()
         states = [(date.fromisoformat(row['day']), Progress.model_validate_json(row['state']))
                   for row in records]
@@ -134,7 +143,7 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
             cursor -= timedelta(days=1)
         rank = '낱말 달인' if xp >= 2000 else '낱말 탐험가' if xp >= 500 else '낱말 새싹'
         return Profile(device_id=device, nickname=identity['nickname'], xp=xp, streak=streak,
-                       rank=rank, frame=identity['frame'],
+                       rank=rank, frame=identity['frame'], needs_onboarding=not identity['onboarding_complete'],
                        **{slot: identity[slot] for slot in ('gender', 'hair', 'outfit', 'bottom', 'shoes',
                            'hat', 'hair_color', 'eyewear', 'neckwear', 'gloves', 'held')})
 
@@ -192,7 +201,7 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
         rate(request, 'issue', 20, 3600)
         with db(True) as conn:
             device = str(uuid.uuid7() if hasattr(uuid, 'uuid7') else uuid.uuid4())
-            conn.execute('INSERT INTO devices(id,nickname,created) VALUES(?,?,?)',
+            conn.execute('INSERT INTO devices(id,nickname,created,onboarding_complete) VALUES(?,?,?,0)',
                          (device, f'손님{secrets.randbelow(9000)+1000}', app.state.clock()))
             session(conn, response, device)
             return profile(conn, device)
@@ -201,6 +210,25 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
     def me(request: Request):
         with db() as conn:
             return profile(conn, identify(conn, request))
+
+    @app.post('/api/me/onboarding', response_model=Profile)
+    def onboard(body: Onboarding, request: Request):
+        name = normalize(body.nickname)
+        if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name) or any(
+            bad in name.lower() for bad in ('관리자', '운영자', 'admin', '씨발', '시발', '병신', 'fuck', 'sex')
+        ):
+            raise HTTPException(422, '닉네임은 한글·영문·숫자 2~12자로 정해 주세요.')
+        with db() as conn:
+            device = identify(conn, request)
+        rate(request, 'profile', 60, 60, device)
+        with db(True) as conn:
+            device = identify(conn, request)
+            conn.execute("UPDATE devices SET nickname=?,gender=?,hair=?,outfit='basic',"
+                         "bottom='navy-shorts',shoes='white-sneakers',hat='none',hair_color='natural',"
+                         "eyewear='none',neckwear='none',gloves='none',held='none',onboarding_complete=1 "
+                         'WHERE id=? AND onboarding_complete=0',
+                         (name, body.gender, 'short' if body.gender == 'male' else 'bob', device))
+            return profile(conn, device)
 
     @app.patch('/api/me', response_model=Profile)
     def nickname(body: ProfileUpdate, request: Request):

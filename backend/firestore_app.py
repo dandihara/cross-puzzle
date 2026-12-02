@@ -14,14 +14,23 @@ from fastapi.staticfiles import StaticFiles
 from backend.catalog import progress_board
 from backend.firestore_store import configured_store, digest, profile_from_record
 from backend.game import apply, normalize, public_puzzle, tick
-from backend.models import Action, LinkCode, Profile, ProfileUpdate, Progress, Puzzle, Redeem
+from backend.models import (
+    Action,
+    LinkCode,
+    Onboarding,
+    Profile,
+    ProfileUpdate,
+    Progress,
+    Puzzle,
+    Redeem,
+)
 from backend.web import install_policy
 
 COOKIE, SESSION_TTL = 'natmal_session', 365*86400
 
 
 def create_app(store=None, origin=None):
-    app = FastAPI(title='낱말한판 API', version='0.1.0', docs_url=None, redoc_url=None)
+    app = FastAPI(title='PLAYPOP API', version='0.1.0', docs_url=None, redoc_url=None)
     app.state.origin = (origin or os.getenv('APP_ORIGIN', '')).rstrip('/')
     if not app.state.origin:
         raise RuntimeError('APP_ORIGIN must be the exact public HTTPS origin.')
@@ -67,7 +76,7 @@ def create_app(store=None, origin=None):
                 raise
         rate(request, 'issue', 20, 3600)
         device, secret, now = str(uuid.uuid4()), secrets.token_urlsafe(32), app.state.clock()
-        initial = Profile(device_id=device, nickname=f'손님{secrets.randbelow(9000)+1000}')
+        initial = Profile(device_id=device, nickname=f'손님{secrets.randbelow(9000)+1000}', needs_onboarding=True)
         def create(work):
             record = {'profile': initial.model_dump(), 'created': now, 'session_version': 0,
                       'completed_days': [], 'link_hash': None}
@@ -81,6 +90,28 @@ def create_app(store=None, origin=None):
     @app.get('/api/me', response_model=Profile)
     def me(request: Request):
         return store.run(lambda work: profile(*who(work, request)))
+
+    @app.post('/api/me/onboarding', response_model=Profile)
+    def onboard(body: Onboarding, request: Request):
+        name = normalize(body.nickname)
+        if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name) or any(
+            bad in name.lower() for bad in ('관리자', '운영자', 'admin', '씨발', '시발', '병신', 'fuck', 'sex')
+        ):
+            raise HTTPException(422, '닉네임은 한글·영문·숫자 2~12자로 정해 주세요.')
+        rate(request, 'profile', 60, 60, identify(request))
+        def update(work):
+            device, record = who(work, request)
+            value = Profile.model_validate(record['profile']).model_dump()
+            if value['needs_onboarding']:
+                value.update(nickname=name, gender=body.gender,
+                             hair='short' if body.gender == 'male' else 'bob', outfit='basic',
+                             bottom='navy-shorts', shoes='white-sneakers', hat='none',
+                             hair_color='natural', eyewear='none', neckwear='none',
+                             gloves='none', held='none', needs_onboarding=False)
+                record['profile'] = value
+                work.set('devices', device, record)
+            return profile(device, record)
+        return store.run(update)
 
     @app.patch('/api/me', response_model=Profile)
     def customize(body: ProfileUpdate, request: Request):

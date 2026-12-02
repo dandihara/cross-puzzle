@@ -1,3 +1,4 @@
+import { Brand, GameIcon } from './Brand';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, ApiError, readCache, writeCache } from './api';
 import type { components } from './api.generated';
@@ -32,7 +33,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const owner = useRef('');
   const board = useRef<HTMLDivElement>(null);
   const requestKey = () => `hanpan:board-pending:${owner.current}:${kind}`;
-  const title = kind === 'gomoku' ? '오목한판' : '오델로한판';
+  const title = kind === 'gomoku' ? '오목' : '오델로';
   const base = `/games/${kind}`;
   const legal = new Set(state?.legal_moves ?? []);
   const winner = state?.players.find(p => p.color === state.winner);
@@ -116,9 +117,9 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   }
 
   return <main class={`board-page board-page-${kind}`}>
-    <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><h1>{title}</h1>
+    <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><Brand compact /><h1><GameIcon kind={kind} />{title}</h1>
       <AudioControls scene="board" /><button class="chrome-button" onClick={() => setHelp(!help)} aria-expanded={help}>게임 방법</button></header>
-    <div class="board-intro"><HumanAvatar look={profile ?? undefined} /><b>{profile?.nickname ?? '연결 중'}님의 한판</b></div>
+    <div class="board-intro">{profile && <HumanAvatar look={profile} />}<b>{profile?.nickname ?? '연결 중'}님의 한판</b></div>
     {help && <section class="board-help"><h2>게임 방법</h2>{kind === 'gomoku'
       ? <p>15×15 바둑판에서 흑부터 번갈아 놓습니다. 가로·세로·대각선으로 5개 이상 이어지면 승리합니다. 쌍삼과 쌍사는 둘 수 있지만 그것만으로 승리하지 않습니다.</p>
       : <p>흑부터 번갈아 놓습니다. 상대 돌을 내 돌 사이에 끼우면 모든 방향에서 뒤집습니다. 점으로 표시된 곳에 둘 수 있습니다. 둘 곳이 없으면 자동으로 차례를 넘기고, 양쪽 모두 둘 수 없을 때 돌이 많은 쪽이 이깁니다.</p>}
@@ -164,7 +165,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
     </section>}
     <dialog ref={resultDialog} class="retro-dialog match-result-dialog" aria-label="대국 결과" onCancel={() => setResultOpen(false)} onClose={() => setResultOpen(false)}>
       <div class="dialog-title"><strong>대국 결과</strong><button aria-label="결과 닫기" onClick={() => setResultOpen(false)}>×</button></div>
-      <div class="dialog-body board-result"><h2>{state?.winner === 0 ? '무승부' : `${winner?.name ?? ''} 승리`}</h2>
+      <div class="dialog-body board-result"><GameIcon kind="trophy" className="result-trophy" /><h2>{state?.winner === 0 ? '무승부' : `${winner?.name ?? ''} 승리`}</h2>
         {kind === 'reversi' && <p>흑 {state?.board.filter(v => v === 1).length} : {state?.board.filter(v => v === 2).length} 백</p>}
         <button class="orange-button" onClick={() => { setResultOpen(false); setSetup(true); }}>다시 하기</button>
         <button class="chrome-button" onClick={onBack}>게임 로비</button>

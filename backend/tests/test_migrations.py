@@ -54,4 +54,4 @@ def test_legacy_database_preserves_profile_progress_and_actions(tmp_path):
         conn.execute('INSERT INTO actions VALUES(?,?,?,?,?)',
                      ('legacy', '2026-11-30', 'old-request', 'other-game', 'gomoku'))
         assert conn.execute('SELECT COUNT(*) FROM progress').fetchone()[0] == 2
-        assert conn.execute('PRAGMA user_version').fetchone()[0] == 3
+        assert conn.execute('PRAGMA user_version').fetchone()[0] == 4

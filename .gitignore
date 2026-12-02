@@ -24,3 +24,6 @@ docs/engineering-guide.md
 
 .vercel
 .env*
+
+# Rejected optical experiments retained locally, not app assets.
+design/playpop-v1/font-source/experimental/

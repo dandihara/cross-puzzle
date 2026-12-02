@@ -1,3 +1,4 @@
+import { Brand, GameIcon } from './Brand';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, ApiError, readCache, writeCache } from './api';
 import type { components } from './api.generated';
@@ -61,8 +62,8 @@ export default function CrosswordStages({ onBack, onProfileChange }: {
   if (run) return <CrosswordGame key={run.id} attempt={run} onBack={onBack} onProfileChange={onProfileChange}
     onStages={() => { setRun(null); void load(false); }} onNext={(stage, retry) => { setRun(null); void start(stage, retry, run.id); }} />;
   return <main class="board-page stage-map">
-    <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><h1>낱말한판</h1>
-      <div class="stage-player"><HumanAvatar look={profile ?? undefined} /><b>{profile?.nickname}</b></div></header>
+    <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><Brand compact /><h1><GameIcon kind="crossword" />낱말 퍼즐</h1>
+      <div class="stage-player">{profile && <HumanAvatar look={profile} />}<b>{profile?.nickname}</b></div></header>
     <h2>스테이지 선택</h2>
     {message && <p role="status" class="status-message">{message}<button disabled={busy} onClick={() => void load()}>재연결</button></p>}
     {busy && <p role="status">불러오는 중…</p>}

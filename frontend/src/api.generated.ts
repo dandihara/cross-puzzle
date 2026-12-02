@@ -56,6 +56,23 @@ export interface paths {
         patch: operations["nickname_api_me_patch"];
         trace?: never;
     };
+    "/api/me/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onboard */
+        post: operations["onboard_api_me_onboarding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/crossword/puzzles/{day}": {
         parameters: {
             query?: never;
@@ -451,12 +468,27 @@ export interface components {
             /** Expires At */
             expires_at: number;
         };
+        /** Onboarding */
+        Onboarding: {
+            /** Nickname */
+            nickname: string;
+            /**
+             * Gender
+             * @enum {string}
+             */
+            gender: "male" | "female";
+        };
         /** Profile */
         Profile: {
             /** Device Id */
             device_id: string;
             /** Nickname */
             nickname: string;
+            /**
+             * Needs Onboarding
+             * @default false
+             */
+            needs_onboarding: boolean;
             /**
              * Xp
              * @default 0
@@ -905,6 +937,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    onboard_api_me_onboarding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Onboarding"];
             };
         };
         responses: {

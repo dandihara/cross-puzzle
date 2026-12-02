@@ -1,7 +1,7 @@
 [project]
-name = "natmal-hanpan"
+name = "playpop"
 version = "0.1.0"
-description = "Korean daily crossword with server-authoritative guest progress"
+description = "PLAYPOP minigames with shared avatars and server-authoritative progress"
 requires-python = ">=3.11"
 dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "google-cloud-firestore>=2.34,<3"]
 

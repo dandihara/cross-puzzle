@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('Sonilo pilot plays only when enabled, stops on navigation, and sounds on accepted moves', async ({ page }) => {
   await page.addInitScript(() => {

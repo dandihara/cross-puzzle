@@ -1,5 +1,9 @@
 # Project workflow
 
+- Brand is 플레이팝 / PLAYPOP. Before any visual/UI/asset work, read docs/playpop-design-guide.md and follow its bright bubble/toy style and existing generated assets. Apply it across all screens. Do not use another game's name as product copy, style name or future image prompt; create original artwork.
+
+- User UI-copy rule: keep menu/button names stable and brief (e.g. “스타일북”). Do not append “접기/펼치기” or “열기/닫기” operation prose to labels, item counts or promotional explanations. No persistent “모두 무료 · 골라 입어보고 저장해 주세요” guidance. Use aria-expanded and visual state for disclosure; preserve accessible close controls and necessary errors/help. This applies to all future screens as well.
+
 - Read CLAUDE_HANDOFF.md when present. Latest user steering takes precedence over proposals.
 - Personal avatars are customizable male/female humans. Twelve zodiac animals are match piece skins selected at game setup.
 - Keep a modern, readable UI with early-2000s casual-game charm. Create original game assets.

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "낱말한판 API",
+    "title": "PLAYPOP API",
     "version": "0.1.0"
   },
   "paths": {
@@ -70,6 +70,44 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/onboarding": {
+      "post": {
+        "summary": "Onboard",
+        "operationId": "onboard_api_me_onboarding_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Onboarding"
               }
             }
           },
@@ -1182,6 +1220,31 @@
         ],
         "title": "LinkCode"
       },
+      "Onboarding": {
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 2,
+            "title": "Nickname"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nickname",
+          "gender"
+        ],
+        "title": "Onboarding"
+      },
       "Profile": {
         "properties": {
           "device_id": {
@@ -1191,6 +1254,11 @@
           "nickname": {
             "type": "string",
             "title": "Nickname"
+          },
+          "needs_onboarding": {
+            "type": "boolean",
+            "title": "Needs Onboarding",
+            "default": false
           },
           "xp": {
             "type": "integer",
@@ -1432,6 +1500,7 @@
         "required": [
           "device_id",
           "nickname",
+          "needs_onboarding",
           "xp",
           "streak",
           "rank",

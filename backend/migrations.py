@@ -4,9 +4,12 @@ import sqlite3
 
 def migrate(conn: sqlite3.Connection) -> None:
     version = conn.execute('PRAGMA user_version').fetchone()[0]
-    if version > 3:
+    if version > 4:
         raise RuntimeError('Database schema is newer than this application; do not downgrade.')
     device_columns = {row[1] for row in conn.execute('PRAGMA table_info(devices)')}
+    if 'onboarding_complete' not in device_columns:
+        # Existing accounts keep their look and bypass first-visit setup.
+        conn.execute('ALTER TABLE devices ADD COLUMN onboarding_complete INTEGER NOT NULL DEFAULT 1')
     for name, default in [('avatar', 'tiger'), ('frame', 'blue'), ('gender', 'male'),
                           ('hair', 'short'), ('outfit', 'basic'), ('bottom', 'navy-shorts'),
                           ('shoes', 'white-sneakers'), ('hat', 'none'), ('hair_color', 'natural'),
@@ -36,4 +39,4 @@ def migrate(conn: sqlite3.Connection) -> None:
         conn.execute(f'INSERT INTO {name}({data_columns},game) '
                      f'SELECT {data_columns},{game_value} FROM {name}_legacy_v0')
         conn.execute(f'DROP TABLE {name}_legacy_v0')
-    conn.execute('PRAGMA user_version=3')
+    conn.execute('PRAGMA user_version=4')

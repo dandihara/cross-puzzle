@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,6 +29,7 @@ async function openWord(page: import('@playwright/test').Page, w: { row: number;
 
 async function start(page: import('@playwright/test').Page) {
   await page.goto('/');
+  await expect(page.locator('.lobby-shell')).toBeVisible();
   await expect(page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ })).toBeEnabled();
 }
 async function play(page: import('@playwright/test').Page) {
@@ -73,6 +74,21 @@ test('stage clear unlocks the next challenge with a fresh five-minute countdown'
     await expect(page.locator('.answer-popover')).toHaveCount(0);
   }
   await expect(page.getByText('스테이지 1 클리어!')).toBeVisible();
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 1100 });
+    const boxes = await page.locator('.completion-actions button').evaluateAll(nodes => nodes.map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    for (let i = 0; i < boxes.length; i++) {
+      expect(boxes[i].height).toBeGreaterThanOrEqual(48);
+      for (const other of boxes.slice(i+1)) {
+        const a = boxes[i];
+        expect(other.x >= a.x+a.width+11 || a.x >= other.x+other.width+11 || other.y >= a.y+a.height+11 || a.y >= other.y+other.height+11).toBe(true);
+      }
+    }
+    await page.screenshot({path: `${out}/result-spacing-${width}.png`, fullPage:true});
+  }
   await page.getByRole('button',{name:'다음 스테이지',exact:true}).click();
   await expect(page.locator('.arcade')).toHaveAttribute('data-stage','2');
   await expect(page.locator('.lcd').first().locator('strong')).toHaveText(/05:00|04:59/);
@@ -98,7 +114,7 @@ test('last second opens a timeout popup and stops answer entry', async ({page}) 
   await expect(page.getByLabel('선택한 낱말의 정답')).toHaveCount(0);
 });
 
-test('wardrobe persists human hair/clothes/frame and preserves puzzle state', async ({ page }) => {
+test('wardrobe persists human hair/clothes and preserves puzzle state', async ({ page }) => {
   await start(page); await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
   await page.getByRole('button', { name: '여자', exact: true }).click();
   await page.getByRole('button', { name: '머리', exact: true }).click();
@@ -106,9 +122,10 @@ test('wardrobe persists human hair/clothes/frame and preserves puzzle state', as
   await page.getByRole('button', { name: '발랄한 포니테일', exact: true }).click();
   await page.getByRole('button', { name: '상의', exact: true }).click();
   await page.getByRole('button', { name: '살구 반팔', exact: true }).click();
-  await page.getByRole('button', { name: '딸기 우유', exact: true }).click();
+  await expect(page.locator('.frame-choices')).toHaveCount(0);
   await page.getByLabel('내 닉네임').fill('낱말친구');
-  await page.getByRole('button', { name: '이 모습으로 놀러 가기!' }).click();
+  await page.getByRole('button', { name: '저장' }).click();
+  await expect(page.locator('.wardrobe-dialog')).not.toBeVisible();
   await page.reload();
   await expect(page.locator('.hero-avatar')).toHaveAttribute('data-hair', 'pony');
   await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
@@ -165,6 +182,7 @@ test('390px and reduced motion keep lobby, wardrobe and game within viewport', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await start(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator('.hub-brand img[alt="플레이팝"]')).toBeVisible();
   await page.screenshot({ path: `${out}/lobby-mobile.png`, fullPage: true });
   await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
   await page.screenshot({ path: `${out}/wardrobe-mobile.png`, fullPage: true });
@@ -201,7 +219,7 @@ test('complete an entire puzzle through UI and share no solutions', async ({ pag
   await page.getByRole('button', { name: '결과 공유' }).click();
   await expect(page.getByRole('button', { name: '복사 완료!' })).toBeVisible();
   const shared = await page.evaluate(() => navigator.clipboard.readText());
-  expect(shared).toContain('낱말한판');
+  expect(shared).toContain('플레이팝');
   for (const w of words) expect(shared).not.toContain(w.answer);
   await page.screenshot({ path: `${out}/completion.png`, fullPage: true });
 });

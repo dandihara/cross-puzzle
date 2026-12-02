@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useId, useState } from 'preact/hooks';
 import { AVATARS } from './avatars';
 import { HumanAvatar, accessoryIndex } from './HumanRenderer';
 import { CosmeticSprite } from './CosmeticSprite';
@@ -12,18 +12,19 @@ export function HumanCustomizer({ value, onChange, disabled = false }: { value: 
   const [head, setHead] = useState<'hair' | 'hat' | 'dye'>('hat');
   const [slot, setSlot] = useState<AccessorySlot>('eyewear');
   const [sets, setSets] = useState(false);
+  const presetsId = useId();
   function equip<K extends keyof HumanLook>(key: K, next: HumanLook[K]) { onChange({ ...look, [key]: next }); }
   const clothing = category === 'outfit' || category === 'bottom' || category === 'shoes' ? category : null;
   return <div class="human-customizer cosmetic-shop">
     <fieldset><legend>기본 아바타</legend><div class="setup-buttons">{(['male', 'female'] as const).map(gender =>
       <button type="button" key={gender} disabled={disabled} aria-pressed={look.gender === gender} onClick={() => onChange({ ...look, gender, hair: HAIRS[gender][0].id })}>{gender === 'male' ? '남자' : '여자'}</button>)}</div></fieldset>
-    <button type="button" class="stylebook-toggle" aria-expanded={sets} onClick={() => setSets(!sets)}>스타일북 · 15가지 패션 코디 {sets ? '접기' : '펼치기'}</button>
-    {sets && <section class="fashion-presets" aria-label="15가지 패션 코디">{FASHIONS.map((fashion, index) =>
+    <button type="button" class="stylebook-toggle" aria-expanded={sets} aria-controls={presetsId} onClick={() => setSets(!sets)}>스타일북</button>
+    <section id={presetsId} hidden={!sets} class="fashion-presets" aria-label="패션 코디">{sets && FASHIONS.map((fashion, index) =>
       <button type="button" key={fashion.id} disabled={disabled} onClick={() => onChange(fashionLook(look, index))} aria-label={`${fashion.name} 세트 입기`}>
-        <HumanAvatar look={fashionLook(look, index)} label={false} /><b>{fashion.name}</b><small>{fashion.mood}</small></button>)}</section>}
+        <HumanAvatar look={fashionLook(look, index)} label={false} /><b>{fashion.name}</b><small>{fashion.mood}</small></button>)}</section>
     <nav class="cosmetic-categories" aria-label="코디샵 분류">{CATEGORIES.map(item =>
       <button type="button" key={item.id} aria-pressed={category === item.id} onClick={() => setCategory(item.id)}>{item.name}</button>)}</nav>
-    {clothing && <section aria-label={`${CATEGORIES.find(item => item.id === category)?.name} 아이템`}><p class="shop-note">모두 무료 · 골라 입어보고 저장해 주세요.</p><div class="shop-items">
+    {clothing && <section aria-label={`${CATEGORIES.find(item => item.id === category)?.name} 아이템`}><div class="shop-items">
       {(clothing === 'outfit' ? OUTFITS : [{ id: DEFAULT_LOOK[clothing], name: clothing === 'bottom' ? '기본 네이비 반바지' : '기본 흰 운동화' }]).map(item =>
         <button type="button" key={item.id} disabled={disabled} aria-pressed={look[clothing] === item.id} onClick={() => equip(clothing, item.id as HumanLook[typeof clothing])}>
           <HumanAvatar look={{ ...look, [clothing]: item.id }} label={false} /><b>{item.name}</b></button>)}

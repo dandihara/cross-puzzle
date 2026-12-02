@@ -18,7 +18,7 @@ export function timeText(seconds: number): string {
 
 export function shareText(date: string, p: Progress): string {
   const label = date.startsWith('stage-') ? `스테이지 ${date.slice(6)}` : date.replaceAll('-', '.');
-  return `낱말한판 ${label}\n${'★'.repeat(p.stars)}${'☆'.repeat(3 - p.stars)} ${timeText(p.elapsed_seconds)} / 힌트 ${p.hints_used}회\n${p.score.toLocaleString('ko-KR')}점`;
+  return `플레이팝 · 낱말 퍼즐 ${label}\n${'★'.repeat(p.stars)}${'☆'.repeat(3 - p.stars)} ${timeText(p.elapsed_seconds)} / 힌트 ${p.hints_used}회\n${p.score.toLocaleString('ko-KR')}점`;
 }
 
 export function stableGuess(text: string, length: number): string | null {

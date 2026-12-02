@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 async function open(page: import('@playwright/test').Page, kind: string) {
   await page.goto('/');

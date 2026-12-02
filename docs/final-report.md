@@ -1,4 +1,12 @@
-# 한판오락실 작업 결과 — 2026-12-02
+# 플레이팝 작업 결과 — 2026-12-02
+
+## 플레이팝 개편
+
+브랜드를 플레이팝 / PLAYPOP으로 변경하고 로비·스테이지·게임·코디샵·결과창의 디자인을 통일했다. ImageGen 새 로고·버튼·아이콘·주변 소품과 수정 웹폰트(완성형 한글 OFL 골격 + 생성 숫자)를 적용했다. [디자인 규칙](playpop-design-guide.md)과 [제작·라이선스 자료](../design/playpop-v1/README.md)를 후속 작업 기준으로 저장했다.
+
+최초 접속에서 기본 복장 남자/여자와 닉네임을 고르고, 닉네임은 나중에도 변경할 수 있다. 기존 계정의 코디·기록은 보존한다. 초기 기본 남자 깜빡임·분리 로딩을 고쳤고, 결과 버튼 간격은 12px, 코디샵 문구는 ‘스타일북’과 ‘저장’으로 정리했으며 액자 선택은 제거했다.
+
+이번 개편의 배포/공개 검증 식별자는 배포 완료 후 아래에 추가한다. 현재 로컬 검증은 Python82·프런트6·Firestore Chrome26 통과다. 기존 데이터나 사용자 쿠키를 초기화하지 않았다.
 
 ## 반영한 기능
 
@@ -22,10 +30,10 @@ Vercel 정적 프런트 + Python FastAPI 함수 + 서울 Firestore Standard/Spar
 
 | 검사 | 결과 |
 |---|---|
-| Python 규칙·API·보존·동시성·실제 Firestore 에뮬레이터 |79 passed|
+| Python 규칙·API·보존·동시성·실제 Firestore 에뮬레이터 |82 passed|
 | TypeScript 단위 검사 |6 passed|
 | 타입 검사·프로덕션 빌드·Ruff |통과|
-| 실제 Chrome 전체 게임·Firestore E2E |20 passed|
+| 실제 Chrome 전체 게임·Firestore E2E |26 passed|
 | 스테이지1~30 실제 API 클리어·해금 |30개 모두 성공|
 | 착수 중 스크롤/판 위치 |오목·오델로 모두 지연 응답 전/중/후 오차1px 미만|
 | 착용 캡처 검수 |머리×코디90 / 소품144 / 모자72 / 기본 상의×새 하의60 / 혼합 코디15|
@@ -35,7 +43,7 @@ Vercel 정적 프런트 + Python FastAPI 함수 + 서울 Firestore Standard/Spar
 
 클로드와 코드 근거를 주고받으며 누락 포인터 복구·조회 락·기기별 제한을 보완했고, NAT 제한과 점수 로그에 관한 잘못된 해석은 반론 후 정정했습니다. [리뷰 기록](design-and-review.md)
 
-## 배포 검증
+## 이전 배포 검증 (플레이팝 개편 이전)
 
 공개 주소: https://cross-puzzle.vercel.app
 
@@ -45,7 +53,7 @@ Vercel 정적 프런트 + Python FastAPI 함수 + 서울 Firestore Standard/Spar
 - 비로그인 새 Chrome 환경에서 공개 주소로 접속해 스테이지 시작·정답 비노출·오답 비우기·정답 점수·조끼+새 바지 저장/재접속·두 CPU 대국/결과 팝업·모바일 폭·실행 오류0건을 확인했습니다. 공개 이미지200, 제거한 `/credits.html`은404입니다.
 - 검증 스크린샷: [공개 아바타](screenshots/live-vest-party-avatar.png), [스테이지](screenshots/live-stage-mobile.png), [오목 결과](screenshots/live-gomoku-result-mobile.png), [오델로 결과](screenshots/live-reversi-result-mobile.png).
 
-## 산출물
+## 이전 콘셉트 산출물
 
 [16쪽 아트북](../design/artbook-v2/hanpan-artbook-v2.pdf)과 원본 자산·생성 기록·실제 캡처를 함께 저장했습니다.
 
