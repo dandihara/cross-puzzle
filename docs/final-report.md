@@ -39,7 +39,11 @@ Vercel 정적 프런트 + Python FastAPI 함수 + 서울 Firestore Standard/Spar
 
 공개 주소: https://cross-puzzle.vercel.app
 
-이번 스테이지 수정본의 최종 커밋·CI·Vercel READY·실제 공개 테스트 결과는 배포 완료 후 이 절에 기록합니다. 이전 배포와 이번 변경의 검증을 혼동하지 않습니다.
+- 기능 커밋: `adfca0563f8ba66b1f1ec643913eef5c4942eb06` (인증된 GitHub 로그인 dandihara, 소유자·push 권한 확인 후 main 푸시).
+- [GitHub Actions 46799144730](https://github.com/dandihara/cross-puzzle/actions/runs/46799144730): interface, Firestore, Python3.11, Python3.14 전부 성공.
+- Vercel production `dpl_GwFmXkfEPLHY8WMGAaGwYKR9Hisv`: READY. [배포 기록](https://vercel.com/dandihara-3107/cross-puzzle/GwFmXkfEPLHY8WMGAaGwYKR9Hisv)
+- 비로그인 새 Chrome 환경에서 공개 주소로 접속해 스테이지 시작·정답 비노출·오답 비우기·정답 점수·조끼+새 바지 저장/재접속·두 CPU 대국/결과 팝업·모바일 폭·실행 오류0건을 확인했습니다. 공개 이미지200, 제거한 `/credits.html`은404입니다.
+- 검증 스크린샷: [공개 아바타](screenshots/live-vest-party-avatar.png), [스테이지](screenshots/live-stage-mobile.png), [오목 결과](screenshots/live-gomoku-result-mobile.png), [오델로 결과](screenshots/live-reversi-result-mobile.png).
 
 ## 코드 해설과 산출물
 
