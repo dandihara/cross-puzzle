@@ -45,9 +45,7 @@ Vercel 정적 프런트 + Python FastAPI 함수 + 서울 Firestore Standard/Spar
 - 비로그인 새 Chrome 환경에서 공개 주소로 접속해 스테이지 시작·정답 비노출·오답 비우기·정답 점수·조끼+새 바지 저장/재접속·두 CPU 대국/결과 팝업·모바일 폭·실행 오류0건을 확인했습니다. 공개 이미지200, 제거한 `/credits.html`은404입니다.
 - 검증 스크린샷: [공개 아바타](screenshots/live-vest-party-avatar.png), [스테이지](screenshots/live-stage-mobile.png), [오목 결과](screenshots/live-gomoku-result-mobile.png), [오델로 결과](screenshots/live-reversi-result-mobile.png).
 
-## 코드 해설과 산출물
-
-[프런트·백엔드 코드와 CS 해설](engineering-guide.md): TypeScript/Python 특징, 상태와 ref, 유니코드·IME, SVG 착용 합성, 서버 권위, 트랜잭션·멱등성·동시성, 시간 제한과 해금, 불변 데이터, 테스트·배포 경계를 설명합니다.
+## 산출물
 
 [16쪽 아트북](../design/artbook-v2/hanpan-artbook-v2.pdf)과 원본 자산·생성 기록·실제 캡처를 함께 저장했습니다.
 

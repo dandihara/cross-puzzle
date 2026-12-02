@@ -17,6 +17,7 @@ playwright-report/
 CLAUDE_HANDOFF.md
 docs/Codex-return.md
 docs/Claude-return.md
+docs/engineering-guide.md
 .vercel/
 .firebase/
 *-debug.log

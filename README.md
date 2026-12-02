@@ -70,4 +70,4 @@ npm run build
 
 공개 체험: https://cross-puzzle.vercel.app
 
-[코드와 CS 해설](docs/engineering-guide.md)은 프런트 상태 관리, 착용 합성, 서버 규칙, 멱등 요청·동시성, Firestore 저장과 배포 구조를 설명합니다. [작업 결과](docs/final-report.md)에서 검증과 후속 범위를 확인할 수 있습니다.
+[작업 결과](docs/final-report.md)에서 검증과 후속 범위를 확인할 수 있습니다.
