@@ -134,3 +134,41 @@ test('independent cold WebP icon readiness waits and reveals intact mobile icons
   await expect(page.locator('#qa-icon-crops .playpop-icon')).toHaveCount(8);
   await page.locator('#qa-icon-crops').screenshot({path:'../.local/qa-specialist/webp-all-eight-crops.png'});
 });
+
+for(const recovery of ['button','online'])test(`independent ${recovery} replay recovery retains queued Enter and pending submission`,async({page})=>{
+  await play(page);
+  let replayStarted!:()=>void, releaseReplay!:()=>void;
+  const replaySeen=new Promise<void>(r=>replayStarted=r), gate=new Promise<void>(r=>releaseReplay=r);
+  let submitStarted!:()=>void, releaseSubmit!:()=>void;
+  const submitSeen=new Promise<void>(r=>submitStarted=r), submitGate=new Promise<void>(r=>releaseSubmit=r);
+  let drafts=0, submits=0;
+  await page.route('**/api/games/crossword/attempts/*',async route=>{
+    if(route.request().method()!=='PUT')return route.continue();
+    const body=route.request().postDataJSON();
+    if(body.action==='submit'){submits++;submitStarted();await submitGate;}
+    if(body.action==='draft'){
+      drafts++;
+      if(drafts===1){const response=await route.fetch();expect(response.ok()).toBe(true);return route.fulfill({status:503,json:{detail:'QA replay pending'}});}
+      if(drafts===2){replayStarted();await gate;}
+    }
+    return route.continue();
+  });
+  const input=page.getByLabel('선택한 낱말의 정답');
+  await input.fill(words[0].answer);
+  const reconnect=page.getByRole('button',{name:'재연결',exact:true});
+  await expect(reconnect).toBeVisible();
+  if(recovery==='button')await reconnect.click();
+  else await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await replaySeen;
+  try{
+    // Replay is a draft save too: the enabled form must retain one explicit submission.
+    await open(page,words[0]);await expect(input).toHaveValue(words[0].answer);
+    await input.press('Enter');await input.press('Enter');expect(submits).toBe(0);
+  }finally{releaseReplay();}
+  try{
+    await expect.poll(()=>submits).toBe(1);
+    await submitSeen;
+    await expect(page.getByRole('button',{name:'정답!',exact:true})).toBeDisabled();
+  }finally{releaseSubmit();}
+  await expect(input).toHaveCount(0);expect(submits).toBe(1);
+});

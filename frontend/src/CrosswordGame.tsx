@@ -133,7 +133,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
       setMessage(error instanceof ApiError ? error.message : '연결이 잠시 끊겼어요. 입력은 이 브라우저에 보관됩니다.');
     } finally {
       booting.current = false;
-      setBusy(false);
+      if (!serial.current) setBusy(false);
     }
   }
 
@@ -251,7 +251,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
       queuedSubmit.current = null;
       savingDraft.current = false;
       serial.current = false;
-      if (draftSaved && queued) void mutate('submit', queued.guess, queued.id);
+      if (draftSaved && queued) void mutate('submit', queued.guess, queued.id, undefined, undefined, puz);
       else setBusy(false);
     }
   }
@@ -276,7 +276,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
 
   function submit(event: JSX.TargetedSubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!word || ended || booting.current || composing.current || offline || queuedSubmit.current || (serial.current && !savingDraft.current)) return;
+    if (!word || ended || (booting.current && !savingDraft.current) || composing.current || offline || queuedSubmit.current || (serial.current && !savingDraft.current)) return;
     const guess = stableGuess(inputRefValue.current, word.length);
     if (!guess || guess.length !== word.length) {
       setMessage(`${word.length}음절을 모두 입력해 주세요.`); inputRef.current?.focus(); return;
