@@ -98,7 +98,7 @@ test('independent uncertain draft replay is idempotent and needs a fresh explici
   await input.press('Enter');await expect(input).toHaveCount(0);expect(submits).toHaveLength(1);
 });
 
-test('independent cold WebP icon readiness waits and reveals intact mobile icons',async({page})=>{
+test('independent held WebP icons leave profile-ready mobile games playable and decode intact',async({page})=>{
   await page.setViewportSize({width:320,height:740});
   const imageRequests:string[]=[];
   page.on('request',request=>{if(request.url().includes('playpop-icons-v1.'))imageRequests.push(new URL(request.url()).pathname);});
@@ -106,8 +106,11 @@ test('independent cold WebP icon readiness waits and reveals intact mobile icons
   const gate=new Promise<void>(r=>release=r), seen=new Promise<void>(r=>started=r);
   await page.route('**/assets/playpop-icons-v1.webp',async route=>{started();await gate;await route.continue();});
   await page.goto('/',{waitUntil:'domcontentloaded'});await seen;
-  await expect(page.locator('.lobby-loading')).toBeVisible();
-  await expect(page.locator('.lobby-shell')).toBeHidden();
+  await expect(page.locator('.lobby-shell')).toBeVisible();
+  await expect(page.locator('.lobby-loading')).toHaveCount(0);
+  await expect(page.locator('.cabinet-crossword button')).toBeEnabled();
+  await expect(page.locator('.cabinet-gomoku button')).toBeEnabled();
+  await expect(page.locator('.cabinet-reversi button')).toBeEnabled();
   release();await expect(page.locator('.lobby-shell')).toBeVisible();
   const asset=await page.request.get('/assets/playpop-icons-v1.webp');
   expect(asset.ok()).toBe(true);expect.soft(asset.headers()['content-type']).toContain('image/webp');

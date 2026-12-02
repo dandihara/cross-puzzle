@@ -90,13 +90,16 @@ class FirestoreStore:
             raise HTTPException(401, '기기 계정을 다시 연결해 주세요.')
         return session['device'], device
 
-    def rate(self, request, category, maximum, window, now, device=None):
+    def rate(self, request, category, maximum, window, now, device=None, *, identify=None):
         ip = request.client.host if request.client else 'unknown'
-        subjects = [digest('ip:'+ip)] + ([digest('device:'+device)] if device else [])
         current_bucket = int(now//window)
-        keys = [digest(f'{category}:{subject}') for subject in subjects]
 
         def count(work):
+            subject_device = identify(work) if identify else device
+            subjects = [digest('ip:'+ip)]
+            if subject_device:
+                subjects.append(digest('device:'+subject_device))
+            keys = [digest(f'{category}:{subject}') for subject in subjects]
             records = [work.get('limits', key) for key in keys]
             bucket = max([current_bucket] + [record['bucket'] for record in records if record])
             counts = []

@@ -37,5 +37,21 @@
   ],
   "pilot_total_cost_usd": 0,
   "license_reference": "https://sonilo.com/help/is-there-a-sonilo-api-and-how-is-it-priced",
-  "usage_reference": "https://platform.sonilo.com/pricing"
+  "usage_reference": "https://platform.sonilo.com/pricing",
+  "transport": {
+    "file": "lobby-3ba860fd69f6.webm",
+    "source": "lobby.wav",
+    "source_sha256": "6ff920c8d746840029518aef7d224bbfb9c6f4a7ce5e3ddf36538e8ab6a6fd21",
+    "sha256": "3ba860fd69f68c9aa512bfecbbb14b3ac57bd632a092f0a1e9e0a799f6e3f5ef",
+    "codec": "Opus",
+    "container": "WebM",
+    "target_bits_per_second": 128000,
+    "decoded_seconds": 30,
+    "source_seconds": 30.000166666666665,
+    "sample_rate": 48000,
+    "channels": 2,
+    "encoder": "Installed Chrome MediaRecorder",
+    "alterations": "Lossy audio transport encoding only; original provider WAV preserved unchanged.",
+    "regeneration": "node scripts/build_audio_transport.cjs"
+  }
 }

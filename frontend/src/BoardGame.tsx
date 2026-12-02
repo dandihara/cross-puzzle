@@ -9,6 +9,7 @@ import { HumanAvatar } from './HumanAvatar';
 import { PieceStone } from './PieceStone';
 import { AudioControls, playPlacement } from './AudioControls';
 import { AdSlot } from './AdSlot';
+import './mobile-game-input.css';
 
 type State = components['schemas']['BoardState'];
 type Create = components['schemas']['BoardCreate'];
@@ -28,6 +29,8 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const [confirmResign, setConfirmResign] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [resultOpen, setResultOpen] = useState(false);
+  const [selectedCell, setSelectedCell] = useState<number | null>(null);
+  const [touchBoard, setTouchBoard] = useState(() => matchMedia('(pointer: coarse)').matches);
   const resultDialog = useRef<HTMLDialogElement>(null);
   const serial = useRef(false);
   const owner = useRef('');
@@ -36,6 +39,8 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const title = kind === 'gomoku' ? '오목' : '오델로';
   const base = `/games/${kind}`;
   const legal = new Set(state?.legal_moves ?? []);
+  const canMove = !busy && !pending && state?.status === 'playing' &&
+    (state.mode !== 'ai' || state.turn === state.human_color);
   const winner = state?.players.find(p => p.color === state.winner);
   const recent = state?.history.slice(-3).filter(e => e.kind === 'pass') ?? [];
 
@@ -67,7 +72,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
 
   async function send(operation: Pending, replay = false) {
     if (serial.current) return;
-    serial.current = true; setBusy(true); setMessage('');
+    serial.current = true; setBusy(true); setMessage(''); setSelectedCell(null);
     setPending(operation); writeCache(requestKey(), operation);
     try {
       const next = await api<State>(operation.path, 'POST', operation.body);
@@ -140,13 +145,30 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
           style={{ gridTemplateColumns: `repeat(${state.size}, minmax(0,1fr))` }} aria-busy={busy}>
           {state.board.map((value, cell) => <button key={cell} role="gridcell" class={`board-cell ${state.last_move === cell ? 'last-move' : ''} ${state.winning_cells.includes(cell) ? 'winning-cell' : ''}`}
             aria-label={`${Math.floor(cell / state.size) + 1}행 ${cell % state.size + 1}열 ${value ? value === 1 ? '흑돌' : '백돌' : '빈 칸'}${legal.has(cell) ? ' 착수 가능' : ''}`}
-            aria-disabled={busy || !!pending || !legal.has(cell) || state.status !== 'playing'}
-            onKeyDown={event => keyboard(event, cell)} onClick={() => action('move', cell)}>
+            aria-disabled={!canMove || !legal.has(cell)}
+            aria-selected={selectedCell === cell}
+            onPointerDown={event => { if (event.pointerType === 'touch') setTouchBoard(true); }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') setSelectedCell(null);
+              else keyboard(event, cell);
+            }} onClick={event => {
+              if (!canMove || !legal.has(cell)) return;
+              if (kind === 'gomoku' && touchBoard && event.detail > 0) setSelectedCell(cell);
+              else action('move', cell);
+            }}>
             {value ? <PieceStone skin={state.players.find(p => p.color === value)?.skin ?? 'tiger'} color={value} />
-              : kind === 'reversi' && legal.has(cell) ? <span class="legal-dot" /> : null}
+              : legal.has(cell) && state.status === 'playing' ? <span class="legal-dot" aria-hidden="true" /> : null}
             {state.last_move === cell && <span class="last-mark" aria-hidden="true" />}
           </button>)}
         </div>
+        {kind === 'gomoku' && touchBoard && state.status === 'playing' &&
+          <div class="gomoku-touch-actions">
+            <span role="status">{selectedCell === null ? '놓을 점을 고르세요' :
+              `${Math.floor(selectedCell / state.size) + 1}행 ${selectedCell % state.size + 1}열`}</span>
+            <button class="chrome-button" disabled={selectedCell === null || !canMove} onClick={() => setSelectedCell(null)}>취소</button>
+            <button class="orange-button" disabled={selectedCell === null || !canMove}
+              onClick={() => { if (selectedCell !== null) action('move', selectedCell); }}>착수</button>
+          </div>}
       </div><aside class="match-sidebar"><h2>{state.mode === 'ai' ? '컴퓨터랑 한판' : '친구랑 한판 · 최대 2인'}</h2>
         {state.players.map(player => <div class={`board-player ${state.status === 'playing' && state.turn === player.color ? 'is-turn' : ''}`} key={player.color}>
           <PieceStone skin={player.skin} color={player.color} label /><div><b>{player.color === 1 ? '흑' : '백'} · {player.name}</b>{kind === 'reversi' && <p>{state.board.filter(v => v === player.color).length}개</p>}</div></div>)}
@@ -154,7 +176,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
         {recent.map((event, i) => <p class="pass-note" key={i}>{event.player === 1 ? '흑' : '백'}은 둘 곳이 없어 차례를 넘겼어요.</p>)}
         {state.status === 'finished' && <button class="chrome-button" onClick={() => setResultOpen(true)}>결과 보기</button>}
         {state.status === 'finished' && <AdSlot placement="board-result" />}
-        <button class="orange-button" disabled={busy || !!pending} onClick={() => setSetup(true)}>새 한판 준비</button>
+        <button class="orange-button" disabled={busy || !!pending} onClick={() => { setSelectedCell(null); setSetup(true); }}>새 한판 준비</button>
         {state.status === 'playing' && <button class="chrome-button" disabled={busy || !!pending} onClick={() => setConfirmResign(!confirmResign)}>기권하기</button>}
         {confirmResign && <div class="resign-confirm"><p>지금 차례인 {state.turn === 1 ? '흑' : '백'}이 기권할까요?</p><button class="chrome-button" disabled={busy} onClick={() => action('resign')}>기권 확정</button><button class="chrome-button" onClick={() => setConfirmResign(false)}>계속 두기</button></div>}
       </aside>

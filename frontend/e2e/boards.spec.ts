@@ -60,6 +60,42 @@ test('Othello legal moves flip faces and the whole local game finishes', async (
   await page.screenshot({ path: '../.local/screens/reversi-mobile.png', fullPage: true });
 });
 
+test.describe('Gomoku touch confirmation', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const width of [320, 360, 390]) {
+    test(`selects, cancels and confirms a marked point at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 780 });
+      await open(page, 'gomoku');
+      await page.getByRole('button', { name: '친구랑 둘이' }).tap();
+      await page.getByRole('button', { name: '게임 시작' }).tap();
+      const grid = page.getByRole('grid');
+      const corner = grid.getByRole('gridcell').nth(0);
+      const neighbor = grid.getByRole('gridcell').nth(1);
+      const actions = page.locator('.gomoku-touch-actions');
+      const confirm = actions.getByRole('button', { name: '착수', exact: true });
+      await expect(grid.locator('.legal-dot')).toHaveCount(225);
+      await corner.tap();
+      await expect(corner).toHaveAttribute('aria-selected', 'true');
+      await neighbor.tap();
+      await expect(neighbor).toHaveAttribute('aria-selected', 'true');
+      await actions.getByRole('button', { name: '취소' }).tap();
+      await expect(confirm).toBeDisabled();
+      await expect(grid.locator('.piece-stone')).toHaveCount(0);
+      await corner.tap();
+      await confirm.scrollIntoViewIfNeeded();
+      const before = await grid.evaluate(el => el.getBoundingClientRect().top);
+      await confirm.tap();
+      await expect(corner.locator('.piece-stone')).toHaveCount(1);
+      expect(Math.abs(await grid.evaluate(el => el.getBoundingClientRect().top) - before)).toBeLessThan(1);
+      await expect(corner.locator('.legal-dot')).toHaveCount(0);
+      await expect(corner).toHaveAttribute('aria-disabled', 'true');
+      await corner.tap({ force: true });
+      await expect(confirm).toBeDisabled();
+    });
+  }
+});
+
 for (const kind of ['gomoku', 'reversi']) test(`${kind} keeps the viewport and board fixed during accepted moves`, async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await open(page, kind);

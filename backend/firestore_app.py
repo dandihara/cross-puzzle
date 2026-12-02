@@ -55,6 +55,10 @@ def create_app(store=None, origin=None):
     def rate(request, category, maximum, window, device=None):
         store.rate(request, category, maximum, window, app.state.clock(), device)
 
+    def authenticated_rate(request, category, maximum, window):
+        store.rate(request, category, maximum, window, app.state.clock(),
+                   identify=lambda work: who(work, request)[0])
+
     def set_cookie(response, secret):
         response.set_cookie(COOKIE, secret, max_age=SESSION_TTL, httponly=True,
                             secure=app.state.origin.startswith('https://'), samesite='strict', path='/')
@@ -237,11 +241,11 @@ def create_app(store=None, origin=None):
         return result
 
     from backend.firestore_boards import register_board_routes
-    register_board_routes(app, store, who, rate)
+    register_board_routes(app, store, who, authenticated_rate)
     from backend.stages import register_stage_routes
     def stage_transaction(request, callback, write=True):
         return store.run(lambda work: callback(work, who(work, request)[0]))
-    register_stage_routes(app, stage_transaction, rate)
+    register_stage_routes(app, stage_transaction, rate, authenticated_rate=authenticated_rate)
     dist = Path(__file__).resolve().parents[1]/'frontend/dist'
     if dist.exists():
         for folder in ('assets','audio','fonts'):

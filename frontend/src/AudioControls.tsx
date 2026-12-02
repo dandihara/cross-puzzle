@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { readCache, writeCache } from './api';
+import { lobbyTransport } from './audioTransport';
 import './audio.css';
 
 type Preferences = { music: boolean; effects: boolean };
@@ -16,7 +17,9 @@ function updateMusic() {
     music?.pause(); return;
   }
   if (!music) {
-    music = new Audio('/audio/lobby.wav'); music.loop = true; music.volume = 0.14;
+    music = new Audio();
+    music.src = music.canPlayType(lobbyTransport.mime) ? lobbyTransport.url : lobbyTransport.fallback;
+    music.loop = true; music.volume = 0.14;
   }
   void music.play().catch(() => {
     preferences = { ...preferences, music: false };

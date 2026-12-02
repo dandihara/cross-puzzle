@@ -1,0 +1,38 @@
+.gomoku-board .legal-dot {
+  position: relative;
+  width: clamp(4px, 15%, 8px);
+  background: #795b48;
+}
+
+.gomoku-board [aria-selected=true] .legal-dot {
+  width: 64%;
+  background: #fff4bd;
+  outline: 2px solid #195887;
+}
+
+.gomoku-touch-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.gomoku-touch-actions button { min-height: 44px; }
+.gomoku-touch-actions span { font-size: 14px; }
+
+.answer-popover[data-keyboard] {
+  position: fixed;
+  inset: auto !important;
+  left: var(--keyboard-panel-left) !important;
+  top: var(--keyboard-panel-top) !important;
+  width: var(--keyboard-panel-width) !important;
+  max-height: var(--keyboard-panel-height);
+  transform: translateY(-100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 50;
+}
+
+.answer-popover[data-keyboard]::before,
+.answer-popover[data-keyboard]::after { display: none; }

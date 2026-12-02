@@ -14,7 +14,7 @@ from backend.board_rules import computer_turns, legal, place
 from backend.firestore_store import digest
 
 
-def register_board_routes(app, store, who, rate):
+def register_board_routes(app, store, who, authenticated_rate):
     def load(work, game, match_id, device):
         row = work.get('board_matches', match_id)
         if not row or row['device'] != device or row['game'] != game:
@@ -24,9 +24,6 @@ def register_board_routes(app, store, who, rate):
     def save(work, state, device):
         work.set('board_matches', state.id, {'device': device, 'game': state.game,
                                             'state': state.model_dump_json()})
-
-    def owner(request):
-        return store.run(lambda work: who(work, request))[0]
 
     @app.get('/api/games/{game}/current', response_model=BoardState | None)
     def current(game: GameKind, request: Request, mode: str = 'ai'):
@@ -47,7 +44,7 @@ def register_board_routes(app, store, who, rate):
 
     @app.post('/api/games/{game}/matches', response_model=BoardState)
     def create_match(game: GameKind, body: BoardCreate, request: Request):
-        rate(request, 'board-start', 30, 3600, owner(request))
+        authenticated_rate(request, 'board-start', 30, 3600)
         fingerprint = digest(body.model_dump_json())
         match_id, now = str(uuid.uuid4()), app.state.clock()
         def create(work):
@@ -84,7 +81,7 @@ def register_board_routes(app, store, who, rate):
 
     @app.post('/api/games/{game}/matches/{match_id}/actions', response_model=BoardState)
     def action(game: GameKind, match_id: str, body: BoardAction, request: Request):
-        rate(request, 'board-action', 240, 60, owner(request))
+        authenticated_rate(request, 'board-action', 240, 60)
         fingerprint = digest(body.model_dump_json())
         def update(work):
             device, _ = who(work, request)

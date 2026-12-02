@@ -9,6 +9,7 @@ import type { components } from './api.generated';
 import { HumanAvatar, HumanCustomizer } from './HumanAvatar';
 import type { HumanLook } from './HumanAvatar';
 import { AdSlot } from './AdSlot';
+import './mobile-game-input.css';
 
 type Modal = 'settings' | 'privacy' | 'complete' | 'timeout' | null;
 type Cache = { puzzle: Puzzle; profile: Profile; progress: Progress };
@@ -27,6 +28,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [retryAt, setRetryAt] = useState(0);
   const [message, setMessage] = useState('');
   const [modal, setModal] = useState<Modal>(null);
   const [direction, setDirection] = useState<'across' | 'down'>('across');
@@ -47,6 +49,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
   const dialogRef = useRef<HTMLDialogElement>(null);
   const composing = useRef(false);
   const booting = useRef(false);
+  const retryUntil = useRef(0);
   const serial = useRef(false);
   const savingDraft = useRef(false);
   const queuedSubmit = useRef<{ id: string; guess: string } | null>(null);
@@ -98,11 +101,11 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
   }
 
   async function boot(initial = false) {
-    if (booting.current || serial.current) return;
+    if (booting.current || serial.current || Date.now() < retryUntil.current || composing.current) return;
     booting.current = true;
     setMessage(''); setBusy(true);
     try {
-      const who = initial ? initialProfile : await api<Profile>('/devices', 'POST', {});
+      const who = profileRef.current ?? initialProfile;
       profileRef.current = who; setProfile(who); setNickname(who.nickname);
       const fresh = initial ? attempt : await api<components['schemas']['StageAttempt']>(progressPath());
       const puz = fresh.puzzle, state = fresh.progress;
@@ -111,7 +114,17 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
       setPuzzle(puz); accept(state, puz, who);
       drafts.current = previousCache?.profile.device_id === who.device_id &&
         previousCache.progress.revision === state.revision ? localDrafts : {};
-      selectWord(puz.words.find(w => !state.solved.includes(w.id)) ?? puz.words[0], undefined, state);
+      const active = puz.words.find(w => w.id === selectedRef.current && !state.solved.includes(w.id));
+      if (!active) {
+        setPopup(null);
+        selectWord(puz.words.find(w => !state.solved.includes(w.id)) ?? puz.words[0], undefined, state);
+      } else if (previousCache?.progress.revision !== state.revision && !localDrafts[active.id]) {
+        const guess = state.drafts[active.id] ?? '';
+        inputRefValue.current = guess;
+        setInput(guess);
+      } else if (localDrafts[active.id] !== undefined) {
+        drafts.current[active.id] = localDrafts[active.id];
+      }
       setOffline(false);
       if (state.completed) setModal('complete');
       if (state.timed_out) setModal('timeout');
@@ -171,6 +184,34 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
     }
   }, [popup?.cell, popup?.choosing, selected]);
   useEffect(() => {
+    const panel = popupRef.current;
+    const viewport = window.visualViewport;
+    if (!panel || !viewport) return;
+    function fit() {
+      if (!panel || !viewport) return;
+      const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+      panel.toggleAttribute('data-keyboard', keyboard);
+      if (!keyboard) return;
+      const width = Math.min(348, viewport.width - 16);
+      panel.style.setProperty('--keyboard-panel-left', `${viewport.offsetLeft + (viewport.width - width) / 2}px`);
+      panel.style.setProperty('--keyboard-panel-top', `${viewport.offsetTop + viewport.height - 8}px`);
+      panel.style.setProperty('--keyboard-panel-width', `${width}px`);
+      panel.style.setProperty('--keyboard-panel-height', `${viewport.height - 16}px`);
+    }
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, [popup?.cell, popup?.choosing]);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setTimeout(() => setRetryAt(0), Math.max(0, retryAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [retryAt]);
+  useEffect(() => {
     const id = window.setInterval(() => setTick(Math.floor((performance.now() - syncAt.current) / 1000)), 250);
     const online = () => { if (!serial.current) void boot(); };
     const visible = () => { if (document.visibilityState === 'visible') online(); };
@@ -229,7 +270,12 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
         if (next.timed_out) { setPopup(null); setModal('timeout'); }
       }
     } catch (error) {
-      if (error instanceof ApiError && error.status < 500) {
+      if (error instanceof ApiError && error.status === 429) {
+        retryUntil.current = Date.now() + (error.retryAfter || 1) * 1000;
+        setRetryAt(retryUntil.current);
+        setOffline(true);
+        setMessage(error.message);
+      } else if (error instanceof ApiError && error.status < 500) {
         writeCache(pendingKey(), null); setMessage(error.message);
         if (error.status === 409) {
           try {
@@ -379,7 +425,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
           <div class="lcd score-lcd"><span>SCORE</span><strong>{String(progress?.score ?? 0).padStart(6, '0')}</strong></div>
           <div class="combo-meter"><span>COMBO</span><strong>×{progress?.combo ?? 1}</strong><div class="combo-bars">{[1, 2, 3, 4, 5].map(n => <i class={(progress?.combo ?? 1) >= n ? 'lit' : ''} key={n} />)}</div></div>
         </div>
-        {(message || offline) && <div class={`status-message ${offline ? 'offline' : ''}`} role="status">{message || '오프라인 · 입력은 기기에 임시 저장됩니다.'}{offline && <button disabled={busy} onClick={() => void boot()}>재연결</button>}</div>}
+        {(message || offline) && <div class={`status-message ${offline ? 'offline' : ''}`} role="status">{message || '오프라인 · 입력은 기기에 임시 저장됩니다.'}{offline && <button disabled={busy || !!retryAt} onClick={() => void boot()}>재연결</button>}</div>}
         {!puzzle || !progress ? <div class="loading"><div class="loading-bar" /><p>{message ? '연결을 확인해 주세요.' : '낱말을 불러오는 중…'}</p><button onClick={() => void boot()} disabled={busy}>다시 연결</button></div> : <>
           <div class="play-layout">
             <section class="board-panel">

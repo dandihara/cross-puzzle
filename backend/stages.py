@@ -70,9 +70,16 @@ def public_attempt(row, now):
                         puzzle=Puzzle(date=f"stage-{row['stage']}", sample=False, words=words), progress=state)
 
 
-def register_stage_routes(app, transaction, rate):
+def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
     """transaction(request, callback(work, device_id)) reuses authenticated atomic storage."""
     base = '/api/games/crossword'
+
+    def limit(request, category, maximum, window):
+        if authenticated_rate is not None:
+            authenticated_rate(request, category, maximum, window)
+        else:
+            device = transaction(request, lambda work, device: device, write=False)
+            rate(request, category, maximum, window, device)
 
     def attribution(response):
         # Machine-readable credit travels with the data; no extra game screen/page.
@@ -105,8 +112,7 @@ def register_stage_routes(app, transaction, rate):
         attribution(response)
         if not 1 <= stage_id <= len(STAGES):
             raise HTTPException(404, '스테이지를 찾을 수 없어요.')
-        device_id = transaction(request, lambda work, device: device, write=False)
-        rate(request, 'stage-start', 60, 60, device_id)
+        limit(request, 'stage-start', 60, 60)
         now, new_id = app.state.clock(), str(uuid.uuid4())
         payload = fingerprint({'stage': stage_id, **body.model_dump()})
         def create(work, device):
@@ -158,8 +164,7 @@ def register_stage_routes(app, transaction, rate):
 
     @app.put(base+'/attempts/{attempt_id}', response_model=StageProgress)
     def update(attempt_id: str, body: Action, request: Request):
-        device_id = transaction(request, lambda work, device: device, write=False)
-        rate(request, 'stage-action', 600, 60, device_id)
+        limit(request, 'stage-action', 600, 60)
         payload = fingerprint(body.model_dump())
         def mutate(work, device):
             now = app.state.clock()

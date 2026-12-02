@@ -1,8 +1,10 @@
 import { render } from 'preact';
 import { Brand, GameIcon } from './Brand';
 import { Onboarding } from './Onboarding';
-import { avatarImages, prepareImages } from './imageAssets';
-import { Suspense } from 'preact/compat';
+import { GameLoader } from './GameLoader';
+import { OptionalArtwork } from './OptionalArtwork';
+import { AccountRecovery } from './AccountRecovery';
+import './recovery.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from './api';
 import { HumanAvatar, HumanCustomizer } from './HumanAvatar';
@@ -27,13 +29,11 @@ function Arcade() {
   const [mode, setMode] = useState<'all' | 'single' | 'multi'>('all');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
   const [assetRetry, setAssetRetry] = useState(0);
   const [wardrobe, setWardrobe] = useState(false);
   const [look, setLook] = useState<HumanLook>(DEFAULT_LOOK);
   const [name, setName] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
-  const shell = useRef<HTMLElement>(null);
   const active = GAMES.find(g => g.id === game);
 
   async function connect() {
@@ -43,29 +43,6 @@ function Arcade() {
     finally { setBusy(false); }
   }
   useEffect(() => { void connect(); }, []);
-  useEffect(() => {
-    if (!profile || !shell.current || ready) return;
-    let cancelled = false;
-    // SVG clothing layers and CSS animal sprites load separately. Decode the
-    // actual equipped assets before revealing the entire lobby together.
-    const urls = new Set<string>(['/assets/playpop-buttons-v1.png', '/assets/playpop-icons-v1.webp', '/assets/playpop-props-v1.png', '/assets/playpop-rules-icon-v1.png']);
-    shell.current.querySelectorAll('image, img').forEach(el => {
-      const href = el.getAttribute('href') ?? el.getAttribute('src');
-      if (href) urls.add(href);
-    });
-    shell.current.querySelectorAll('.zodiac-avatar').forEach(el => {
-      for (const match of getComputedStyle(el).backgroundImage.matchAll(/url\(["']?(.*?)["']?\)/g)) urls.add(match[1]);
-    });
-    const timer = window.setTimeout(() => {
-      if (!cancelled) setMessage('화면을 불러오지 못했어요. 다시 연결해 주세요.');
-    }, 15000);
-    void Promise.all([prepareImages(urls), document.fonts.ready]).then(() => {
-      if (!cancelled) { setMessage(''); setReady(true); }
-    }).catch(() => {
-      if (!cancelled) setMessage('화면을 불러오지 못했어요. 다시 연결해 주세요.');
-    }).finally(() => window.clearTimeout(timer));
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [profile, ready, assetRetry]);
   useEffect(() => { window.scrollTo(0, 0); }, [game]);
   useEffect(() => {
     if (wardrobe && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -80,29 +57,27 @@ function Arcade() {
     if (busy) return;
     setBusy(true); setMessage('');
     try {
-      await prepareImages(avatarImages(dialog.current?.querySelector('.wardrobe-preview') ?? null));
       setProfile(await api<Profile>('/me', 'PATCH', { nickname: name, ...look }));
       setWardrobe(false); setMessage('저장했어요.');
     } catch (error) { setMessage(error instanceof Error ? error.message : '저장하지 못했어요.'); }
     finally { setBusy(false); }
   }
-  if (profile?.needs_onboarding) return <Onboarding profile={profile} onComplete={setProfile} />;
+  if (profile?.needs_onboarding) return <Onboarding key={profile.device_id} profile={profile} onComplete={setProfile} />;
   if (active) {
-    const Game = active.component;
-    return <Suspense fallback={<div class="boot-screen">게임을 불러오는 중…</div>}>
-      <Game onBack={() => { setGame(null); void connect(); }} onProfileChange={setProfile} />
-    </Suspense>;
+    return <GameLoader key={active.id} load={active.load}
+      onBack={() => { setGame(null); void connect(); }} onProfileChange={setProfile} />;
   }
-  return <div class="lobby-world" aria-busy={!ready}>
-    {!ready && <div class="lobby-loading" role="status"><Brand /><p>{message || '로비를 준비하고 있어요…'}</p>{message && <button class="chrome-button" disabled={busy} onClick={() => { if (profile) {setMessage(''); setAssetRetry(value => value+1);} else void connect(); }}>다시 연결</button>}</div>}
-    <main ref={shell} class={`lobby-shell human-theme-${profile?.outfit ?? 'basic'}`} style={{ visibility: ready ? 'visible' : 'hidden' }} inert={!ready}>
+  return <div class="lobby-world" aria-busy={!profile}>
+    {!profile && <div class="lobby-loading" role="status"><Brand /><p>{message || '로비를 준비하고 있어요…'}</p>{message && <button class="chrome-button" disabled={busy} onClick={() => void connect()}>다시 연결</button>}</div>}
+    <main class={`lobby-shell human-theme-${profile?.outfit ?? 'basic'}`} style={{ visibility: profile ? 'visible' : 'hidden' }} inert={!profile}>
       <header class="lobby-header"><h1 class="hub-brand"><Brand /></h1>
         <div class="lobby-header-right"><AudioControls scene="lobby" /><button class="chrome-button" onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />내 아바타 꾸미기</button></div></header>
       <nav class="lobby-nav" aria-label="로비 메뉴"><span><GameIcon kind="home" />게임 로비</span><button onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />코디샵</button></nav>
       {message && <div class="status-message" role="status">{message}{!profile && <button onClick={() => void connect()} disabled={busy}>다시 연결</button>}</div>}
       <section class="lobby-main">
         <aside class="my-room"><div class="room-title"><h2>내 캐릭터</h2></div>
-          <div class="avatar-stage">{profile && <HumanAvatar look={profile} className="hero-avatar" />}<div class="stage-pedestal" /></div>
+          <div class="avatar-stage">{profile && <OptionalArtwork key={JSON.stringify(pickLook(profile))} retry={assetRetry}><HumanAvatar look={profile} className="hero-avatar" /></OptionalArtwork>}<div class="stage-pedestal" /></div>
+          <button class="chrome-button artwork-retry" onClick={() => setAssetRetry(value => value + 1)}>그림 다시 불러오기</button>
           <div class="room-profile"><h3>{profile?.nickname ?? '어서 오세요!'}<small>님</small></h3>
             <button class="wardrobe-button" onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />내 아바타 꾸미기</button></div>
         </aside>
@@ -118,7 +93,7 @@ function Arcade() {
         </section>
       </section>
       <AdSlot placement="lobby-footer" />
-      <footer class="lobby-footer"><span>PLAYPOP</span></footer>
+      <footer class="lobby-footer"><span>PLAYPOP</span>{profile && <AccountRecovery onProfileChange={setProfile} />}</footer>
     </main>
     <dialog ref={dialog} class="retro-dialog wardrobe-dialog" onCancel={() => setWardrobe(false)} onClose={() => setWardrobe(false)}>
       <div class="dialog-title"><strong><GameIcon kind="wardrobe" />코디샵</strong><button aria-label="옷장 닫기" onClick={() => setWardrobe(false)}>×</button></div>

@@ -142,6 +142,33 @@ def test_firestore_board_replay_race_restart_and_opponent_ownership(client):
     assert client.get('/api/me').json()['xp'] == 0
 
 
+def test_game_actions_use_two_transactions_and_keep_server_validation(client, monkeypatch):
+    store = client.app.state.store
+    original_run = store.run
+    calls = []
+
+    def track(work):
+        calls.append(work)
+        return original_run(work)
+
+    match = client.post('/api/games/gomoku/matches', json={
+        'request_id': str(uuid.uuid4()), 'mode': 'local',
+    }).json()
+    base = '/api/games/crossword'
+    attempt = client.post(f'{base}/stages/1/attempts', json={'request_id': str(uuid.uuid4())}).json()
+    monkeypatch.setattr(store, 'run', track)
+    client.post(f'/api/games/gomoku/matches/{match["id"]}/actions', json={
+        'request_id': str(uuid.uuid4()), 'revision': 0, 'player': 1, 'cell': 0,
+    }).raise_for_status()
+    assert len(calls) == 2
+    calls.clear()
+    client.put(f'{base}/attempts/{attempt["id"]}', json={
+        'request_id': str(uuid.uuid4()), 'revision': attempt['progress']['revision'],
+        'action': 'draft', 'word_id': attempt['puzzle']['words'][0]['id'], 'guess': '가',
+    }).raise_for_status()
+    assert len(calls) == 2
+
+
 @pytest.mark.parametrize('game',['gomoku','reversi'])
 def test_firestore_ai_white_opening_resign_and_no_reward_farming(client,game):
     base=f'/api/games/{game}/matches'

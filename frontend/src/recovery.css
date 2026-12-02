@@ -1,0 +1,18 @@
+.optional-artwork{position:relative;width:100%;min-height:130px;display:grid;place-items:center}
+.optional-artwork-image{width:100%;display:grid;place-items:center}
+.optional-artwork-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-size:14px;color:#173b60}
+.artwork-retry{font-size:13px;padding:8px 12px;margin:8px auto;display:block}
+.avatar-stage:not(:has(.optional-artwork[data-artwork=failed]))+.artwork-retry,
+.onboarding-card:not(:has(.optional-artwork[data-artwork=failed]))>.artwork-retry{display:none}
+.starter-characters .optional-artwork{min-height:175px}
+.recovery-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.game-load-recovery{padding:30px 16px;text-align:center}
+.game-load-recovery h1{font-size:24px}
+.account-recovery-trigger{margin:12px}
+.account-recovery{max-width:540px;width:calc(100% - 24px);max-height:calc(100dvh - 24px)}
+.account-recovery .dialog-title h2{font-size:21px;margin:0}
+.account-recovery .dialog-body{overflow:auto;max-height:calc(100dvh - 110px)}
+.account-recovery form{display:grid;gap:12px}
+.account-recovery input{min-width:0;width:100%;box-sizing:border-box}
+.account-recovery button{min-height:44px}
+.human-customizer button .human-avatar{pointer-events:none}

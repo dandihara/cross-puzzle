@@ -121,6 +121,55 @@ test.describe('touch answer form', () => {
     await expect(input).toHaveCount(0);
     expect((await getProgress(page, date)).solved).toEqual([words[0].id]);
   });
+
+  test('answer panel follows the reduced visual viewport and returns to its cell', async ({ page }) => {
+    await play(page);
+    const popup = page.locator('.answer-popover');
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, 'height', { configurable: true, value: 410 });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(popup).toHaveAttribute('data-keyboard', '');
+    await expect.poll(async () => (await popup.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    const submit = await popup.getByRole('button', { name: '정답!' }).boundingBox();
+    expect(submit!.y + submit!.height).toBeLessThanOrEqual(410);
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Reflect.deleteProperty(viewport, 'height');
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(popup).not.toHaveAttribute('data-keyboard', '');
+  });
+});
+
+test('rate-limited answer waits for Retry-After and uses the original request ID', async ({ page }) => {
+  await play(page);
+  const { words } = await todayWords(page);
+  const submitted: string[] = [];
+  await page.route('**/api/games/crossword/attempts/*', async route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      if (body.action === 'submit') {
+        submitted.push(body.request_id);
+        if (submitted.length === 1) {
+          await route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, json: { detail: '잠시 뒤 다시 시도해 주세요.' } });
+          return;
+        }
+      }
+    }
+    await route.continue();
+  });
+  const input = page.getByLabel('선택한 낱말의 정답');
+  await input.fill(words[0].answer);
+  await input.press('Enter');
+  const retry = page.getByRole('button', { name: '재연결', exact: true });
+  await expect(retry).toBeDisabled();
+  await expect(retry).toBeEnabled({ timeout: 5000 });
+  expect(submitted).toHaveLength(1);
+  await retry.click();
+  await expect(input).toHaveCount(0);
+  expect(submitted).toEqual([submitted[0], submitted[0]]);
 });
 
 test('confirmation Enter during composition is ignored and a post-composition Enter submits', async ({ page }) => {
