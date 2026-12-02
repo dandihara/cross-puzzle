@@ -22,4 +22,13 @@ Windows 네이티브 한글 IME 및 Android/iOS 실제 키보드 전체 검증�
 
 최종 로컬 검증: 격리된 Firestore 에뮬레이터 포함 백엔드 88개, 프런트엔드 단위 테스트 6개와 빌드, 독립 QA의 최종 Chrome 회귀 12개가 통과했다. 실제 Preview에서 드러난 수동/자동 재연결 경합은 수정 전 실패와 수정 후 통과를 각각 재현했다. WebP 200/image/webp, PNG 중복 요청 없음, 아이콘 8칸과 실제 320px 점수 글자 범위를 확인했다. 담당 간 정적 교차 검토와 독립 실행 QA를 구분해 수행했다.
 
-미리보기 주소·배포 확인 결과는 실제 원격 검증 후 추가한다.
+## 미리보기 검증 완료
+
+- [미리보기](https://cross-puzzle-qa-20261202.vercel.app) — 기존 Vercel Authentication 보호를 유지하므로 허용된 Vercel 계정 로그인이 필요하다.
+- 실행 소스 `e63a4fcffcfb1449a8657ac9c7659de0b365ef68`, Preview 배포 `dpl_29kmCW21j17vvDykLidBt2guUMDr` READY. 운영 main `465ddba`는 변경하지 않았다.
+- 실제 미리보기에서 독립 QA 9개와 별도 Enter·조합 이벤트·터치 제출 검사 3개가 모두 통과했다. 수동/자동 재연결의 두 입력 유실 경로도 실제 origin에서 수정 후 통과했다.
+- 정확한 Origin 이외 요청 403, 과대 입력 413, Secure/HttpOnly 쿠키, WebP 200/image/webp를 확인했다. 새 테스트 계정이 미리보기 데이터 영역에만 생겼음을 해당 문서 2개 조회로 확인했고 운영 데이터에 쓰지 않았다.
+- [소스 CI](https://github.com/dandihara/cross-puzzle/actions/runs/46859049342)의 Python 3.11·3.14, 인터페이스, Firestore 작업 모두 성공했다.
+- 인증된 QA 중 CLI가 생성한 임시 자동화 접근 자격은 검증 후 해당 항목만 폐기했고 Vercel Authentication 보호는 계속 켜 두었다. 인증 값과 QA 기록은 Git에 포함하지 않았다.
+
+위 네이티브 IME/실기기 검증 한계는 그대로 남는다. 이 결과는 미리보기 검토 완료이며 운영 승격을 뜻하지 않는다.
