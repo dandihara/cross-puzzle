@@ -8,7 +8,6 @@ import type { HumanLook } from './HumanAvatar';
 import { DEFAULT_LOOK, pickLook } from './cosmetics';
 import { PieceStone } from './PieceStone';
 import type { Profile } from './game';
-import { rankGrowth } from './game';
 import { GAMES } from './registry';
 import { AudioControls } from './AudioControls';
 import { AdSlot } from './AdSlot';
@@ -17,6 +16,7 @@ import './modern.css';
 import './arcade-v2.css';
 import './flash-ui.css';
 import './readability.css';
+import './stages.css';
 
 function Arcade() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -30,7 +30,6 @@ function Arcade() {
   const [name, setName] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const active = GAMES.find(g => g.id === game);
-  const growth = rankGrowth(profile?.xp ?? 0);
 
   async function connect() {
     setBusy(true); setMessage('');
@@ -39,6 +38,7 @@ function Arcade() {
     finally { setBusy(false); }
   }
   useEffect(() => { void connect(); }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [game]);
   useEffect(() => {
     if (wardrobe && dialog.current && !dialog.current.open) dialog.current.showModal();
     if (!wardrobe && dialog.current?.open) dialog.current.close();
@@ -69,14 +69,12 @@ function Arcade() {
       <header class="lobby-header"><div class="hub-brand"><span aria-hidden="true">✦</span><div><h1>한판<span>오락실</span><sup>2000</sup></h1></div></div>
         <div class="lobby-header-right"><AudioControls scene="lobby" /><button class="chrome-button" onClick={openWardrobe} disabled={!profile}>내 아바타 꾸미기</button></div></header>
       <nav class="lobby-nav" aria-label="로비 메뉴"><span>★ 게임 로비</span><button onClick={openWardrobe} disabled={!profile}>코디샵 · 나만의 스타일</button></nav>
-      <div class="lobby-announcement"><b>소식통</b><span>오목과 오델로가 열렸어요! 대국을 시작할 때 내 12지신 말을 골라 보세요.</span></div>
       {message && <div class="status-message" role="status">{message}{!profile && <button onClick={() => void connect()} disabled={busy}>다시 연결</button>}</div>}
       <section class="lobby-main">
         <aside class="my-room"><div class="room-title"><h2>나의 작은 대기실</h2></div>
           <div class={`avatar-stage frame-${profile?.frame ?? 'blue'}`}><HumanAvatar look={profile ?? undefined} className="hero-avatar" /><div class="stage-pedestal" /></div>
-          <div class="room-profile"><span class="rank-tag">{profile?.rank ?? '연결 중'}</span><h3>{profile?.nickname ?? '어서 오세요!'}<small>님</small></h3>
-            <div class="xp-track"><span>{growth.next ? '다음 계급' : '최고 계급'}</span><progress max={growth.max} value={growth.value} aria-label="성장 경험치" /><b>{profile?.xp ?? 0} XP</b></div>
-            <button class="wardrobe-button" onClick={openWardrobe} disabled={!profile}>내 아바타 꾸미기</button><div class="room-bottom"><span>낱말 출석</span><b>{profile?.streak ?? 0}일 연속</b></div></div>
+          <div class="room-profile"><h3>{profile?.nickname ?? '어서 오세요!'}<small>님</small></h3>
+            <button class="wardrobe-button" onClick={openWardrobe} disabled={!profile}>내 아바타 꾸미기</button></div>
         </aside>
         <section class="game-lounge" aria-label="게임 선택"><div class="lounge-heading"><h2>오늘은 무슨 한판?</h2></div>
           <div class="mode-filters" role="group" aria-label="게임 모드 필터">{([{ id: 'all', text: '전체 게임' }, { id: 'single', text: '혼자서 한판' }, { id: 'multi', text: '함께할 한판' }] as const).map(m =>
@@ -90,7 +88,7 @@ function Arcade() {
         </section>
       </section>
       <AdSlot placement="lobby-footer" />
-      <footer class="lobby-footer"><b>한판오락실<sup>2000</sup></b><a href="/credits.html">이용 안내</a></footer>
+      <footer class="lobby-footer"><b>한판오락실<sup>2000</sup></b></footer>
     </main>
     <dialog ref={dialog} class="retro-dialog wardrobe-dialog" onCancel={() => setWardrobe(false)} onClose={() => setWardrobe(false)}>
       <div class="dialog-title"><strong>코디샵 · 나만의 스타일</strong><button aria-label="옷장 닫기" onClick={() => setWardrobe(false)}>×</button></div>

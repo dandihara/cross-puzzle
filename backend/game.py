@@ -86,6 +86,7 @@ def apply(p: Progress, action: Action, day: date, now: float, words=None) -> Pro
         if p.last_correct:
             solve(word)
         else:
+            p.drafts.pop(word['id'], None)
             p.combo = 1
             log('[알림] 아쉬워요! 다시 생각해 보세요.')
     else:

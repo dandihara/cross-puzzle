@@ -10,9 +10,9 @@ from backend.game import board, indices
 DATA = Path(__file__).with_name('data')
 
 
-def validate_board(words):
-    if not 16 <= len(words) <= 22:
-        raise ValueError('A release board needs 16–22 reviewed words')
+def validate_board(words, minimum=16):
+    if not minimum <= len(words) <= 22:
+        raise ValueError(f'A release board needs {minimum}–22 reviewed words')
     grid, owners, ids, answers = {}, {}, set(), set()
     for word in words:
         if word['id'] in ids or word['answer'] in answers:

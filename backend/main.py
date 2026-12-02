@@ -75,6 +75,8 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
             CREATE TABLE IF NOT EXISTS limits(
                 key TEXT NOT NULL, bucket INTEGER NOT NULL, count INTEGER NOT NULL,
                 PRIMARY KEY(key,bucket));
+            CREATE TABLE IF NOT EXISTS stage_records(
+                bucket TEXT NOT NULL,key TEXT NOT NULL,value TEXT NOT NULL,PRIMARY KEY(bucket,key));
         ''')
         conn.execute('BEGIN IMMEDIATE')
         migrate(conn)
@@ -323,4 +325,9 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
         def index():
             return FileResponse(dist/'index.html', headers={'Cache-Control': 'no-cache'})
 
+    from backend.stages import SqlStageWork, register_stage_routes
+    def stage_transaction(request, callback, write=True):
+        with db(write) as conn:
+            return callback(SqlStageWork(conn), identify(conn, request))
+    register_stage_routes(app, stage_transaction, rate)
     return app

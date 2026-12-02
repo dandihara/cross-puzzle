@@ -13,7 +13,7 @@ def cells(word):
             for i in range(len(word['answer']))]
 
 
-def build(seed, pool):
+def build(seed, pool, max_words=22, weights=None):
     rng = random.Random(seed)
     grid, used, placed = {}, {}, []
 
@@ -40,11 +40,12 @@ def build(seed, pool):
     remaining = pool[:]
     rng.shuffle(remaining)
     # Greedy search with many seeds is sufficient for this deliberately small fixture pool.
-    while remaining and len(placed) < 22:
+    while remaining and len(placed) < max_words:
         options = []
         for answer, clue in remaining:
             for direction in ('across', 'down'):
-                positions = {(SIZE//2, max(0, (SIZE-len(answer))//2))} if not placed else set()
+                positions = ({(SIZE//2, (SIZE-len(answer))//2)} if direction == 'across'
+                             else {((SIZE-len(answer))//2, SIZE//2)}) if not placed else set()
                 for (r, c), char in grid.items():
                     for i, ch in enumerate(answer):
                         if ch == char:
@@ -54,7 +55,7 @@ def build(seed, pool):
                     result = candidate(answer, r, c, direction)
                     if result:
                         w, crosses = result
-                        options.append((crosses + rng.random() * 1.5, w, clue))
+                        options.append((crosses + rng.random() * 1.5 + (weights or {}).get(answer, 0), w, clue))
         if not options:
             break
         _, word, clue = max(options, key=lambda x: x[0])

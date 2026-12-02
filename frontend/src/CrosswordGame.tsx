@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { api, ApiError, readCache, writeCache } from './api';
-import { cells, wordsAtCell, shareText, stableGuess, timeText, rankGrowth } from './game';
+import { cells, wordsAtCell, shareText, stableGuess, timeText } from './game';
 import type { Action, Profile, Progress, Puzzle, Word } from './game';
 import type { components } from './api.generated';
 import { FRAMES } from './avatars';
@@ -9,10 +9,13 @@ import { HumanAvatar, HumanCustomizer } from './HumanAvatar';
 import type { HumanLook } from './HumanAvatar';
 import { AdSlot } from './AdSlot';
 
-type Modal = 'help' | 'settings' | 'privacy' | 'complete' | null;
+type Modal = 'help' | 'settings' | 'privacy' | 'complete' | 'timeout' | null;
 type Cache = { puzzle: Puzzle; profile: Profile; progress: Progress };
 
-export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () => void; onProfileChange: (p: Profile) => void }) {
+export default function CrosswordGame({ onBack, onProfileChange, attempt, onStages, onNext }: {
+  onBack: () => void; onProfileChange: (p: Profile) => void;
+  attempt: components['schemas']['StageAttempt']; onStages: () => void; onNext: (stage: number, retry?: boolean) => void;
+}) {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -44,16 +47,18 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
   const compositionEnded = useRef(-1000);
   const serial = useRef(false);
   const current = useRef<Progress | null>(null);
-  const dateRef = useRef('');
+  const dateRef = useRef(attempt.id);
   const profileRef = useRef<Profile | null>(null);
   const inputRefValue = useRef('');
   const selectedRef = useRef('');
   const drafts = useRef<Record<string, string>>({});
-  const syncAt = useRef(Date.now());
+  const syncAt = useRef(performance.now());
   const audioRef = useRef<AudioContext | null>(null);
   const word = puzzle?.words.find(w => w.id === selected);
   const pendingKey = () => `natmal:pending:crossword:${profileRef.current?.device_id}:${dateRef.current}`;
   const draftKey = () => `natmal:drafts:crossword:${profileRef.current?.device_id}:${dateRef.current}`;
+  const cacheKey = `natmal:stage-cache:${attempt.id}`;
+  const progressPath = () => `/games/crossword/attempts/${dateRef.current}`;
 
   function soundEffect(success: boolean) {
     if (!sound) return;
@@ -74,8 +79,8 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
   }
 
   function accept(next: Progress, puz = puzzle, who = profileRef.current) {
-    current.current = next; syncAt.current = Date.now(); setProgress(next); setTick(0);
-    if (puz && who) writeCache('natmal:cache', { puzzle: puz, profile: who, progress: next });
+    current.current = next; syncAt.current = performance.now(); setProgress(next); setTick(0);
+    if (puz && who) writeCache(cacheKey, { puzzle: puz, profile: who, progress: next });
   }
 
   function selectWord(w: Word, cell?: number, next = current.current, openPopup = false) {
@@ -93,12 +98,9 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
     try {
       const who = await api<Profile>('/devices', 'POST', {});
       profileRef.current = who; setProfile(who); setNickname(who.nickname);
-      const today = await api<Record<string, string>>('/games/crossword/today');
-      dateRef.current = today.date;
-      const [puz, state] = await Promise.all([
-        api<Puzzle>(`/games/crossword/puzzles/${today.date}`), api<Progress>(`/games/crossword/progress/${today.date}`),
-      ]);
-      const previousCache = readCache<Cache>('natmal:cache');
+      const fresh = await api<components['schemas']['StageAttempt']>(progressPath());
+      const puz = fresh.puzzle, state = fresh.progress;
+      const previousCache = readCache<Cache>(cacheKey);
       const localDrafts = readCache<Record<string, string>>(draftKey()) ?? {};
       setPuzzle(puz); accept(state, puz, who);
       drafts.current = previousCache?.profile.device_id === who.device_id &&
@@ -106,6 +108,7 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
       selectWord(puz.words.find(w => !state.solved.includes(w.id)) ?? puz.words[0], undefined, state);
       setOffline(false);
       if (state.completed) setModal('complete');
+      if (state.timed_out) setModal('timeout');
       // A lost response can be replayed exactly, with its original idempotency key and revision.
       const pending = readCache<Action>(pendingKey());
       if (pending) {
@@ -113,10 +116,10 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
         await mutate(pending.action, pending.guess ?? '', pending.word_id, pending.cell ?? undefined, pending, puz);
       }
     } catch (error) {
-      const cache = readCache<Cache>('natmal:cache');
+      const cache = readCache<Cache>(cacheKey);
       if (cache && !(error instanceof ApiError)) {
         setPuzzle(cache.puzzle); setProfile(cache.profile); profileRef.current = cache.profile;
-        dateRef.current = cache.puzzle.date; accept(cache.progress, cache.puzzle, cache.profile);
+        accept(cache.progress, cache.puzzle, cache.profile);
         drafts.current = readCache<Record<string, string>>(draftKey()) ?? {};
         selectWord(cache.puzzle.words[0], undefined, cache.progress);
       }
@@ -156,10 +159,12 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
     }
   }, [popup?.cell, popup?.choosing, selected]);
   useEffect(() => {
-    const id = window.setInterval(() => setTick(Math.floor((Date.now() - syncAt.current) / 1000)), 1000);
+    const id = window.setInterval(() => setTick(Math.floor((performance.now() - syncAt.current) / 1000)), 250);
     const online = () => { if (!serial.current) void boot(); };
+    const visible = () => { if (document.visibilityState === 'visible') online(); };
     window.addEventListener('online', online);
-    return () => { clearInterval(id); window.removeEventListener('online', online); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { clearInterval(id); window.removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); };
   }, []);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -178,7 +183,7 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
     serial.current = true; setBusy(true);
     writeCache(pendingKey(), body);
     try {
-      const next = await api<Progress>(`/games/crossword/progress/${dateRef.current}`, 'PUT', body);
+      const next = await api<Progress>(progressPath(), 'PUT', body);
       writeCache(pendingKey(), null); accept(next, puz); setOffline(false);
       if (kind !== 'draft') {
         setMessage('');
@@ -193,18 +198,23 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
           const nextWord = puz.words.find(w => !next.solved.includes(w.id));
           if (nextWord) selectWord(nextWord, undefined, next);
           else { inputRefValue.current = ''; setInput(''); }
+        } else if (kind === 'submit' && next.last_correct === false) {
+          setMessage('오답이에요.');
+          delete drafts.current[id]; writeCache(draftKey(), drafts.current);
+          if (selectedRef.current === id) { inputRefValue.current = ''; setInput(''); }
+          inputRef.current?.focus({ preventScroll: true });
         }
         if (next.completed) {
-          const who = await api<Profile>('/me'); setProfile(who); profileRef.current = who;
-          accept(next, puz, who); setModal('complete');
+          setModal('complete');
         }
+        if (next.timed_out) { setPopup(null); setModal('timeout'); }
       }
     } catch (error) {
       if (error instanceof ApiError) {
         writeCache(pendingKey(), null); setMessage(error.message);
         if (error.status === 409) {
           try {
-            const fresh = await api<Progress>(`/games/crossword/progress/${dateRef.current}`);
+            const fresh = (await api<components['schemas']['StageAttempt']>(progressPath())).progress;
             accept(fresh, puz);
             drafts.current = {}; writeCache(draftKey(), null);
             const active = puz.words.find(w => w.id === selectedRef.current);
@@ -221,7 +231,7 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
   }
 
   useEffect(() => {
-    if (!word || !progress || offline || busy || progress.completed || progress.solved.includes(word.id)) return;
+    if (!word || !progress || offline || busy || progress.completed || progress.timed_out || progress.solved.includes(word.id)) return;
     const value = stableGuess(input, word.length);
     if (composing.current || value === null || value === (progress.drafts[word.id] ?? '')) return;
     const id = window.setTimeout(() => { void mutate('draft', value, word.id); }, 900);
@@ -238,7 +248,7 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
 
   function submit(event: JSX.TargetedSubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!word || composing.current || performance.now() - compositionEnded.current < 100 || busy || offline) return;
+    if (!word || ended || composing.current || performance.now() - compositionEnded.current < 100 || busy || offline) return;
     const guess = stableGuess(inputRefValue.current, word.length);
     if (!guess || guess.length !== word.length) {
       setMessage(`${word.length}음절을 모두 입력해 주세요.`); inputRef.current?.focus(); return;
@@ -247,7 +257,7 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
   }
 
   function clickCell(cell: number) {
-    if (!puzzle) return;
+    if (!puzzle || ended) return;
     const candidates = wordsAtCell(puzzle.words, cell);
     setCursor(cell);
     if (candidates.length > 1) setPopup({ cell, choosing: true });
@@ -268,9 +278,8 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
           : await api<Profile>('/link-codes/redeem', 'POST', { code: code.replaceAll('-', '').replaceAll(' ', '').toUpperCase() });
         setProfile(next); profileRef.current = next; setNickname(next.nickname);
         if (operation === 'redeem') {
-          writeCache('natmal:cache', null); setIssuedCode(''); setCode('');
-          setModal(null); await boot();
-          setMessage('기존 기기 계정으로 연결했어요. 원래 기기는 연결이 해제되었습니다.');
+          writeCache(cacheKey, null); setIssuedCode(''); setCode('');
+          setModal(null); onStages();
         } else setMessage('닉네임을 저장했어요!');
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : '잠시 후 다시 시도해 주세요.'); }
@@ -297,8 +306,14 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
     finally { serial.current = false; setBusy(false); }
   }
 
-  const elapsed = progress ? progress.elapsed_seconds + (progress.started_at !== null && !progress.completed ? tick : 0) : 0;
-  const growth = rankGrowth(profile?.xp ?? 0);
+  const elapsed = progress ? Math.min(300, progress.elapsed_seconds + (!progress.completed && !progress.timed_out ? tick : 0)) : 0;
+  const remaining = Math.max(0, 300-elapsed);
+  const ended = !!progress && (progress.completed || progress.timed_out || remaining === 0);
+  useEffect(() => {
+    if (!progress || progress.completed || progress.timed_out || remaining > 0 || busy) return;
+    setPopup(null); setModal('timeout');
+    void api<components['schemas']['StageAttempt']>(progressPath()).then(row => accept(row.progress)).catch(() => setOffline(true));
+  }, [remaining, progress?.completed, progress?.timed_out, busy]);
   const popupWidth = Math.min(348, boardBox.frameWidth - 8);
   const cellWidth = (boardBox.width - boardBox.columnGap * 8) / 9;
   const cellHeight = (boardBox.height - boardBox.rowGap * 8) / 9;
@@ -322,27 +337,24 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
   }
 
   return <>
-    <main class={`arcade human-theme-${profile?.outfit ?? 'basic'}`}>
+    <main class={`arcade human-theme-${profile?.outfit ?? 'basic'}`} data-attempt={attempt.id} data-stage={attempt.stage}>
       <header class="masthead">
         <div class="brand"><span class="brand-orbit" aria-hidden="true">✦</span><div><h1>낱말<span>한판</span><sup>2000</sup></h1></div></div>
         <div class="header-side"><span class="edition">DAILY CROSSWORD CLUB</span><div class="top-actions"><button onClick={onBack}>게임 로비</button><button onClick={() => setModal('help')}>? 게임방법</button><button onClick={() => setSound(!sound)} aria-pressed={sound}>♪ 소리 {sound ? 'ON' : 'OFF'}</button><button onClick={() => setModal('settings')}>⚙ 내 정보</button></div></div>
       </header>
-      <nav class="game-tabs" aria-label="게임 모드"><span class="active-tab">★ 오늘의 낱말</span><span class="sample-badge">{puzzle?.sample ? '체험판 · 창작 문제' : '오늘의 검수 문제'}</span></nav>
-      <section class="game-window" aria-label="오늘의 낱말 퍼즐">
-        <div class="window-title"><span>오늘의 낱말한판</span><span>{puzzle?.date.replaceAll('-', '.') ?? '불러오는 중'}</span></div>
+      <nav class="game-tabs" aria-label="스테이지"><span class="active-tab">스테이지 {attempt.stage}</span><span>{attempt.difficulty}</span><button onClick={onStages}>스테이지 선택</button></nav>
+      <section class="game-window" aria-label="낱말 퍼즐">
         <div class="dashboard">
-          <div class="player-card"><div class={`avatar-small frame-${profile?.frame ?? 'blue'}`}><HumanAvatar look={profile ?? undefined} /></div><div><span class="rank-tag">{profile?.rank ?? '낱말 새싹'}</span><strong>{profile?.nickname ?? '연결 중…'}<small>님</small></strong><span class="player-caption">오늘도 어서 오세요!</span></div></div>
-          <div class="lcd"><span>TIME</span><strong>{timeText(elapsed)}</strong></div>
+          <div class="player-card"><div class={`avatar-small frame-${profile?.frame ?? 'blue'}`}><HumanAvatar look={profile ?? undefined} /></div><div><strong>{profile?.nickname ?? '연결 중…'}<small>님</small></strong></div></div>
+          <div class="lcd"><span>TIME</span><strong>{timeText(remaining)}</strong></div>
           <div class="lcd score-lcd"><span>SCORE</span><strong>{String(progress?.score ?? 0).padStart(6, '0')}</strong></div>
           <div class="combo-meter"><span>COMBO</span><strong>×{progress?.combo ?? 1}</strong><div class="combo-bars">{[1, 2, 3, 4, 5].map(n => <i class={(progress?.combo ?? 1) >= n ? 'lit' : ''} key={n} />)}</div></div>
         </div>
-        <div class="notice-bar"><b>풀이 방법</b><span>칸을 누르면 문제와 답 입력창이 열려요.</span></div>
         {(message || offline) && <div class={`status-message ${offline ? 'offline' : ''}`} role="status">{message || '오프라인 · 입력은 기기에 임시 저장됩니다.'}{offline && <button disabled={busy} onClick={() => void boot()}>재연결</button>}</div>}
-        {!puzzle || !progress ? <div class="loading"><div class="loading-bar" /><p>{message ? '연결을 확인해 주세요.' : '오늘의 낱말을 불러오는 중…'}</p><button onClick={() => void boot()} disabled={busy}>다시 연결</button></div> : <>
-          <div class="companion-bar"><HumanAvatar look={profile ?? undefined} /><div><strong>나의 오늘 한판</strong><p>{effect === 'wrong' ? '괜찮아, 다시 생각해 보자!' : effect === 'correct' || effect === 'combo' ? '정답! 한 칸 더 채웠어요.' : progress.completed ? '오늘도 멋진 한판! 내일 또 만나요.' : '천천히 풀어도 좋아요. 한 칸씩 채워 봐요.'}</p></div><button onClick={() => setModal('settings')}>내 아바타</button></div>
+        {!puzzle || !progress ? <div class="loading"><div class="loading-bar" /><p>{message ? '연결을 확인해 주세요.' : '낱말을 불러오는 중…'}</p><button onClick={() => void boot()} disabled={busy}>다시 연결</button></div> : <>
           <div class="play-layout">
             <section class="board-panel">
-              <div class="panel-heading"><h2>오늘의 한판</h2><span><b>{progress.solved.length}</b> / {puzzle.words.length} 낱말</span></div>
+              <div class="panel-heading"><h2>낱말판</h2><span><b>{progress.solved.length}</b> / {puzzle.words.length} 낱말</span></div>
               <div ref={boardRef} class={`board-frame ${effect === 'correct' || effect === 'combo' ? 'board-success' : ''}`}>
                 {(effect === 'correct' || effect === 'combo') && <span class={`flash-feedback ${effect === 'combo' ? 'combo' : ''}`} aria-hidden="true" />}
                 <div ref={gridRef} class="crossword" role="group" aria-label="9행 9열 낱말판">
@@ -369,12 +381,11 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
                     <label for="answer"><span>{word?.length}글자</span>{word && progress.initials[word.id] && <em>초성 {progress.initials[word.id]}</em>}{word && progress.solved.includes(word.id) && <strong>정답 ✓</strong>}</label>
                     <p class="active-clue">{word?.clue}</p>
                     <div class="answer-controls"><input id="answer" ref={inputRef} value={word && progress.solved.includes(word.id) ? cells(word).map(c => progress.revealed[String(c)] ?? '').join('') : input} autoComplete="off" spellcheck={false} maxLength={(word?.length ?? 6) * 3}
-                      placeholder="정답을 입력하세요" aria-label="선택한 낱말의 정답" disabled={progress.completed || !!(word && progress.solved.includes(word.id))}
+                      placeholder="정답을 입력하세요" aria-label="선택한 낱말의 정답" disabled={ended || progress.completed || !!(word && progress.solved.includes(word.id))}
                       onInput={e => updateInput(e.currentTarget.value)} onCompositionStart={() => { composing.current = true; }}
                       onCompositionEnd={e => { composing.current = false; compositionEnded.current = performance.now(); updateInput(e.currentTarget.value.normalize('NFC')); }}
                       onKeyDown={e => { if (e.key === 'Enter' && (e.isComposing || composing.current || e.keyCode === 229)) e.preventDefault(); }} />
-                      <button type="submit" class="orange-button" disabled={busy || offline || progress.completed || !!(word && progress.solved.includes(word.id))}>정답!</button></div>
-                    <div class="answer-hint">{word && progress.solved.includes(word.id) ? '멋지게 맞힌 낱말이에요!' : '한 칸에 한 음절, 낱말 전체를 입력해 주세요.'}</div>
+                      <button type="submit" class="orange-button" disabled={ended || busy || offline || progress.completed || !!(word && progress.solved.includes(word.id))}>정답!</button></div>
                   </form>}
                 </div>}
                 {effect === 'combo' && <div class="combo-pop" aria-hidden="true">COMBO <b>×{Math.max(2, progress.combo - 1)}</b><small>좋아, 이 기세야!</small></div>}
@@ -383,9 +394,9 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
 
             </section>
             <aside class="clue-panel">
-              <div class="panel-heading"><h2>문제 열쇠</h2></div>
-              <div class="direction-tabs" role="tablist" aria-label="열쇠 방향"><button role="tab" aria-selected={direction === 'across'} class={direction === 'across' ? 'on' : ''} onClick={() => setDirection('across')}>가로 열쇠</button><button role="tab" aria-selected={direction === 'down'} class={direction === 'down' ? 'on' : ''} onClick={() => setDirection('down')}>세로 열쇠</button></div>
-              <div class="clue-list" role="tabpanel" aria-label={direction === 'across' ? '가로 열쇠' : '세로 열쇠'}>
+              <div class="panel-heading"><h2>문제</h2></div>
+              <div class="direction-tabs" role="tablist" aria-label="문제 방향"><button role="tab" aria-selected={direction === 'across'} class={direction === 'across' ? 'on' : ''} onClick={() => setDirection('across')}>가로</button><button role="tab" aria-selected={direction === 'down'} class={direction === 'down' ? 'on' : ''} onClick={() => setDirection('down')}>세로</button></div>
+              <div class="clue-list" role="tabpanel" aria-label={direction === 'across' ? '가로' : '세로'}>
                 {puzzle.words.filter(w => w.direction === direction).map(w => <button key={w.id} class={`clue ${selected === w.id ? 'active-clue-row' : ''} ${progress.solved.includes(w.id) ? 'done-clue' : ''}`} onClick={() => selectWord(w, undefined, current.current, true)} aria-pressed={selected === w.id}><b>{w.number}</b><span>{w.clue}<small>{progress.initials[w.id] ? `초성 ${progress.initials[w.id]} · ` : ''}{w.length}글자{progress.solved.includes(w.id) ? ' · 정답 ✓' : ''}</small></span></button>)}
               </div>
               <div class="tip-box"><b>★ 한판 꿀팁</b><p>교차하는 글자가 힌트예요.<br />아는 낱말부터 차근차근!</p></div>
@@ -393,25 +404,34 @@ export default function CrosswordGame({ onBack, onProfileChange }: { onBack: () 
           </div>
           <section class="item-tray" aria-label="힌트 아이템"><div class="item-title"><b>도움이<br />필요할 땐?</b></div>
             {(['initial', 'letter', 'word'] as const).map((kind, i) => <button class="item-button" key={kind}
-              disabled={busy || offline || !!popup?.choosing || progress.completed || progress.items[kind] === 0 || !word || progress.solved.includes(word.id) || (kind === 'initial' && !!progress.initials[word.id]) || (kind === 'letter' && !!progress.revealed[String(cursor)])}
+              disabled={ended || busy || offline || !!popup?.choosing || progress.completed || progress.items[kind] === 0 || !word || progress.solved.includes(word.id) || (kind === 'initial' && !!progress.initials[word.id]) || (kind === 'letter' && !!progress.revealed[String(cursor)])}
               onClick={() => void mutate(kind, '', selected, kind === 'letter' ? cursor : undefined)}><span class={`item-icon icon-${kind}`} aria-hidden="true">{['ㄱ', '가', '★'][i]}</span><span><b>{['초성 보기', '글자 열기', '단어 열기'][i]}</b><small>콤보 초기화 · 점수 50%</small></span><em>×{progress.items[kind]}</em></button>)}
           </section>
-          <div class="reward-note">힌트는 매일 새로 지급돼요.</div>
-          <section class="event-console" aria-label="플레이 기록"><div class="console-heading"><b>플레이 기록</b><span>오늘의 두뇌 활동 기록</span><span>{offline ? '오프라인' : busy ? '저장 중' : '저장 완료'}</span></div><div class="console-lines" aria-live="polite">{progress.logs.length ? progress.logs.slice(-4).map((line, i) => <p key={`${i}-${line}`}><span>{String(Math.max(1, progress.logs.length - 3 + i)).padStart(2, '0')}</span>{line}</p>) : <><p><span>01</span>[알림] 낱말한판에 오신 것을 환영합니다!</p><p><span>02</span>[알림] 첫 입력부터 시간이 흐릅니다. 준비되셨나요?</p></>}</div></section>
+          <div class="reward-note">힌트는 스테이지마다 새로 지급돼요.</div>
         </>}
       </section>
-      <div class="bottom-strip"><span><b>오늘의 출석</b> {profile?.streak ?? 0}일 연속</span><span><b>내 경험치</b> {profile?.xp ?? 0} XP</span><span>매일 자정, 한국 시간 기준</span></div>
       <AdSlot placement="crossword-footer" />
       <footer><b>낱말한판<sup>2000</sup></b><div><button onClick={() => setModal('privacy')}>개인정보 안내</button></div></footer>
     </main>
     <dialog ref={dialogRef} class="retro-dialog" onCancel={() => setModal(null)} onClose={() => setModal(null)}>
-      <div class="dialog-title"><strong>{modal === 'help' ? '낱말한판 사용 설명서' : modal === 'settings' ? '내 정보 · 이어하기' : modal === 'complete' ? 'MISSION COMPLETE!' : '개인정보 안내'}</strong><button aria-label="창 닫기" onClick={() => setModal(null)}>×</button></div>
+      <div class="dialog-title"><strong>{modal === 'help' ? '낱말한판 사용 설명서' : modal === 'settings' ? '내 정보 · 이어하기' : modal === 'complete' ? '스테이지 클리어' : modal === 'timeout' ? '시간 종료' : '개인정보 안내'}</strong><button aria-label="창 닫기" onClick={() => setModal(null)}>×</button></div>
       <div class="dialog-body">
         {modal === 'settings' && profile && <section class="ingame-wardrobe"><h2>내 아바타 꾸미기</h2><p class="muted">머리와 옷을 고르면 바로 저장돼요.</p><HumanCustomizer value={profile} disabled={busy} onChange={look => void customize(look)} /><div class="frame-choices">{FRAMES.map(f => <button key={f.id} disabled={busy} aria-pressed={profile.frame === f.id} class={`frame-${f.id} ${profile.frame === f.id ? 'chosen-frame' : ''}`} onClick={() => void customize({ frame: f.id })}>{f.name}</button>)}</div><hr /></section>}
-        {modal === 'help' && <><h2>반가워요, 낱말 탐험가!</h2><p>판의 칸이나 문제 열쇠를 선택하고 입력창에 낱말 전체를 써 주세요. 정답! 버튼이나 Enter로 제출합니다. 교차 칸을 누르면 가로·세로 선택지가 나타납니다. 원하는 문제를 고르면 칸 옆 팝업에서 바로 답을 쓸 수 있어요.</p><p>한 음절당 400점. 연속 정답은 다음 낱말의 배수가 올라가며 최대 ×5입니다. 오답·힌트 사용 시 ×1로 돌아갑니다. 힌트로 도움받은 낱말은 점수가 절반이 됩니다.</p><p>완성 보너스는 남은 10분의 매초당 10점! 5분 안에 힌트 없이 완성하면 별 3개, 10분 안에 힌트 2회 이하면 별 2개, 나머지는 별 1개입니다.</p><p>첫 입력부터 서버 시계가 흐르고 창을 닫아도 멈추지 않습니다. 정답·힌트 확인에는 인터넷 연결이 필요합니다. 키보드 방향키로 칸을 옮길 수 있습니다.</p><button class="orange-button" onClick={() => setModal(null)}>좋아, 시작해 보자!</button></>}
+        {modal === 'help' && <><h2>반가워요, 낱말 탐험가!</h2><p>판의 칸이나 문제를 선택하고 입력창에 낱말 전체를 써 주세요. 정답! 버튼이나 Enter로 제출합니다. 교차 칸을 누르면 가로·세로 선택지가 나타납니다. 원하는 문제를 고르면 칸 옆 팝업에서 바로 답을 쓸 수 있어요.</p><p>한 음절당 400점. 연속 정답은 다음 낱말의 배수가 올라가며 최대 ×5입니다. 오답·힌트 사용 시 ×1로 돌아갑니다. 힌트로 도움받은 낱말은 점수가 절반이 됩니다.</p><p>스테이지마다 제한 시간은 5분입니다. 남은 시간 1초당 10점의 완성 보너스를 받습니다. 2분 안에 힌트 없이 완성하면 별 3개, 4분 안에 힌트 2회 이하면 별 2개, 나머지는 별 1개입니다.</p><p>게임을 시작하면 시간이 흐르고 창을 닫아도 멈추지 않습니다. 5분이 끝나면 다시 도전할 수 있습니다. 정답·힌트 확인에는 인터넷 연결이 필요합니다. 키보드 방향키로 칸을 옮길 수 있습니다.</p><button class="orange-button" onClick={() => setModal(null)}>좋아, 시작해 보자!</button></>}
         {modal === 'settings' && <><h2>{profile?.nickname}님의 보관함</h2><p>브라우저 데이터를 지우면 계정을 잃을 수 있어요. 다른 기기로 옮기기 전에 이어하기 코드를 발급해 두세요.</p><label for="nickname">닉네임 · 한글·영문·숫자 2~12자</label><div class="settings-row"><input id="nickname" value={nickname} onInput={e => setNickname(e.currentTarget.value)} maxLength={12} /><button disabled={busy} onClick={() => void settingsAction('nickname')}>변경</button></div><hr /><h3>이 기기의 기록 옮기기</h3><p>24시간 안에 한 번 쓸 수 있습니다. 새 코드를 만들면 이전 코드는 만료돼요. 다른 사람이 계정을 가져갈 수 있으니 비밀로 보관해 주세요.</p><button disabled={busy} onClick={() => void settingsAction('issue')}>이어하기 코드 만들기</button>{issuedCode && <output class="issued-code" aria-live="polite">{issuedCode.match(/.{1,4}/g)?.join('-')}</output>}<hr /><h3>다른 기기에서 이어하기</h3><p>기존 계정으로 전환하며 원래 기기의 연결은 해제됩니다. 현재 기기의 기록은 합쳐지지 않고 별도 보관됩니다. 먼저 현재 기기의 코드를 받아 두세요.</p><label for="link-code">12자리 이어하기 코드</label><div class="settings-row"><input id="link-code" value={code} onInput={e => setCode(e.currentTarget.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX" maxLength={14} autoComplete="off" /><button disabled={busy || code.replaceAll('-', '').replaceAll(' ', '').length !== 12} onClick={() => void settingsAction('redeem')}>계정 전환</button></div></>}
-        {modal === 'complete' && progress && puzzle && <div class="completion"><div class="win-ribbon">오늘의 두뇌 풀가동 성공!</div><div class="win-stars" aria-label={`별 ${progress.stars}개`}>{'★'.repeat(progress.stars)}<span>{'☆'.repeat(3 - progress.stars)}</span></div><h2>한 판, 멋지게 해냈어요!</h2><div class="results"><div>완성 시간<strong>{timeText(progress.elapsed_seconds)}</strong></div><div>최종 점수<strong>{progress.score.toLocaleString()}<small>점</small></strong></div><div>힌트 사용<strong>{progress.hints_used}<small>회</small></strong></div></div><p>{profile?.rank} · +{progress.xp_awarded} XP</p><progress max={growth.max} value={growth.value} aria-label="다음 계급 경험치" /><p class="muted">{growth.next ? `${growth.remaining} XP 후 ${growth.next}` : "최고 계급에 도달했어요!"}</p><button class="orange-button" onClick={() => void share()}>{copied ? '복사 완료!' : '결과 자랑하기'}</button><p class="muted">정답은 공유되지 않아요. 내일도 여기서 만나요!</p>{shareFallback && <><label for="share-text">아래 결과를 직접 복사해 주세요.</label><textarea id="share-text" readOnly value={shareFallback} /></>}</div>}
-        {modal === 'privacy' && <><h2>기록은 어떻게 보관하나요?</h2><p>서버에는 무작위 기기 계정 ID, 닉네임, 낱말 입력과 진행 기록, 경험치, 인증 토큰·이어하기 코드의 해시를 저장합니다. 이메일과 비밀번호는 받지 않습니다.</p><p>브라우저에는 HttpOnly 인증 쿠키와 임시 입력·최근 진행 캐시를 보관합니다. 쿠키는 최대 1년간 유효합니다. 요청 제한에는 IP 주소의 해시를 사용합니다. 운영 서버의 접속 로그는 배포 설정에 따라 별도로 남을 수 있습니다.</p><p>공개 버전의 기록은 Firebase Cloud Firestore에 보관됩니다. 자동 삭제와 계정 삭제 화면은 아직 준비 중입니다. 보관 기간·삭제 절차·문의 창구는 정식 운영 전에 안내하겠습니다.</p><p>현재 외부 광고·분석·추적 스크립트를 사용하지 않습니다. 이 기기를 다른 사람과 함께 쓸 경우 임시 입력과 연결 계정이 보일 수 있어요.</p></>}
+        {modal === 'complete' && progress && puzzle && <div class="completion">
+          <h2>스테이지 {attempt.stage} 클리어!</h2>
+          <div class="win-stars" aria-label={`별 ${progress.stars}개`}>{'★'.repeat(progress.stars)}<span>{'☆'.repeat(3-progress.stars)}</span></div>
+          <div class="results"><div>기록<strong>{timeText(progress.elapsed_seconds)}</strong></div><div>점수<strong>{progress.score.toLocaleString()}<small>점</small></strong></div><div>힌트<strong>{progress.hints_used}<small>회</small></strong></div></div>
+          {attempt.stage < 30 && <button class="orange-button" onClick={() => onNext(attempt.stage+1)}>다음 스테이지</button>}
+          <button class="chrome-button" onClick={onStages}>스테이지 선택</button>
+          <button class="chrome-button" onClick={() => void share()}>{copied ? '복사 완료!' : '결과 공유'}</button>
+          {shareFallback && <><label for="share-text">결과 복사</label><textarea id="share-text" readOnly value={shareFallback} /></>}
+        </div>}
+        {modal === 'timeout' && <div class="completion"><h2>시간이 끝났어요</h2><p>스테이지 {attempt.stage}</p>
+          <button class="orange-button" onClick={() => onNext(attempt.stage, true)}>다시 도전</button>
+          <button class="chrome-button" onClick={onStages}>스테이지 선택</button></div>}
+        {modal === 'privacy' && <><h2>기록은 어떻게 보관하나요?</h2><p>서버에는 무작위 기기 계정 ID, 닉네임, 낱말 입력과 진행 기록, 인증 토큰·이어하기 코드의 해시를 저장합니다. 이메일과 비밀번호는 받지 않습니다.</p><p>브라우저에는 HttpOnly 인증 쿠키와 임시 입력·최근 진행 캐시를 보관합니다. 쿠키는 최대 1년간 유효합니다. 요청 제한에는 IP 주소의 해시를 사용합니다. 운영 서버의 접속 로그는 배포 설정에 따라 별도로 남을 수 있습니다.</p><p>공개 버전의 기록은 Firebase Cloud Firestore에 보관됩니다. 자동 삭제와 계정 삭제 화면은 아직 준비 중입니다. 보관 기간·삭제 절차·문의 창구는 정식 운영 전에 안내하겠습니다.</p><p>현재 외부 광고·분석·추적 스크립트를 사용하지 않습니다. 이 기기를 다른 사람과 함께 쓸 경우 임시 입력과 연결 계정이 보일 수 있어요.</p></>}
         {message && <p class="dialog-status" role="status">{message}</p>}
       </div>
     </dialog>

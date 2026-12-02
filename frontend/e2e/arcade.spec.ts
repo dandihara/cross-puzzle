@@ -4,18 +4,20 @@ import path from 'node:path';
 
 const out = path.resolve('../.local/screens');
 fs.mkdirSync(out, { recursive: true });
-const boards = JSON.parse(fs.readFileSync('../backend/puzzles.json', 'utf8'));
+const catalog = JSON.parse(fs.readFileSync('../backend/data/stage-catalog-v1.json', 'utf8'));
 const base = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8891';
-
+async function enterStage(page: import('@playwright/test').Page) {
+  await expect(page.locator('.stage-card, .arcade')).not.toHaveCount(0);
+  if (await page.locator('.stage-grid').isVisible()) await page.getByRole('button', { name: '스테이지 1', exact: true }).click();
+  await expect(page.locator('.arcade')).toBeVisible();
+}
 async function todayWords(page: import('@playwright/test').Page) {
-  const date = await page.request.get('/api/games/crossword/today').then(r => r.json());
-  const ordinal = Math.floor(Date.parse(`${date.date}T00:00:00Z`) / 86400000) + 719163;
-  if (process.env.PLAYWRIGHT_CATALOG_START) {
-    const offset = (Date.parse(date.date)-Date.parse(process.env.PLAYWRIGHT_CATALOG_START))/86400000;
-    const catalog = JSON.parse(fs.readFileSync('../backend/data/puzzle-catalog-v1.json', 'utf8'));
-    if (offset >= 0 && offset < catalog.boards.length) return { date: date.date, words: catalog.boards[offset] };
-  }
-  return { date: date.date, words: boards[ordinal % boards.length] };
+  const date = await page.locator('.arcade').getAttribute('data-attempt');
+  const stage = Number(await page.locator('.arcade').getAttribute('data-stage'));
+  return { date, words: catalog.stages[stage-1].words };
+}
+async function getProgress(page: import('@playwright/test').Page, id: string | null) {
+  return page.request.get(`/api/games/crossword/attempts/${id}`).then(r => r.json()).then(r => r.progress);
 }
 async function openWord(page: import('@playwright/test').Page, w: { row: number; col: number; number: number; direction: string }) {
   await page.getByRole('button', { name: new RegExp(`^${w.row+1}행 ${w.col+1}열`) }).click();
@@ -30,7 +32,7 @@ async function start(page: import('@playwright/test').Page) {
   await expect(page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ })).toBeEnabled();
 }
 async function play(page: import('@playwright/test').Page) {
-  await start(page); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click();
+  await start(page); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
   await expect(page.locator('.crossword')).toBeVisible();
   const { words } = await todayWords(page); await openWord(page, words[0]);
 }
@@ -46,6 +48,56 @@ test('human lobby shows three playable games with no external assets', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('wrong guesses disappear from the input and board, including after reload', async ({page}) => {
+  await play(page);
+  const {words,date} = await todayWords(page);
+  const input = page.getByLabel('선택한 낱말의 정답');
+  await input.fill('힣'.repeat(words[0].answer.length));
+  await page.getByRole('button',{name:'정답!',exact:true}).click();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.crossword')).not.toContainText('힣');
+  expect((await getProgress(page,date)).drafts).not.toHaveProperty(words[0].id);
+  await page.reload(); await page.locator('.cabinet-crossword button').click(); await enterStage(page);
+  await openWord(page,words[0]); await expect(page.getByLabel('선택한 낱말의 정답')).toHaveValue('');
+});
+
+test('stage clear unlocks the next challenge with a fresh five-minute countdown', async ({page}) => {
+  await play(page);
+  const {words} = await todayWords(page);
+  for(const word of words){
+    await openWord(page,word);await page.getByLabel('선택한 낱말의 정답').fill(word.answer);
+    await page.getByRole('button',{name:'정답!',exact:true}).click();
+    await expect(page.locator('.score-lcd strong')).not.toHaveText('000000');
+    await expect(page.locator('.crossword')).not.toHaveAttribute('aria-busy','true');
+    await expect(page.locator('.cell.solved')).not.toHaveCount(0);
+    await expect(page.locator('.answer-popover')).toHaveCount(0);
+  }
+  await expect(page.getByText('스테이지 1 클리어!')).toBeVisible();
+  await page.getByRole('button',{name:'다음 스테이지',exact:true}).click();
+  await expect(page.locator('.arcade')).toHaveAttribute('data-stage','2');
+  await expect(page.locator('.lcd').first().locator('strong')).toHaveText(/05:00|04:59/);
+  await expect(page.locator('.arcade')).not.toContainText(/XP|계급|출석/);
+});
+
+test('last second opens a timeout popup and stops answer entry', async ({page}) => {
+  let reads = 0;
+  await page.route('**/api/games/crossword/attempts/*', async route => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch(); const row = await response.json(); reads++;
+    row.progress.elapsed_seconds = reads === 1 ? 299 : 300;
+    row.progress.remaining_seconds = reads === 1 ? 1 : 0;
+    row.progress.timed_out = reads > 1;
+    await route.fulfill({response,json:row});
+  });
+  await start(page); await page.locator('.cabinet-crossword button').click(); await enterStage(page);
+  await expect(page.getByRole('heading',{name:'시간이 끝났어요',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'다시 도전',exact:true})).toBeVisible();
+  await expect(page.locator('.lcd').first().locator('strong')).toHaveText('00:00');
+  await page.getByRole('button',{name:'창 닫기',exact:true}).click();
+  await page.locator('.cell').first().click();
+  await expect(page.getByLabel('선택한 낱말의 정답')).toHaveCount(0);
+});
+
 test('wardrobe persists human hair/clothes/frame and preserves puzzle state', async ({ page }) => {
   await start(page); await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
   await page.getByRole('button', { name: '여자', exact: true }).click();
@@ -59,13 +111,13 @@ test('wardrobe persists human hair/clothes/frame and preserves puzzle state', as
   await page.getByRole('button', { name: '이 모습으로 놀러 가기!' }).click();
   await page.reload();
   await expect(page.locator('.hero-avatar')).toHaveAttribute('data-hair', 'pony');
-  await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click();
+  await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
   await expect(page.locator('.arcade')).toHaveClass(/human-theme-coral/);
   const { words, date } = await todayWords(page);
   const first = words[0];
   // Reproduce a fast server commit followed by a slow browser response: server polling
   // alone must not make the test capture the previous, still-rendered score.
-  await page.route('**/api/games/crossword/progress/*', async route => {
+  await page.route('**/api/games/crossword/attempts/*', async route => {
     if (route.request().method() === 'PUT' && route.request().postDataJSON().action === 'submit') {
       const response = await route.fetch();
       await new Promise(resolve => setTimeout(resolve, 300));
@@ -75,16 +127,16 @@ test('wardrobe persists human hair/clothes/frame and preserves puzzle state', as
   await openWord(page, first);
   await page.getByLabel('선택한 낱말의 정답').fill(first.answer);
   await page.getByRole('button', { name: /^정답!/ }).click();
-  await expect.poll(async () => page.request.get(`/api/games/crossword/progress/${date}`).then(r => r.json()).then(p => p.solved.length)).toBe(1);
-  const saved = await page.request.get(`/api/games/crossword/progress/${date}`).then(r => r.json());
+  await expect.poll(async () => getProgress(page, date).then(p => p.solved.length)).toBe(1);
+  const saved = await getProgress(page, date);
   const before = String(saved.score).padStart(6, '0');
   await expect(page.locator('.score-lcd strong')).toHaveText(before);
-  await page.getByRole('button', { name: '내 아바타', exact: true }).click();
+  await page.getByRole('button', { name: '⚙ 내 정보', exact: true }).click();
   await page.getByRole('button', { name: '소다 반팔', exact: true }).click();
   await expect(page.locator('.arcade')).toHaveClass(/human-theme-sky/);
   await page.getByRole('button', { name: '창 닫기' }).click();
   await expect(page.locator('.score-lcd strong')).toHaveText(before!);
-  await page.reload(); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click();
+  await page.reload(); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
   await expect(page.locator('.arcade')).toHaveClass(/human-theme-sky/);
   await expect(page.locator('.score-lcd strong')).toHaveText(before!);
 });
@@ -95,7 +147,8 @@ test('composing Korean Enter does not submit; server hints count and reconnect w
   await answer.dispatchEvent('compositionstart');
   await answer.fill('가');
   await answer.dispatchEvent('keydown', { key: 'Enter', isComposing: true, keyCode: 229 });
-  await expect(page.locator('.console-lines')).not.toContainText('[정답]');
+  const { date } = await todayWords(page);
+  expect((await getProgress(page, date)).solved).toEqual([]);
   await answer.dispatchEvent('compositionend', { data: '가' });
   await page.getByRole('button', { name: /초성 보기/ }).click();
   await expect(page.getByRole('button', { name: /초성 보기/ })).toContainText('×1');
@@ -116,10 +169,10 @@ test('390px and reduced motion keep lobby, wardrobe and game within viewport', a
   await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
   await page.screenshot({ path: `${out}/wardrobe-mobile.png`, fullPage: true });
   await page.getByRole('button', { name: '옷장 닫기' }).click();
-  await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click();
+  await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
   await expect(page.locator('.crossword')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const animation = await page.locator('.companion-bar .human-avatar').evaluate(e => getComputedStyle(e).animationName);
+  const animation = await page.locator('.player-card .human-avatar').evaluate(e => getComputedStyle(e).animationName);
   expect(animation).toBe('none');
   await page.screenshot({ path: `${out}/crossword-mobile.png`, fullPage: true });
   const { words } = await todayWords(page); await openWord(page, words[0]);
@@ -142,10 +195,10 @@ test('complete an entire puzzle through UI and share no solutions', async ({ pag
     await expect(input).toBeEnabled();
     await input.fill(w.answer);
     await page.getByRole('button', { name: /^정답!/ }).click();
-    await expect.poll(async () => page.request.get(`/api/games/crossword/progress/${date}`).then(r => r.json()).then(p => p.solved.includes(w.id))).toBe(true);
+    await expect.poll(async () => getProgress(page, date).then(p => p.solved.includes(w.id))).toBe(true);
   }
-  await expect(page.getByText('한 판, 멋지게 해냈어요!')).toBeVisible();
-  await page.getByRole('button', { name: '결과 자랑하기' }).click();
+  await expect(page.getByText('스테이지 1 클리어!')).toBeVisible();
+  await page.getByRole('button', { name: '결과 공유' }).click();
   await expect(page.getByRole('button', { name: '복사 완료!' })).toBeVisible();
   const shared = await page.evaluate(() => navigator.clipboard.readText());
   expect(shared).toContain('낱말한판');
@@ -154,7 +207,7 @@ test('complete an entire puzzle through UI and share no solutions', async ({ pag
 });
 
 test('crossing square asks numbered across/down choices, then opens clue with answer', async ({ page }) => {
-  await start(page); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click();
+  await start(page); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
   await expect(page.locator('.crossword')).toBeVisible();
   const { words } = await todayWords(page);
   const owners = new Map<number, typeof words>();
@@ -180,7 +233,7 @@ test('reading text stays large and layout fits narrow phones and tablets', async
   for (const width of [320, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const sizes = await page.locator('.cabinet-info p, .room-profile p, .parade-animals button > span:last-child, .lobby-announcement').evaluateAll(nodes => nodes.map(node => parseFloat(getComputedStyle(node).fontSize)));
+    const sizes = await page.locator('.cabinet-info h3, .room-profile h3, .mode-filters button').evaluateAll(nodes => nodes.map(node => parseFloat(getComputedStyle(node).fontSize)));
     expect(sizes.every(size => size >= 14)).toBe(true);
     await expect(page.locator('.portal-strip')).toHaveCount(0);
   }
@@ -188,7 +241,7 @@ test('reading text stays large and layout fits narrow phones and tablets', async
 
 test('popover anchor follows real edge cells including frame padding and gaps', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await start(page); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click();
+  await start(page); await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);
   await expect(page.locator('.crossword')).toBeVisible();
   const ids = await page.locator('.cell').evaluateAll(nodes => nodes.map(n => n.id));
   for (const id of [ids[0], ids[ids.length - 1]]) {

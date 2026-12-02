@@ -193,6 +193,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/crossword/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stage Map */
+        get: operations["stage_map_api_games_crossword_stages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/crossword/stages/{stage_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_games_crossword_stages__stage_id__attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/crossword/attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attempt */
+        get: operations["attempt_api_games_crossword_attempts__attempt_id__get"];
+        /** Update */
+        put: operations["update_api_games_crossword_attempts__attempt_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -607,6 +659,138 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** StageAttempt */
+        StageAttempt: {
+            /** Id */
+            id: string;
+            /** Stage */
+            stage: number;
+            /** Difficulty */
+            difficulty: string;
+            /**
+             * Time Limit
+             * @default 300
+             */
+            time_limit: number;
+            puzzle: components["schemas"]["Puzzle"];
+            progress: components["schemas"]["StageProgress"];
+        };
+        /** StageMap */
+        StageMap: {
+            /** Stages */
+            stages: components["schemas"]["StageSummary"][];
+            /** Current Attempt Id */
+            current_attempt_id: string | null;
+        };
+        /** StageProgress */
+        StageProgress: {
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Drafts */
+            drafts: {
+                [key: string]: string;
+            };
+            /** Solved */
+            solved: string[];
+            /** Hinted */
+            hinted: string[];
+            /** Revealed */
+            revealed: {
+                [key: string]: string;
+            };
+            /** Initials */
+            initials: {
+                [key: string]: string;
+            };
+            /**
+             * Score
+             * @default 0
+             */
+            score: number;
+            /**
+             * Combo
+             * @default 1
+             */
+            combo: number;
+            /**
+             * Hints Used
+             * @default 0
+             */
+            hints_used: number;
+            items: components["schemas"]["Items"];
+            /** Started At */
+            started_at: number | null;
+            /**
+             * Elapsed Seconds
+             * @default 0
+             */
+            elapsed_seconds: number;
+            /**
+             * Completed
+             * @default false
+             */
+            completed: boolean;
+            /**
+             * Stars
+             * @default 0
+             */
+            stars: number;
+            /**
+             * Xp Awarded
+             * @default 0
+             */
+            xp_awarded: number;
+            /** Logs */
+            logs: string[];
+            /** Last Correct */
+            last_correct: boolean | null;
+            /**
+             * Timed Out
+             * @default false
+             */
+            timed_out: boolean;
+            /**
+             * Remaining Seconds
+             * @default 300
+             */
+            remaining_seconds: number;
+        };
+        /** StageStart */
+        StageStart: {
+            /** Request Id */
+            request_id: string;
+            /**
+             * Retry
+             * @default false
+             */
+            retry: boolean;
+            /** Previous Attempt Id */
+            previous_attempt_id?: string | null;
+        };
+        /** StageSummary */
+        StageSummary: {
+            /** Id */
+            id: number;
+            /** Difficulty */
+            difficulty: string;
+            /** Unlocked */
+            unlocked: boolean;
+            /** Cleared */
+            cleared: boolean;
+            /**
+             * Best Score
+             * @default 0
+             */
+            best_score: number;
+            /**
+             * Stars
+             * @default 0
+             */
+            stars: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1017,6 +1201,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stage_map_api_games_crossword_stages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageMap"];
+                };
+            };
+        };
+    };
+    start_api_games_crossword_stages__stage_id__attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stage_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageAttempt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attempt_api_games_crossword_attempts__attempt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageAttempt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_games_crossword_attempts__attempt_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Action"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageProgress"];
                 };
             };
             /** @description Validation Error */

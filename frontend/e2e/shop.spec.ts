@@ -37,6 +37,7 @@ test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equi
   for (const [key, value] of Object.entries(expected)) await expect(page.locator('.hero-avatar')).toHaveAttribute(key, value);
   for (const game of ['crossword', 'gomoku', 'reversi']) {
     await page.locator(`.cabinet-${game}`).getByRole('button', { name: /지금 한판!/ }).click();
+    if (game === 'crossword') await page.getByRole('button', { name: '스테이지 1', exact: true }).click();
     const avatar = game === 'crossword' ? page.locator('.player-card .human-avatar') : page.locator('.board-intro .human-avatar');
     for (const [key, value] of Object.entries(expected)) await expect(avatar).toHaveAttribute(key, value);
     await page.getByRole('button', { name: game === 'crossword' ? '게임 로비' : '← 게임 로비', exact: true }).click();

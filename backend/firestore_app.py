@@ -207,6 +207,10 @@ def create_app(store=None, origin=None):
 
     from backend.firestore_boards import register_board_routes
     register_board_routes(app, store, who, rate)
+    from backend.stages import register_stage_routes
+    def stage_transaction(request, callback, write=True):
+        return store.run(lambda work: callback(work, who(work, request)[0]))
+    register_stage_routes(app, stage_transaction, rate)
     dist = Path(__file__).resolve().parents[1]/'frontend/dist'
     if dist.exists():
         for folder in ('assets','audio','fonts'):

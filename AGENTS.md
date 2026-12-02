@@ -10,3 +10,7 @@
 - Checkpoint major stages to local docs/Codex-return.md. Respect the user's conditional usage-limit wait policy.
 - Every new cosmetic must pass docs/cosmetic-acceptance.md. Verify anatomical anchors and front/back occlusion; hats must wrap the head, not merely cover it. Check all six hair bases, lateral hair leakage, under-brim fringe, low ponytail attachment, mobile clipping, and persisted rendering across all games. Do not mark visual approval from data-only tests.
 - Keep product copy brief. Omit decorative subtitles and repeated explanations from game cards and action buttons. No permanent lobby speech bubble. Put necessary rules and controls in contextual help.
+
+- Crossword UX is sequential stages with a server-enforced 300-second deadline from start, varied connected 4–5-syllable layouts and graded vocabulary. Preserve old daily records but do not route new UI through the daily game.
+- No XP, rank, attendance, permanent companion panels or public credits/instructions pages in the game UI. Retain attribution and provenance in repository data documentation and machine-readable data headers.
+- Board moves must preserve viewport/board position during in-flight requests; uncertain-request recovery is shown only after failure. Results use accessible modal dialogs.

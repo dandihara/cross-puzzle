@@ -87,7 +87,7 @@ jobs:
         env:
           FIRESTORE_EMULATOR_HOST: 127.0.0.1:8088
           FIREBASE_PROJECT_ID: demo-cross-puzzle
-        run: python -m pytest backend/tests/test_firestore.py -v
+        run: python -m pytest backend/tests/test_firestore.py backend/tests/test_stages.py -v
       - run: npm ci && npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium

@@ -510,6 +510,159 @@
           }
         }
       }
+    },
+    "/api/games/crossword/stages": {
+      "get": {
+        "summary": "Stage Map",
+        "operationId": "stage_map_api_games_crossword_stages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageMap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/crossword/stages/{stage_id}/attempts": {
+      "post": {
+        "summary": "Start",
+        "operationId": "start_api_games_crossword_stages__stage_id__attempts_post",
+        "parameters": [
+          {
+            "name": "stage_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Stage Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageAttempt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/crossword/attempts/{attempt_id}": {
+      "get": {
+        "summary": "Attempt",
+        "operationId": "attempt_api_games_crossword_attempts__attempt_id__get",
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageAttempt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update",
+        "operationId": "update_api_games_crossword_attempts__attempt_id__put",
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Action"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageProgress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1776,6 +1929,289 @@
           "code"
         ],
         "title": "Redeem"
+      },
+      "StageAttempt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stage": {
+            "type": "integer",
+            "title": "Stage"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "time_limit": {
+            "type": "integer",
+            "title": "Time Limit",
+            "default": 300
+          },
+          "puzzle": {
+            "$ref": "#/components/schemas/Puzzle"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/StageProgress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stage",
+          "difficulty",
+          "time_limit",
+          "puzzle",
+          "progress"
+        ],
+        "title": "StageAttempt"
+      },
+      "StageMap": {
+        "properties": {
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageSummary"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "current_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Attempt Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stages",
+          "current_attempt_id"
+        ],
+        "title": "StageMap"
+      },
+      "StageProgress": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "drafts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Drafts"
+          },
+          "solved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Solved"
+          },
+          "hinted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hinted"
+          },
+          "revealed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Revealed"
+          },
+          "initials": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Initials"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score",
+            "default": 0
+          },
+          "combo": {
+            "type": "integer",
+            "title": "Combo",
+            "default": 1
+          },
+          "hints_used": {
+            "type": "integer",
+            "title": "Hints Used",
+            "default": 0
+          },
+          "items": {
+            "$ref": "#/components/schemas/Items"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "elapsed_seconds": {
+            "type": "integer",
+            "title": "Elapsed Seconds",
+            "default": 0
+          },
+          "completed": {
+            "type": "boolean",
+            "title": "Completed",
+            "default": false
+          },
+          "stars": {
+            "type": "integer",
+            "title": "Stars",
+            "default": 0
+          },
+          "xp_awarded": {
+            "type": "integer",
+            "title": "Xp Awarded",
+            "default": 0
+          },
+          "logs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Logs"
+          },
+          "last_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Correct"
+          },
+          "timed_out": {
+            "type": "boolean",
+            "title": "Timed Out",
+            "default": false
+          },
+          "remaining_seconds": {
+            "type": "integer",
+            "title": "Remaining Seconds",
+            "default": 300
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "drafts",
+          "solved",
+          "hinted",
+          "revealed",
+          "initials",
+          "score",
+          "combo",
+          "hints_used",
+          "items",
+          "started_at",
+          "elapsed_seconds",
+          "completed",
+          "stars",
+          "xp_awarded",
+          "logs",
+          "last_correct",
+          "timed_out",
+          "remaining_seconds"
+        ],
+        "title": "StageProgress"
+      },
+      "StageStart": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "title": "Request Id"
+          },
+          "retry": {
+            "type": "boolean",
+            "title": "Retry",
+            "default": false
+          },
+          "previous_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Attempt Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "title": "StageStart"
+      },
+      "StageSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "unlocked": {
+            "type": "boolean",
+            "title": "Unlocked"
+          },
+          "cleared": {
+            "type": "boolean",
+            "title": "Cleared"
+          },
+          "best_score": {
+            "type": "integer",
+            "title": "Best Score",
+            "default": 0
+          },
+          "stars": {
+            "type": "integer",
+            "title": "Stars",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "difficulty",
+          "unlocked",
+          "cleared",
+          "best_score",
+          "stars"
+        ],
+        "title": "StageSummary"
       },
       "ValidationError": {
         "properties": {

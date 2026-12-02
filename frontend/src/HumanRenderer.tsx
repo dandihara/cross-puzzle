@@ -43,8 +43,12 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
       : 'M331 140Q409 143 394 218Q374 234 382 252L350 265L336 253L346 228L329 210Z';
   const worn = (part: string, item: number) => {
     const col = item%5, sourceRow = Math.floor(item/5);
+    // Legacy shirts end above the new atlas waist. Stretch only the lower-body
+    // region towards that waist while keeping its ankle anchor unchanged.
+    const scaleY = part === 'bottom' && top < 0 ? 1.11 : 1;
+    const offsetY = part === 'bottom' && top < 0 ? 446*(1-scaleY) : 0;
     return <g clipPath={`url(#worn-${part}-${id})`} mask={`url(#hands-${id})`}>
-      <image href="/assets/worn-outfits-v2.png" x={-col*512-[36,20,4,-10,-19][col]} y={-sourceRow*512+8} width={2560} height={1536} preserveAspectRatio="none" />
+      <image href="/assets/worn-outfits-v2.png" x={-col*512-[36,20,4,-10,-19][col]} y={(-sourceRow*512+8)*scaleY+offsetY} width={2560} height={1536*scaleY} preserveAspectRatio="none" />
     </g>;
   };
   return <svg class={`human-avatar ${className}`} viewBox={hat >= 0 ? '0 -145 512 657' : '0 -90 512 602'} role={label ? 'img' : undefined}

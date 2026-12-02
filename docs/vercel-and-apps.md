@@ -34,3 +34,8 @@ EC2로 이전해도 FastAPI·서버 규칙과 Firestore를 재사용할 수 있�
 앱도 API·아바타·코디·규칙을 재사용하되 네이티브 인증 저장소·계정 복원·오디오 포커스·백그라운드·안전영역·스토어 배포는 별도 구현합니다. 쿠키 인증을 네이티브 인증까지 완료한 것으로 표시하지 않습니다.
 
 공식 참고: [Vercel Functions](https://vercel.com/docs/functions), [Python](https://vercel.com/docs/functions/runtimes/python), [Firestore](https://firebase.google.com/docs/firestore/quickstart), [무료 할당량](https://firebase.google.com/docs/firestore/quotas).
+
+
+## 스테이지 모드 추가 (2026-12-02)
+
+현재 화면은 30단계/단계당5분이다. 서버 콘텐츠는 `backend/data/stage-catalog-v1.json`의 불변 릴리스이며 도전마다 문제 snapshot을 저장한다. 공개 개인 기록은 Firestore의 `stage_runs`, `stage_progression`, `stage_actions`에 자동 생성된다. 기존 150개 초기 사전/날짜판 문서나 과거 기록을 삭제·덮어쓰지 않는다. 이 추가에 별도 유료 서비스나 DB 업그레이드는 필요하지 않았다. 기존 계급·XP·출석은 화면에서 제거했고 새 스테이지는 XP를 생성하지 않는다.

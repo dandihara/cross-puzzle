@@ -14,7 +14,8 @@ if __name__ == '__main__':
     assert os.environ.get('FIREBASE_PROJECT_ID') == 'demo-cross-puzzle'
     base = configured_store()
     store = FirestoreStore(base.client, 'cross_puzzle_test_browser_'+uuid.uuid4().hex)
-    app = create_app(store, 'http://127.0.0.1:8896')
+    port = int(os.getenv('QA_PORT', '8896'))
+    app = create_app(store, f'http://127.0.0.1:{port}')
     bootstrap(store, date(2026, 12, 3), True)
     app.state.today = lambda: date(2026, 12, 3)
-    uvicorn.run(app, host='127.0.0.1', port=8896)
+    uvicorn.run(app, host='127.0.0.1', port=port)

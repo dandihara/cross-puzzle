@@ -1,0 +1,217 @@
+"""Versioned stage content and server-authoritative five-minute attempts."""
+import json
+import uuid
+from datetime import date
+from pathlib import Path
+
+from fastapi import HTTPException, Request, Response
+from pydantic import Field
+
+from backend.catalog import fingerprint, validate_board
+from backend.game import apply
+from backend.models import Action, Progress, Puzzle, ResponseModel, StrictModel, Word
+
+CATALOG = json.loads((Path(__file__).with_name('data')/'stage-catalog-v1.json').read_text('utf-8'))
+STAGES = CATALOG['stages']
+for stage in STAGES:
+    validate_board(stage['words'], minimum=6)
+
+
+class StageProgress(Progress):
+    timed_out: bool = False
+    remaining_seconds: int = 300
+
+
+class StageSummary(ResponseModel):
+    id: int
+    difficulty: str
+    unlocked: bool
+    cleared: bool
+    best_score: int = 0
+    stars: int = 0
+
+
+class StageMap(ResponseModel):
+    stages: list[StageSummary]
+    current_attempt_id: str | None = None
+
+
+class StageStart(StrictModel):
+    request_id: str = Field(min_length=8, max_length=80, pattern=r'^[a-zA-Z0-9-]+$')
+    retry: bool = False
+    previous_attempt_id: str | None = Field(default=None, max_length=80)
+
+
+class StageAttempt(ResponseModel):
+    id: str
+    stage: int
+    difficulty: str
+    time_limit: int = 300
+    puzzle: Puzzle
+    progress: StageProgress
+
+
+def refresh(row, now):
+    state = StageProgress.model_validate(row['state'])
+    if not state.completed:
+        state.elapsed_seconds = min(300, max(0, int(now-state.started_at)))
+        state.remaining_seconds = 300-state.elapsed_seconds
+        state.timed_out = now-state.started_at >= 300
+        if state.timed_out:
+            state.last_correct = None
+    row['state'] = state.model_dump()
+    return state
+
+
+def public_attempt(row, now):
+    state = refresh(row, now)
+    words = [Word(**{**word, 'length': len(word['answer'])}) for word in row['words']]
+    return StageAttempt(id=row['id'], stage=row['stage'], difficulty=row['difficulty'],
+                        puzzle=Puzzle(date=f"stage-{row['stage']}", sample=False, words=words), progress=state)
+
+
+def register_stage_routes(app, transaction, rate):
+    """transaction(request, callback(work, device_id)) reuses authenticated atomic storage."""
+    base = '/api/games/crossword'
+
+    def attribution(response):
+        # Machine-readable credit travels with the data; no extra game screen/page.
+        response.headers['Link'] = ('<https://krdict.korean.go.kr>; rel="author", '
+            '<https://creativecommons.org/licenses/by-sa/2.0/kr/>; rel="license", '
+            '<https://github.com/dandihara/cross-puzzle/tree/main/backend/data>; rel="describedby"')
+
+    def progression(work, device):
+        return work.get('stage_progression', device) or {'unlocked': 1, 'cleared': {}, 'current': None, 'active': {}}
+
+    def owned(work, device, attempt_id):
+        row = work.get('stage_runs', attempt_id)
+        if not row or row['device'] != device:
+            raise HTTPException(404, '도전 기록을 찾을 수 없어요.')
+        return row
+
+    @app.get(base+'/stages', response_model=StageMap)
+    def stage_map(request: Request):
+        def load(work, device):
+            saved = progression(work, device)
+            current_id = saved['current']
+            current = work.get('stage_runs', current_id) if current_id else None
+            return StageMap(current_attempt_id=current_id if current and current['device'] == device else None, stages=[StageSummary(
+                id=s['id'], difficulty=s['difficulty'], unlocked=s['id'] <= saved['unlocked'],
+                cleared=str(s['id']) in saved['cleared'], **saved['cleared'].get(str(s['id']), {})) for s in STAGES])
+        return transaction(request, load, write=False)
+
+    @app.post(base+'/stages/{stage_id}/attempts', response_model=StageAttempt)
+    def start(stage_id: int, body: StageStart, request: Request, response: Response):
+        attribution(response)
+        if not 1 <= stage_id <= len(STAGES):
+            raise HTTPException(404, '스테이지를 찾을 수 없어요.')
+        device_id = transaction(request, lambda work, device: device, write=False)
+        rate(request, 'stage-start', 60, 60, device_id)
+        now, new_id = app.state.clock(), str(uuid.uuid4())
+        payload = fingerprint({'stage': stage_id, **body.model_dump()})
+        def create(work, device):
+            key = fingerprint([device, 'start', body.request_id])
+            receipt = work.get('stage_actions', key)
+            saved = progression(work, device)
+            if receipt:
+                if receipt['payload'] != payload:
+                    raise HTTPException(409, '재시도 요청이 달라졌어요.')
+                return public_attempt(owned(work, device, receipt['attempt']), now)
+            if stage_id > saved['unlocked']:
+                raise HTTPException(403, '앞 스테이지를 먼저 클리어해 주세요.')
+            active_id = saved['active'].get(str(stage_id))
+            current = work.get('stage_runs', active_id) if active_id else None
+            if current and current['device'] != device:
+                raise HTTPException(404, '도전 기록을 찾을 수 없어요.')
+            if active_id and not current:
+                saved['active'].pop(str(stage_id), None)
+                if saved['current'] == active_id:
+                    saved['current'] = None
+            if current:
+                state = refresh(current, now)
+                if body.retry:
+                    if body.previous_attempt_id != active_id or not (state.timed_out or state.completed):
+                        raise HTTPException(409, '현재 도전 결과를 먼저 확인해 주세요.')
+                elif not state.completed:
+                    saved['current'] = active_id
+                    work.set('stage_progression', device, saved)
+                    work.set('stage_actions', key, {'payload': payload, 'attempt': active_id})
+                    return public_attempt(current, now)
+            elif body.retry:
+                raise HTTPException(409, '재도전할 기록을 찾을 수 없어요.')
+            stage = STAGES[stage_id-1]
+            row = {'id': new_id, 'device': device, 'stage': stage_id, 'difficulty': stage['difficulty'],
+                   'version': CATALOG['version'], 'words': stage['words'],
+                   'state': StageProgress(started_at=now).model_dump()}
+            saved['active'][str(stage_id)] = new_id
+            saved['current'] = new_id
+            work.set('stage_runs', new_id, row)
+            work.set('stage_progression', device, saved)
+            work.set('stage_actions', key, {'payload': payload, 'attempt': new_id})
+            return public_attempt(row, now)
+        return transaction(request, create)
+
+    @app.get(base+'/attempts/{attempt_id}', response_model=StageAttempt)
+    def attempt(attempt_id: str, request: Request, response: Response):
+        attribution(response)
+        return transaction(request, lambda work, device: public_attempt(owned(work, device, attempt_id), app.state.clock()), write=False)
+
+    @app.put(base+'/attempts/{attempt_id}', response_model=StageProgress)
+    def update(attempt_id: str, body: Action, request: Request):
+        device_id = transaction(request, lambda work, device: device, write=False)
+        rate(request, 'stage-action', 600, 60, device_id)
+        payload = fingerprint(body.model_dump())
+        def mutate(work, device):
+            now = app.state.clock()
+            row = owned(work, device, attempt_id)
+            saved = progression(work, device)
+            key = fingerprint([device, attempt_id, body.request_id])
+            receipt = work.get('stage_actions', key)
+            current = refresh(row, now)
+            if receipt:
+                if receipt['payload'] != payload:
+                    raise HTTPException(409, '재시도 요청 내용이 달라졌어요.')
+                return current
+            if saved['active'].get(str(row['stage'])) != attempt_id:
+                raise HTTPException(409, '새 도전이 시작됐어요. 현재 기록을 불러와 주세요.')
+            if current.revision != body.revision:
+                raise HTTPException(409, '다른 화면의 진행을 다시 불러와 주세요.')
+            if not current.timed_out:
+                current = apply(current, body, date(2000,1,1), now, row['words'])
+                current.xp_awarded = 0
+                if current.completed:
+                    # Legacy daily bonuses use ten minutes. Stages use five minutes.
+                    current.score -= max(0, 600-current.elapsed_seconds)*10
+                    current.score += max(0, 300-current.elapsed_seconds)*10
+                    current.stars = 3 if current.elapsed_seconds <= 120 and not current.hints_used else (
+                        2 if current.elapsed_seconds <= 240 and current.hints_used <= 2 else 1)
+                    current.logs = current.logs[:-1]+['[클리어] 스테이지를 완성했어요!']
+                    old = saved['cleared'].get(str(row['stage']), {})
+                    saved['cleared'][str(row['stage'])] = {
+                        'best_score': max(old.get('best_score', 0), current.score),
+                        'stars': max(old.get('stars', 0), current.stars)}
+                    saved['unlocked'] = max(saved['unlocked'], min(len(STAGES), row['stage']+1))
+                    if saved['current'] == attempt_id:
+                        saved['current'] = None
+                    work.set('stage_progression', device, saved)
+            current.revision += 1
+            row['state'] = current.model_dump()
+            refresh(row, now)
+            work.set('stage_runs', attempt_id, row)
+            work.set('stage_actions', key, {'payload': payload})
+            return StageProgress.model_validate(row['state'])
+        return transaction(request, mutate)
+
+
+class SqlStageWork:
+    """Small namespaced JSON adapter; never touches legacy daily progress rows."""
+    def __init__(self, connection):
+        self.connection = connection
+
+    def get(self, bucket, key):
+        row = self.connection.execute('SELECT value FROM stage_records WHERE bucket=? AND key=?', (bucket,key)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def set(self, bucket, key, value):
+        self.connection.execute('INSERT INTO stage_records VALUES(?,?,?) ON CONFLICT(bucket,key) DO UPDATE SET value=excluded.value',
+                                (bucket,key,json.dumps(value, ensure_ascii=False)))

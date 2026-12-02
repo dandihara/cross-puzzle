@@ -1,7 +1,7 @@
 import type { components } from './api.generated';
 
 export type Word = components['schemas']['Word'];
-export type Progress = components['schemas']['Progress'];
+export type Progress = components['schemas']['Progress'] & Partial<Pick<components['schemas']['StageProgress'], 'timed_out' | 'remaining_seconds'>>;
 export type Puzzle = components['schemas']['Puzzle'];
 export type Profile = components['schemas']['Profile'];
 export type Action = components['schemas']['Action'];
@@ -17,7 +17,8 @@ export function timeText(seconds: number): string {
 }
 
 export function shareText(date: string, p: Progress): string {
-  return `낱말한판 ${date.replaceAll('-', '.')}\n${'★'.repeat(p.stars)}${'☆'.repeat(3 - p.stars)} ${timeText(p.elapsed_seconds)} / 힌트 ${p.hints_used}회\n${p.score.toLocaleString('ko-KR')}점 · 백투더 2000년대!`;
+  const label = date.startsWith('stage-') ? `스테이지 ${date.slice(6)}` : date.replaceAll('-', '.');
+  return `낱말한판 ${label}\n${'★'.repeat(p.stars)}${'☆'.repeat(3 - p.stars)} ${timeText(p.elapsed_seconds)} / 힌트 ${p.hints_used}회\n${p.score.toLocaleString('ko-KR')}점`;
 }
 
 export function stableGuess(text: string, length: number): string | null {

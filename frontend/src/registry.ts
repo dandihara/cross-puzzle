@@ -5,7 +5,7 @@ export const GAMES = [
   { id: 'crossword', title: '낱말한판', english: 'DAILY CROSSWORD', status: 'playable',
     playerMode: 'single', minPlayers: 1, maxPlayers: 1, transport: 'http',
     mascot: 'tiger',
-    component: lazy(() => import('./CrosswordGame')) },
+    component: lazy(() => import('./CrosswordStages')) },
   { id: 'gomoku', title: '오목한판', english: 'FIVE IN A ROW', status: 'playable',
     playerMode: 'both', minPlayers: 1, maxPlayers: 2, transport: 'http',
     mascot: 'rabbit',

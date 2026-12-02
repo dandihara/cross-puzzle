@@ -26,6 +26,8 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const [help, setHelp] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [resultOpen, setResultOpen] = useState(false);
+  const resultDialog = useRef<HTMLDialogElement>(null);
   const serial = useRef(false);
   const owner = useRef('');
   const board = useRef<HTMLDivElement>(null);
@@ -35,6 +37,13 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const legal = new Set(state?.legal_moves ?? []);
   const winner = state?.players.find(p => p.color === state.winner);
   const recent = state?.history.slice(-3).filter(e => e.kind === 'pass') ?? [];
+
+  useEffect(() => { if (state?.status === 'finished' && !setup) setResultOpen(true); }, [state?.id, state?.status, setup]);
+  useEffect(() => {
+    const dialog = resultDialog.current;
+    if (resultOpen && dialog && !dialog.open) dialog.showModal();
+    if (!resultOpen && dialog?.open) dialog.close();
+  }, [resultOpen]);
 
   useEffect(() => {
     let live = true;
@@ -115,7 +124,7 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
       : <p>흑부터 번갈아 놓습니다. 상대 돌을 내 돌 사이에 끼우면 모든 방향에서 뒤집습니다. 점으로 표시된 곳에 둘 수 있습니다. 둘 곳이 없으면 자동으로 차례를 넘기고, 양쪽 모두 둘 수 없을 때 돌이 많은 쪽이 이깁니다.</p>}
       <p>컴퓨터랑, 또는 친구와 같은 화면에서 번갈아 즐겨요. 방향키로 칸을 고르고 Enter로 둘 수도 있어요.</p></section>}
     {message && <p class="status-message" role="status">{message}</p>}
-    {pending && <section class="board-pending" role="status"><p>응답이 확인되지 않은 요청이 있어요. 중복 착수 없이 결과를 다시 확인할 수 있습니다.</p>
+    {pending && !busy && <section class="board-pending" role="status"><p>응답을 확인하지 못했어요. 결과를 다시 확인해 주세요.</p>
       <button class="chrome-button" disabled={busy} onClick={() => void send(pending, true)}>같은 요청 다시 확인</button></section>}
     {setup ? <section class="match-setup"><h2>{state ? '새 한판 준비' : '우리의 말을 골라요'}</h2>
       <fieldset><legend>대국 방식</legend><div class="setup-buttons"><button disabled={busy || !!pending} aria-pressed={mode === 'ai'} onClick={() => void switchMode('ai')}>컴퓨터와 혼자</button>
@@ -123,12 +132,12 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
       <div class="piece-pickers">{([1, 2] as const).map(color => <fieldset key={color}><legend>{color === 1 ? '흑돌 얼굴' : '백돌 얼굴'}</legend><div class="piece-options">{AVATARS.map(animal =>
         <button key={animal.id} aria-pressed={(color === 1 ? black : white) === animal.id} aria-label={`${color === 1 ? '흑' : '백'}돌 ${animal.animal} ${animal.name}`}
           onClick={() => color === 1 ? setBlack(animal.id) : setWhite(animal.id)}><PieceStone skin={animal.id} color={color} /><span>{animal.animal}</span></button>)}</div></fieldset>)}</div>
-      <div class="setup-actions"><button class="orange-button" disabled={busy || !profile || !!pending} onClick={start}>{busy ? '연결 중…' : '이 말로 시작!'}</button>
+      <div class="setup-actions"><button class="orange-button" disabled={busy || !profile || !!pending} onClick={start}>{busy ? '연결 중…' : '게임 시작'}</button>
         {state && <button class="chrome-button" disabled={busy} onClick={() => setSetup(false)}>이전 대국 보기</button>}</div>
       {state?.status === 'playing' && <p class="mode-note">시작하면 이 방식의 이전 대국은 종료되고 새 대국이 열립니다.</p>}
     </section> : state && <section class="match-layout">
       <div class="board-area"><div class="turn-banner" role="status" aria-live="polite">{state.status === 'playing'
-        ? `${state.turn === 1 ? '흑' : '백'} · ${state.players.find(p => p.color === state.turn)?.name} 차례${busy ? ' · 확인 중…' : ''}`
+        ? `${state.turn === 1 ? '흑' : '백'} · ${state.players.find(p => p.color === state.turn)?.name} 차례`
         : state.status === 'abandoned' ? '종료된 이전 대국' : state.winner === 0 ? '비겼어요! 멋진 한판이었어요.' : `${state.winner === 1 ? '흑' : '백'} · ${winner?.name} 승리!`}</div>
         <div class={`game-board ${kind}-board`} role="grid" aria-label={`${title} ${state.size} 곱하기 ${state.size} 게임판`} ref={board}
           style={{ gridTemplateColumns: `repeat(${state.size}, minmax(0,1fr))` }} aria-busy={busy}>
@@ -140,18 +149,26 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
               : kind === 'reversi' && legal.has(cell) ? <span class="legal-dot" /> : null}
             {state.last_move === cell && <span class="last-mark" aria-hidden="true" />}
           </button>)}
-        </div><p class="board-caption">{kind === 'gomoku' ? '5개 이상 연결하면 승리 · 쌍삼·쌍사 착수 허용' : '작은 점은 둘 수 있는 곳 · 둘 곳이 없으면 자동 패스'}</p>
+        </div>
       </div><aside class="match-sidebar"><h2>{state.mode === 'ai' ? '컴퓨터랑 한판' : '친구랑 한판 · 최대 2인'}</h2>
         {state.players.map(player => <div class={`board-player ${state.status === 'playing' && state.turn === player.color ? 'is-turn' : ''}`} key={player.color}>
-          <PieceStone skin={player.skin} color={player.color} label /><div><b>{player.color === 1 ? '흑' : '백'} · {player.name}</b><p>{kind === 'reversi' ? `${state.board.filter(v => v === player.color).length}개` : player.color === 1 ? '먼저 두는 돌' : '나중에 두는 돌'}</p></div></div>)}
+          <PieceStone skin={player.skin} color={player.color} label /><div><b>{player.color === 1 ? '흑' : '백'} · {player.name}</b>{kind === 'reversi' && <p>{state.board.filter(v => v === player.color).length}개</p>}</div></div>)}
         <p>{state.moves}수 진행 · 자동 저장</p>
         {recent.map((event, i) => <p class="pass-note" key={i}>{event.player === 1 ? '흑' : '백'}은 둘 곳이 없어 차례를 넘겼어요.</p>)}
-        {state.status === 'finished' && <div class="board-result" role="status"><h3>{state.winner === 0 ? '무승부' : `${winner?.name} 승리`}</h3><p>{state.reason === 'resign' ? '기권으로 대국을 마쳤어요.' : state.reason === 'line' ? '다섯 알을 이었어요!' : '양쪽 모두 둘 곳이 없어 돌 수로 결정했어요.'}</p></div>}
+        {state.status === 'finished' && <button class="chrome-button" onClick={() => setResultOpen(true)}>결과 보기</button>}
         {state.status === 'finished' && <AdSlot placement="board-result" />}
         <button class="orange-button" disabled={busy || !!pending} onClick={() => setSetup(true)}>새 한판 준비</button>
         {state.status === 'playing' && <button class="chrome-button" disabled={busy || !!pending} onClick={() => setConfirmResign(!confirmResign)}>기권하기</button>}
         {confirmResign && <div class="resign-confirm"><p>지금 차례인 {state.turn === 1 ? '흑' : '백'}이 기권할까요?</p><button class="chrome-button" disabled={busy} onClick={() => action('resign')}>기권 확정</button><button class="chrome-button" onClick={() => setConfirmResign(false)}>계속 두기</button></div>}
       </aside>
     </section>}
+    <dialog ref={resultDialog} class="retro-dialog match-result-dialog" aria-label="대국 결과" onCancel={() => setResultOpen(false)} onClose={() => setResultOpen(false)}>
+      <div class="dialog-title"><strong>대국 결과</strong><button aria-label="결과 닫기" onClick={() => setResultOpen(false)}>×</button></div>
+      <div class="dialog-body board-result"><h2>{state?.winner === 0 ? '무승부' : `${winner?.name ?? ''} 승리`}</h2>
+        {kind === 'reversi' && <p>흑 {state?.board.filter(v => v === 1).length} : {state?.board.filter(v => v === 2).length} 백</p>}
+        <button class="orange-button" onClick={() => { setResultOpen(false); setSetup(true); }}>다시 하기</button>
+        <button class="chrome-button" onClick={onBack}>게임 로비</button>
+      </div>
+    </dialog>
   </main>;
 }
