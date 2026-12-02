@@ -8,7 +8,17 @@
 
 게임 규칙은 새 ImageGen 느낌표 아이콘으로 게임 화면 우측 상단에서 열며, 3~4개 항목의 모달로 표시한다. 48px 터치 영역, 모바일 세로/가로 화면과 포커스 복귀를 확인했다.
 
-이번 개편의 배포/공개 검증 식별자는 배포 완료 후 아래에 추가한다. 현재 로컬 검증은 Python82·프런트6·Firestore Chrome27 통과다. 기존 데이터나 사용자 쿠키를 초기화하지 않았다.
+이번 개편은 공개 주소에 반영되었고, 기존 데이터나 사용자 쿠키를 초기화하지 않았다. 로컬 검증은 Python82·프런트6·Firestore Chrome27 통과다.
+
+## 플레이팝 배포 검증
+
+- [공개 서비스](https://cross-puzzle.vercel.app): 플레이팝 개편 및 규칙 아이콘 팝업 반영.
+- 기능 커밋 `70777f5df3c0b43982db389026eb3895e37b56b9` (기반 개편 `c3d27a4986ab249aaf820be0900353bf00ea7a1d`). GitHub 인증 로그인 dandihara와 소유자·push 권한을 비대화식으로 확인하고 noreply 작성자로 푸시했다.
+- [GitHub Actions 46817249667](https://github.com/dandihara/cross-puzzle/actions/runs/46817249667): Python3.11·3.14, interface, Firestore 네 작업 모두 성공.
+- Vercel production `dpl_BPGjAQMyXmt7gaFGcShrTJmDJCA6`: **READY**. [배포 기록](https://vercel.com/dandihara-3107/cross-puzzle/BPGjAQMyXmt7gaFGcShrTJmDJCA6).
+- 별도의 새 Chrome 환경에서 실제 공개 주소로 여성 기본 캐릭터 선택·닉네임 설정/재변경·캐시 초기화 후 성별 유지/기본 남자 비노출·생성 이미지5종/서체200·세 게임 규칙 팝업·오답 비우기·스테이지1 UI 완주·결과12px 간격·두 CPU 게임 착수/결과 팝업·모바일 넘침0·런타임 오류0을 확인했다.
+- 실제 공개 화면: [첫 캐릭터 설정](screenshots/playpop-live-onboarding-mobile.png), [로비](screenshots/playpop-live-lobby-desktop.png), [모바일 로비](screenshots/playpop-live-lobby-mobile.png), [규칙 팝업](screenshots/playpop-live-gomoku-rules-mobile.png), [스테이지 결과](screenshots/playpop-live-stage-result-mobile.png), [오델로 결과](screenshots/playpop-live-reversi-result-mobile.png).
+- 앱용 글꼴은 ImageGen 숫자 원형과 OFL Jua 완성형 한글 골격을 결합한 실제 수정 웹폰트다. 자모 단순 압축으로 제작한 초기 실험본은 앱에 적용하지 않았다. [제작·라이선스 기록](../design/playpop-v1/README.md)을 함께 보존했다.
 
 ## 반영한 기능
 
