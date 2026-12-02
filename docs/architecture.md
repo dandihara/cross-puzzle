@@ -9,10 +9,11 @@
 | 공통 프로필 | `/api/devices`, `/api/me`, `/api/link-codes` | 복구/로그인, 장착·소유권, 제재/관리 |
 | 게임 발견 | `frontend/src/registry.ts`의 상태·모드·인원·전송·진입점 | 서버 레지스트리/점검 상태 |
 | 십자말 | `/api/games/crossword/*`, `backend/game.py` 순수 규칙 | 문제 운영/검수·정식 일일 데이터 |
+| 오목·오델로 | `/api/games/{gomoku,reversi}/*`, 순수 규칙·결정적 컴퓨터 상대 | 온라인 방·매칭 |
 | 저장 | progress/actions의 `(device,game,day)` 복합키 | 게임별 저장소와 보상 원장 |
 | 멀티플레이 | 후속 프로토콜 문서만 제공 | WebSocket 방·서버 권위 판정 |
 
-로비는 등록된 상태가 playable인 게임에만 실행 진입점을 제공한다. planned 게임에는 실행 코드가 없고 플레이 버튼은 비활성이다. 각 게임은 공통 프로필 변경과 로비 복귀 콜백을 받는 별도 lazy 모듈이다.
+로비의 세 게임은 별도 lazy 모듈로 실제 실행된다. 각 게임은 공통 프로필 변경과 로비 복귀 콜백을 받는다. 오목·오델로는 현재 컴퓨터 또는 한 기기 2인 대국이며 실시간 네트워크 대국으로 표시하지 않는다.
 
 공통 API 클라이언트는 게임 경로를 자동으로 추측하지 않는다. 십자말 모듈이 명시적으로 자신의 네임스페이스를 호출하며 임시 입력/재시도 캐시 키에도 crossword와 계정·날짜를 포함한다. 다른 게임의 기록을 우연히 읽거나 덮어쓰지 않도록 한다.
 
@@ -28,12 +29,20 @@
 
 SQLite WAL, busy_timeout, BEGIN IMMEDIATE와 revision 조건 UPDATE를 사용한다. 요청ID+전체 입력 fingerprint를 저장해 동일 재전송을 중복 계산하지 않는다. 같은 요청ID에 다른 입력은 거절한다. 서버는 solved/score/items/timer를 직접 계산하며 클라이언트가 보낸 점수·시간 같은 필드는 스키마에서 거절한다.
 
+Firestore 백엔드(`backend.firestore_app`, `NATMAL_STORAGE=firestore`)는 같은 계약을 서버 전용 트랜잭션으로 구현한다. `UnitOfWork`가 모든 read가 끝난 뒤에만 write를 flush해 Firestore의 "read-after-write 금지" 제약을 지킨다. hot counter 재시도는 fresh 트랜잭션 + bounded jitter로 lock-step 재시도를 피하고, 6회를 초과하면 사용자에게 재전송을 요청한다. 네임스페이스는 `cross_puzzle_v1`(운영)과 `cross_puzzle_test_<uuid>`(에뮬레이터 테스트)로 분리된다. SDK가 아닌 ADC 또는 서비스 계정만 사용하며 비밀은 클라이언트로 내려가지 않는다.
+
 localStorage는 서버 원본의 대체물이 아니다. 최근 진행 화면 캐시와 아직 저장되지 않은 입력을 보관하고, 응답이 불확실한 요청은 원래 ID/내용 그대로 확인한다.409에서는 최신 서버 상태를 채택하고 충돌을 알린다. 임시 입력은 저장 당시와 서버 revision이 맞을 때만 복원한다.
 
 현재 공통 프로필의 XP·계급·연속 출석은 **첫 출시 게임인 십자말에서만 발생**한다. 두 번째 게임의 보상을 추가하기 전에 중복 지급을 막는 공통 보상 원장과 게임별 출석 규칙을 도입해야 한다. 서로 다른 게임 점수의 max/합산으로 계정 기록을 만들지 않는다.
 
 ## 아바타 확장
 
-현재12친구와4색 액자는 모두 기본 무료다. 허용된 ID를 서버에서 검증해 프로필에 저장한다. 클라이언트가 arbitrary 상품ID를 장착할 수 없다. 유료·해금 아이템이 없으므로 결제·구매 소유권을 가장하는 테이블이나 가짜 상점은 만들지 않았다.
+개인 아바타는 사람이다. gender/hair/outfit/bottom/shoes/hat/hair_color/eyewear/neckwear/gloves/held 과 4색 액자를 서버 검증 후 저장하며 성별에 맞는 머리 조합만 허용한다. 스키마 user_version=3은 기존 avatar/frame 열을 역사적 선택으로 보존하고 11개 사람 코디 열을 추가한다. 기존 닉네임·낱말 기록을 유지한다. 12지신은 개인 프로필과 별개인 흑/백 대국 말 스킨이며 매치 시작 시 선택한다. 모두 기본 무료이며 가짜 상점·결제는 없다.
 
-의상·소품을 추가할 때 catalog / account_inventory / equipped_slots / reward_ledger로 분리한다. 슬롯별 호환성·소유권·원장에 의해 서버가 장착을 검증하고, 모든 게임이 같은 avatar renderer를 사용한다. 캐릭터 선택은 외형과 테마에만 영향을 주며 게임 점수 규칙을 바꾸지 않는다.
+유료·해금 의상이나 소품을 추가할 때 catalog / account_inventory / equipped_slots / reward_ledger로 분리한다. 모든 게임이 같은 HumanAvatar renderer를 사용한다. 코디와 말 선택은 점수·승리 규칙을 바꾸지 않는다.
+
+## 대국과 사운드
+
+board_matches/board_actions는 기기·게임별 소유권, revision과 요청 fingerprint를 검증한다. 컴퓨터 응답은 사람 착수와 한 트랜잭션이며 별도 모델 호출이 없다. 새 대국은 이전 진행을 abandoned로 보존한다. 종료한 대국은 변경할 수 없다. 대국에는 아직 XP 보상을 지급하지 않는다.
+
+사운드는 생성 시 내려받아 저장한 정적 파일이며 플레이 중 Sonilo 호출은 없다. 로비 BGM과 서버 승인 착수 피드백만 연결한다. 사람+컴퓨터의 한 응답에는 효과음도 한 번만 재생하며 불확실한 요청 재전송은 무음이다. 기본 꺼짐, 사용자 동작 뒤 재생, 개별 설정 저장, 화면 이동·백그라운드 정지를 적용했다. API 키는 프런트·DB·저장소에 넣지 않는다.

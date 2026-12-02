@@ -1,0 +1,1245 @@
+{
+  "version": "krdict-starter-v1",
+  "sample": false,
+  "license": "CC-BY-SA-2.0-KR",
+  "source_note": "Reviewed NIKL definitions mixed with this repository's authored starter clues.",
+  "dictionary_answers": [
+    "가게",
+    "가격",
+    "가격표",
+    "가구",
+    "가구점",
+    "가방",
+    "가수",
+    "가요",
+    "가위",
+    "가을",
+    "가을바람",
+    "가족사진",
+    "간식",
+    "간장",
+    "간호사",
+    "갈비",
+    "갈색",
+    "감기",
+    "감기약",
+    "감자",
+    "강아지",
+    "거실",
+    "거울",
+    "거짓말",
+    "걱정",
+    "건강",
+    "건물",
+    "걸음",
+    "검은색",
+    "게임",
+    "게임기",
+    "겨울",
+    "겨울바람",
+    "겨울옷",
+    "결석",
+    "경찰서",
+    "경치",
+    "계단",
+    "계란",
+    "계산",
+    "계절",
+    "고구마",
+    "고양이",
+    "고추장",
+    "고향",
+    "공무원",
+    "공부",
+    "공원",
+    "공장",
+    "공책",
+    "공항",
+    "공휴일",
+    "과일",
+    "과일나무",
+    "과자",
+    "관광객",
+    "새해",
+    "색깔",
+    "샐러드",
+    "생선",
+    "생일",
+    "샤워",
+    "샴푸",
+    "서랍",
+    "서점",
+    "서쪽",
+    "선물",
+    "선생님",
+    "선풍기",
+    "설거지",
+    "설탕",
+    "세계",
+    "세배",
+    "세뱃돈",
+    "세수",
+    "세탁기",
+    "세탁소",
+    "소고기",
+    "소금",
+    "소리",
+    "소설",
+    "소파",
+    "소포",
+    "소풍",
+    "손가락",
+    "손거울",
+    "손바닥",
+    "손수건",
+    "수건",
+    "수박",
+    "수영복",
+    "수영장",
+    "수요일",
+    "수저",
+    "수첩",
+    "숙제",
+    "순두부",
+    "숟가락",
+    "숫자",
+    "스웨터",
+    "스카프",
+    "스케이트",
+    "스키장",
+    "시장",
+    "식빵",
+    "식초",
+    "식탁",
+    "신문",
+    "신발",
+    "신발장",
+    "신분증",
+    "신호등",
+    "십이월",
+    "십일월",
+    "싱크대",
+    "쌀가루",
+    "쓰레기통",
+    "하루",
+    "학교",
+    "학기",
+    "학년",
+    "학생증",
+    "한글",
+    "한복",
+    "한옥",
+    "항공권",
+    "해외여행",
+    "햇빛",
+    "허리",
+    "호랑이",
+    "호수",
+    "홍차",
+    "화가",
+    "화요일",
+    "화장실",
+    "화장품",
+    "회색",
+    "횡단보도",
+    "휴가",
+    "휴게실",
+    "휴지통"
+  ],
+  "boards": [
+    [
+      {
+        "answer": "누나",
+        "row": 0,
+        "col": 1,
+        "direction": "down",
+        "clue": "남자가 자신보다 나이 많은 여자 형제를 부르는 말",
+        "number": 1,
+        "id": "1d"
+      },
+      {
+        "answer": "소나무",
+        "row": 1,
+        "col": 0,
+        "direction": "across",
+        "clue": "겨울에도 푸른 바늘잎을 가진 나무",
+        "number": 2,
+        "id": "2a"
+      },
+      {
+        "answer": "소포",
+        "row": 1,
+        "col": 0,
+        "direction": "down",
+        "clue": "우편으로 보내는, 포장된 작은 짐.",
+        "number": 2,
+        "id": "2d"
+      },
+      {
+        "answer": "무지개",
+        "row": 1,
+        "col": 2,
+        "direction": "down",
+        "clue": "비가 갠 하늘에 뜨는 일곱 빛깔 띠",
+        "number": 3,
+        "id": "3d"
+      },
+      {
+        "answer": "신분증",
+        "row": 1,
+        "col": 7,
+        "direction": "down",
+        "clue": "자신의 신분이나 소속을 증명하는 문서나 카드.",
+        "number": 4,
+        "id": "4d"
+      },
+      {
+        "answer": "분수",
+        "row": 2,
+        "col": 7,
+        "direction": "across",
+        "clue": "물을 위로 뿜어 올리는 시설",
+        "number": 5,
+        "id": "5a"
+      },
+      {
+        "answer": "개미",
+        "row": 3,
+        "col": 2,
+        "direction": "across",
+        "clue": "줄을 지어 다니며 먹이를 나르는 곤충",
+        "number": 6,
+        "id": "6a"
+      },
+      {
+        "answer": "미소",
+        "row": 3,
+        "col": 3,
+        "direction": "down",
+        "clue": "입가에 살짝 피어나는 웃음",
+        "number": 7,
+        "id": "7d"
+      },
+      {
+        "answer": "학생증",
+        "row": 3,
+        "col": 5,
+        "direction": "across",
+        "clue": "어떤 학교에 소속된 학생임을 증명하는 문서.",
+        "number": 8,
+        "id": "8a"
+      },
+      {
+        "answer": "학기",
+        "row": 3,
+        "col": 5,
+        "direction": "down",
+        "clue": "한 학년 동안을 학업의 필요에 따라 구분한 기간.",
+        "number": 8,
+        "id": "8d"
+      },
+      {
+        "answer": "소고기",
+        "row": 4,
+        "col": 3,
+        "direction": "across",
+        "clue": "소의 고기.",
+        "number": 9,
+        "id": "9a"
+      },
+      {
+        "answer": "고추장",
+        "row": 4,
+        "col": 4,
+        "direction": "down",
+        "clue": "고춧가루를 주재료로 해서 만든 붉은색의 한국 고유의 양념.",
+        "number": 10,
+        "id": "10d"
+      },
+      {
+        "answer": "화장실",
+        "row": 6,
+        "col": 3,
+        "direction": "across",
+        "clue": "대변이나 소변을 볼 수 있는 시설이 있는 장소.",
+        "number": 11,
+        "id": "11a"
+      },
+      {
+        "answer": "화가",
+        "row": 6,
+        "col": 3,
+        "direction": "down",
+        "clue": "그림을 전문적으로 그리는 사람.",
+        "number": 11,
+        "id": "11d"
+      },
+      {
+        "answer": "실내",
+        "row": 6,
+        "col": 5,
+        "direction": "down",
+        "clue": "건물의 바깥이 아닌 안쪽 공간",
+        "number": 12,
+        "id": "12d"
+      },
+      {
+        "answer": "휴가",
+        "row": 7,
+        "col": 2,
+        "direction": "across",
+        "clue": "직장이나 군대 등의 단체에 속한 사람이 일정한 기간 동안 일터를 벗어나서 쉬는 일. 또는 그런 기간.",
+        "number": 13,
+        "id": "13a"
+      },
+      {
+        "answer": "내일",
+        "row": 7,
+        "col": 5,
+        "direction": "across",
+        "clue": "오늘의 다음 날",
+        "number": 14,
+        "id": "14a"
+      },
+      {
+        "answer": "일기",
+        "row": 7,
+        "col": 6,
+        "direction": "down",
+        "clue": "하루의 일을 날짜별로 적은 글",
+        "number": 15,
+        "id": "15d"
+      },
+      {
+        "answer": "기린",
+        "row": 8,
+        "col": 6,
+        "direction": "across",
+        "clue": "긴 목으로 높은 곳의 잎을 먹는 동물",
+        "number": 16,
+        "id": "16a"
+      }
+    ],
+    [
+      {
+        "answer": "휴가",
+        "row": 2,
+        "col": 0,
+        "direction": "across",
+        "clue": "직장이나 군대 등의 단체에 속한 사람이 일정한 기간 동안 일터를 벗어나서 쉬는 일. 또는 그런 기간.",
+        "number": 1,
+        "id": "1a"
+      },
+      {
+        "answer": "가방",
+        "row": 2,
+        "col": 1,
+        "direction": "down",
+        "clue": "물건을 넣어 손에 들거나 어깨에 멜 수 있게 만든 것.",
+        "number": 2,
+        "id": "2d"
+      },
+      {
+        "answer": "숫자",
+        "row": 2,
+        "col": 6,
+        "direction": "across",
+        "clue": "수를 나타내는 글자.",
+        "number": 3,
+        "id": "3a"
+      },
+      {
+        "answer": "자동차",
+        "row": 2,
+        "col": 7,
+        "direction": "down",
+        "clue": "도로 위를 달리는 네 바퀴 탈것",
+        "number": 4,
+        "id": "4d"
+      },
+      {
+        "answer": "방학",
+        "row": 3,
+        "col": 1,
+        "direction": "across",
+        "clue": "학교 수업을 일정 기간 쉬는 때",
+        "number": 5,
+        "id": "5a"
+      },
+      {
+        "answer": "학기",
+        "row": 3,
+        "col": 2,
+        "direction": "down",
+        "clue": "한 학년 동안을 학업의 필요에 따라 구분한 기간.",
+        "number": 6,
+        "id": "6d"
+      },
+      {
+        "answer": "기상",
+        "row": 4,
+        "col": 2,
+        "direction": "across",
+        "clue": "잠자리에서 일어나는 일",
+        "number": 7,
+        "id": "7a"
+      },
+      {
+        "answer": "상상",
+        "row": 4,
+        "col": 3,
+        "direction": "down",
+        "clue": "눈앞에 없는 모습을 마음속으로 그리는 일",
+        "number": 8,
+        "id": "8d"
+      },
+      {
+        "answer": "차고",
+        "row": 4,
+        "col": 7,
+        "direction": "across",
+        "clue": "자동차를 넣어 두는 공간",
+        "number": 9,
+        "id": "9a"
+      },
+      {
+        "answer": "고추장",
+        "row": 4,
+        "col": 8,
+        "direction": "down",
+        "clue": "고춧가루를 주재료로 해서 만든 붉은색의 한국 고유의 양념.",
+        "number": 10,
+        "id": "10d"
+      },
+      {
+        "answer": "상어",
+        "row": 5,
+        "col": 3,
+        "direction": "across",
+        "clue": "날카로운 이빨로 먹이를 잡는 바다 물고기",
+        "number": 11,
+        "id": "11a"
+      },
+      {
+        "answer": "어부",
+        "row": 5,
+        "col": 4,
+        "direction": "down",
+        "clue": "물고기 잡는 일을 직업으로 하는 사람",
+        "number": 12,
+        "id": "12d"
+      },
+      {
+        "answer": "부채",
+        "row": 6,
+        "col": 4,
+        "direction": "across",
+        "clue": "손으로 흔들어 바람을 일으키는 도구",
+        "number": 13,
+        "id": "13a"
+      },
+      {
+        "answer": "채소",
+        "row": 6,
+        "col": 5,
+        "direction": "down",
+        "clue": "밭에서 길러 먹는 잎과 뿌리 등",
+        "number": 14,
+        "id": "14d"
+      },
+      {
+        "answer": "공장",
+        "row": 6,
+        "col": 7,
+        "direction": "across",
+        "clue": "원료나 재료를 가공하여 물건을 만들어 내는 곳.",
+        "number": 15,
+        "id": "15a"
+      },
+      {
+        "answer": "공무원",
+        "row": 6,
+        "col": 7,
+        "direction": "down",
+        "clue": "국가나 지방 공공 단체의 업무를 담당하는 사람.",
+        "number": 15,
+        "id": "15d"
+      },
+      {
+        "answer": "소나무",
+        "row": 7,
+        "col": 5,
+        "direction": "across",
+        "clue": "겨울에도 푸른 바늘잎을 가진 나무",
+        "number": 16,
+        "id": "16a"
+      },
+      {
+        "answer": "원예",
+        "row": 8,
+        "col": 7,
+        "direction": "across",
+        "clue": "꽃이나 채소를 가꾸는 활동",
+        "number": 17,
+        "id": "17a"
+      }
+    ],
+    [
+      {
+        "answer": "거울",
+        "row": 0,
+        "col": 5,
+        "direction": "down",
+        "clue": "물체의 모양을 비추어 보는 얇고 평평한 물건.",
+        "number": 1,
+        "id": "1d"
+      },
+      {
+        "answer": "겨울옷",
+        "row": 1,
+        "col": 4,
+        "direction": "across",
+        "clue": "겨울철에 입는 옷.",
+        "number": 2,
+        "id": "2a"
+      },
+      {
+        "answer": "겨울",
+        "row": 1,
+        "col": 4,
+        "direction": "down",
+        "clue": "네 계절 중의 하나로 가을과 봄 사이의 추운 계절.",
+        "number": 2,
+        "id": "2d"
+      },
+      {
+        "answer": "손거울",
+        "row": 2,
+        "col": 2,
+        "direction": "across",
+        "clue": "가지고 다니며 볼 수 있는 작은 거울.",
+        "number": 3,
+        "id": "3a"
+      },
+      {
+        "answer": "손수건",
+        "row": 2,
+        "col": 2,
+        "direction": "down",
+        "clue": "평소에 가지고 다니며 쓰는 작고 얇은 수건.",
+        "number": 3,
+        "id": "3d"
+      },
+      {
+        "answer": "세수",
+        "row": 3,
+        "col": 1,
+        "direction": "across",
+        "clue": "물로 손이나 얼굴을 씻음.",
+        "number": 4,
+        "id": "4a"
+      },
+      {
+        "answer": "건물",
+        "row": 4,
+        "col": 2,
+        "direction": "across",
+        "clue": "사람이 살거나 일을 하거나 물건을 보관하기 위해 지은 벽과 지붕이 있는 구조물.",
+        "number": 5,
+        "id": "5a"
+      },
+      {
+        "answer": "물고기",
+        "row": 4,
+        "col": 3,
+        "direction": "down",
+        "clue": "아가미로 숨 쉬며 물속을 헤엄치는 동물",
+        "number": 6,
+        "id": "6d"
+      },
+      {
+        "answer": "고양이",
+        "row": 5,
+        "col": 3,
+        "direction": "across",
+        "clue": "어두운 곳에서도 사물을 잘 보고 쥐를 잘 잡으며 집 안에서 기르기도 하는 동물.",
+        "number": 7,
+        "id": "7a"
+      },
+      {
+        "answer": "이불",
+        "row": 5,
+        "col": 5,
+        "direction": "down",
+        "clue": "잘 때 몸 위에 덮는 넓고 따뜻한 물건",
+        "number": 8,
+        "id": "8d"
+      },
+      {
+        "answer": "학기",
+        "row": 6,
+        "col": 2,
+        "direction": "across",
+        "clue": "한 학년 동안을 학업의 필요에 따라 구분한 기간.",
+        "number": 9,
+        "id": "9a"
+      },
+      {
+        "answer": "학년",
+        "row": 6,
+        "col": 2,
+        "direction": "down",
+        "clue": "학교 교육에서 일 년 동안의 학습 과정의 단위.",
+        "number": 9,
+        "id": "9d"
+      },
+      {
+        "answer": "불꽃",
+        "row": 6,
+        "col": 5,
+        "direction": "across",
+        "clue": "불이 탈 때 피어오르는 밝은 빛",
+        "number": 10,
+        "id": "10a"
+      },
+      {
+        "answer": "꽃병",
+        "row": 6,
+        "col": 6,
+        "direction": "down",
+        "clue": "꽃을 꽂아 두는 그릇",
+        "number": 11,
+        "id": "11d"
+      },
+      {
+        "answer": "병원",
+        "row": 7,
+        "col": 6,
+        "direction": "across",
+        "clue": "아픈 사람을 진찰하고 치료하는 곳",
+        "number": 12,
+        "id": "12a"
+      },
+      {
+        "answer": "원예",
+        "row": 7,
+        "col": 7,
+        "direction": "down",
+        "clue": "꽃이나 채소를 가꾸는 활동",
+        "number": 13,
+        "id": "13d"
+      },
+      {
+        "answer": "예술",
+        "row": 8,
+        "col": 7,
+        "direction": "across",
+        "clue": "아름다움과 생각을 작품으로 표현하는 활동",
+        "number": 14,
+        "id": "14a"
+      }
+    ],
+    [
+      {
+        "answer": "과일",
+        "row": 1,
+        "col": 8,
+        "direction": "down",
+        "clue": "사과, 배, 포도, 밤 등과 같이 나뭇가지나 줄기에 열리는 먹을 수 있는 열매.",
+        "number": 1,
+        "id": "1d"
+      },
+      {
+        "answer": "화요일",
+        "row": 2,
+        "col": 6,
+        "direction": "across",
+        "clue": "월요일을 기준으로 한 주의 둘째 날.",
+        "number": 2,
+        "id": "2a"
+      },
+      {
+        "answer": "화장실",
+        "row": 2,
+        "col": 6,
+        "direction": "down",
+        "clue": "대변이나 소변을 볼 수 있는 시설이 있는 장소.",
+        "number": 2,
+        "id": "2d"
+      },
+      {
+        "answer": "고추장",
+        "row": 3,
+        "col": 4,
+        "direction": "across",
+        "clue": "고춧가루를 주재료로 해서 만든 붉은색의 한국 고유의 양념.",
+        "number": 3,
+        "id": "3a"
+      },
+      {
+        "answer": "고양이",
+        "row": 3,
+        "col": 4,
+        "direction": "down",
+        "clue": "어두운 곳에서도 사물을 잘 보고 쥐를 잘 잡으며 집 안에서 기르기도 하는 동물.",
+        "number": 3,
+        "id": "3d"
+      },
+      {
+        "answer": "석양",
+        "row": 4,
+        "col": 3,
+        "direction": "across",
+        "clue": "해 질 무렵 서쪽 하늘의 붉은 빛",
+        "number": 4,
+        "id": "4a"
+      },
+      {
+        "answer": "실내",
+        "row": 4,
+        "col": 6,
+        "direction": "across",
+        "clue": "건물의 바깥이 아닌 안쪽 공간",
+        "number": 5,
+        "id": "5a"
+      },
+      {
+        "answer": "내일",
+        "row": 4,
+        "col": 7,
+        "direction": "down",
+        "clue": "오늘의 다음 날",
+        "number": 6,
+        "id": "6d"
+      },
+      {
+        "answer": "이불",
+        "row": 5,
+        "col": 4,
+        "direction": "across",
+        "clue": "잘 때 몸 위에 덮는 넓고 따뜻한 물건",
+        "number": 7,
+        "id": "7a"
+      },
+      {
+        "answer": "불꽃",
+        "row": 5,
+        "col": 5,
+        "direction": "down",
+        "clue": "불이 탈 때 피어오르는 밝은 빛",
+        "number": 8,
+        "id": "8d"
+      },
+      {
+        "answer": "일기",
+        "row": 5,
+        "col": 7,
+        "direction": "across",
+        "clue": "하루의 일을 날짜별로 적은 글",
+        "number": 9,
+        "id": "9a"
+      },
+      {
+        "answer": "기상",
+        "row": 5,
+        "col": 8,
+        "direction": "down",
+        "clue": "잠자리에서 일어나는 일",
+        "number": 10,
+        "id": "10d"
+      },
+      {
+        "answer": "꽃병",
+        "row": 6,
+        "col": 5,
+        "direction": "across",
+        "clue": "꽃을 꽂아 두는 그릇",
+        "number": 11,
+        "id": "11a"
+      },
+      {
+        "answer": "병원",
+        "row": 6,
+        "col": 6,
+        "direction": "down",
+        "clue": "아픈 사람을 진찰하고 치료하는 곳",
+        "number": 12,
+        "id": "12d"
+      },
+      {
+        "answer": "원예",
+        "row": 7,
+        "col": 6,
+        "direction": "across",
+        "clue": "꽃이나 채소를 가꾸는 활동",
+        "number": 13,
+        "id": "13a"
+      },
+      {
+        "answer": "예술",
+        "row": 7,
+        "col": 7,
+        "direction": "down",
+        "clue": "아름다움과 생각을 작품으로 표현하는 활동",
+        "number": 14,
+        "id": "14d"
+      },
+      {
+        "answer": "술래",
+        "row": 8,
+        "col": 7,
+        "direction": "across",
+        "clue": "숨은 친구들을 찾아다니는 역할",
+        "number": 15,
+        "id": "15a"
+      }
+    ],
+    [
+      {
+        "answer": "편지",
+        "row": 1,
+        "col": 1,
+        "direction": "down",
+        "clue": "소식이나 마음을 글로 전하는 것",
+        "number": 1,
+        "id": "1d"
+      },
+      {
+        "answer": "지구",
+        "row": 2,
+        "col": 1,
+        "direction": "across",
+        "clue": "우리가 살고 있는 태양계의 행성",
+        "number": 2,
+        "id": "2a"
+      },
+      {
+        "answer": "구슬",
+        "row": 2,
+        "col": 2,
+        "direction": "down",
+        "clue": "유리 등으로 만든 작은 둥근 알",
+        "number": 3,
+        "id": "3d"
+      },
+      {
+        "answer": "슬기",
+        "row": 3,
+        "col": 2,
+        "direction": "across",
+        "clue": "일을 잘 판단하고 해결하는 지혜",
+        "number": 4,
+        "id": "4a"
+      },
+      {
+        "answer": "기상",
+        "row": 3,
+        "col": 3,
+        "direction": "down",
+        "clue": "잠자리에서 일어나는 일",
+        "number": 5,
+        "id": "5d"
+      },
+      {
+        "answer": "상상",
+        "row": 4,
+        "col": 3,
+        "direction": "across",
+        "clue": "눈앞에 없는 모습을 마음속으로 그리는 일",
+        "number": 6,
+        "id": "6a"
+      },
+      {
+        "answer": "상어",
+        "row": 4,
+        "col": 4,
+        "direction": "down",
+        "clue": "날카로운 이빨로 먹이를 잡는 바다 물고기",
+        "number": 7,
+        "id": "7d"
+      },
+      {
+        "answer": "세수",
+        "row": 4,
+        "col": 6,
+        "direction": "across",
+        "clue": "물로 손이나 얼굴을 씻음.",
+        "number": 8,
+        "id": "8a"
+      },
+      {
+        "answer": "수건",
+        "row": 4,
+        "col": 7,
+        "direction": "down",
+        "clue": "몸, 얼굴, 손의 물기를 닦는 데 쓰는 천.",
+        "number": 9,
+        "id": "9d"
+      },
+      {
+        "answer": "어부",
+        "row": 5,
+        "col": 4,
+        "direction": "across",
+        "clue": "물고기 잡는 일을 직업으로 하는 사람",
+        "number": 10,
+        "id": "10a"
+      },
+      {
+        "answer": "부채",
+        "row": 5,
+        "col": 5,
+        "direction": "down",
+        "clue": "손으로 흔들어 바람을 일으키는 도구",
+        "number": 11,
+        "id": "11d"
+      },
+      {
+        "answer": "건강",
+        "row": 5,
+        "col": 7,
+        "direction": "across",
+        "clue": "몸이나 정신이 이상이 없이 튼튼한 상태.",
+        "number": 12,
+        "id": "12a"
+      },
+      {
+        "answer": "강아지",
+        "row": 5,
+        "col": 8,
+        "direction": "down",
+        "clue": "개의 새끼.",
+        "number": 13,
+        "id": "13d"
+      },
+      {
+        "answer": "채소",
+        "row": 6,
+        "col": 5,
+        "direction": "across",
+        "clue": "밭에서 길러 먹는 잎과 뿌리 등",
+        "number": 14,
+        "id": "14a"
+      },
+      {
+        "answer": "소설",
+        "row": 6,
+        "col": 6,
+        "direction": "down",
+        "clue": "작가가 지어내어 쓴, 이야기 형식으로 된 문학 작품.",
+        "number": 15,
+        "id": "15d"
+      },
+      {
+        "answer": "설거지",
+        "row": 7,
+        "col": 6,
+        "direction": "across",
+        "clue": "음식을 먹고 난 뒤에 그릇을 씻어서 정리함.",
+        "number": 16,
+        "id": "16a"
+      },
+      {
+        "answer": "거미",
+        "row": 7,
+        "col": 7,
+        "direction": "down",
+        "clue": "여덟 개의 다리로 줄을 짜는 동물",
+        "number": 17,
+        "id": "17d"
+      }
+    ],
+    [
+      {
+        "answer": "사자",
+        "row": 0,
+        "col": 7,
+        "direction": "across",
+        "clue": "목 둘레에 풍성한 갈기가 있는 맹수",
+        "number": 1,
+        "id": "1a"
+      },
+      {
+        "answer": "사람",
+        "row": 0,
+        "col": 7,
+        "direction": "down",
+        "clue": "생각하고 말하며 사회를 이루는 존재",
+        "number": 1,
+        "id": "1d"
+      },
+      {
+        "answer": "바람",
+        "row": 1,
+        "col": 6,
+        "direction": "across",
+        "clue": "공기가 움직이며 일으키는 흐름",
+        "number": 2,
+        "id": "2a"
+      },
+      {
+        "answer": "바나나",
+        "row": 1,
+        "col": 6,
+        "direction": "down",
+        "clue": "껍질을 벗겨 먹는 길고 노란 과일",
+        "number": 2,
+        "id": "2d"
+      },
+      {
+        "answer": "과일나무",
+        "row": 3,
+        "col": 4,
+        "direction": "across",
+        "clue": "열매를 얻기 위해 가꾸는 나무.",
+        "number": 3,
+        "id": "3a"
+      },
+      {
+        "answer": "과자",
+        "row": 3,
+        "col": 4,
+        "direction": "down",
+        "clue": "밀가루나 쌀가루 등에 우유, 설탕 등을 넣고 반죽하여 굽거나 튀긴 간식.",
+        "number": 3,
+        "id": "3d"
+      },
+      {
+        "answer": "무지개",
+        "row": 3,
+        "col": 7,
+        "direction": "down",
+        "clue": "비가 갠 하늘에 뜨는 일곱 빛깔 띠",
+        "number": 4,
+        "id": "4d"
+      },
+      {
+        "answer": "상자",
+        "row": 4,
+        "col": 3,
+        "direction": "across",
+        "clue": "물건을 담는 네모난 통",
+        "number": 5,
+        "id": "5a"
+      },
+      {
+        "answer": "상어",
+        "row": 4,
+        "col": 3,
+        "direction": "down",
+        "clue": "날카로운 이빨로 먹이를 잡는 바다 물고기",
+        "number": 5,
+        "id": "5d"
+      },
+      {
+        "answer": "지도",
+        "row": 4,
+        "col": 7,
+        "direction": "across",
+        "clue": "땅의 모양과 위치를 줄여 그린 그림",
+        "number": 6,
+        "id": "6a"
+      },
+      {
+        "answer": "문어",
+        "row": 5,
+        "col": 2,
+        "direction": "across",
+        "clue": "여덟 개의 팔을 가진 바다 동물",
+        "number": 7,
+        "id": "7a"
+      },
+      {
+        "answer": "지우개",
+        "row": 5,
+        "col": 5,
+        "direction": "across",
+        "clue": "연필로 쓴 자국을 문질러 없애는 물건",
+        "number": 8,
+        "id": "8a"
+      },
+      {
+        "answer": "지구",
+        "row": 5,
+        "col": 5,
+        "direction": "down",
+        "clue": "우리가 살고 있는 태양계의 행성",
+        "number": 8,
+        "id": "8d"
+      },
+      {
+        "answer": "가구",
+        "row": 6,
+        "col": 4,
+        "direction": "across",
+        "clue": "집 안에서 쓰이는 침대, 옷장, 식탁 등과 같은 기구.",
+        "number": 9,
+        "id": "9a"
+      },
+      {
+        "answer": "가구점",
+        "row": 6,
+        "col": 4,
+        "direction": "down",
+        "clue": "가구를 파는 가게.",
+        "number": 9,
+        "id": "9d"
+      },
+      {
+        "answer": "서점",
+        "row": 8,
+        "col": 3,
+        "direction": "across",
+        "clue": "책을 파는 가게.",
+        "number": 10,
+        "id": "10a"
+      }
+    ],
+    [
+      {
+        "answer": "가격",
+        "row": 2,
+        "col": 2,
+        "direction": "down",
+        "clue": "물건의 가치를 돈으로 나타낸 것.",
+        "number": 1,
+        "id": "1d"
+      },
+      {
+        "answer": "가격표",
+        "row": 3,
+        "col": 1,
+        "direction": "across",
+        "clue": "상품의 가격이나 서비스의 비용을 쉽게 볼 수 있도록 적어 놓은 표.",
+        "number": 2,
+        "id": "2a"
+      },
+      {
+        "answer": "가구",
+        "row": 3,
+        "col": 1,
+        "direction": "down",
+        "clue": "집 안에서 쓰이는 침대, 옷장, 식탁 등과 같은 기구.",
+        "number": 2,
+        "id": "2d"
+      },
+      {
+        "answer": "표범",
+        "row": 3,
+        "col": 3,
+        "direction": "down",
+        "clue": "몸에 검은 무늬가 있는 고양잇과 동물",
+        "number": 3,
+        "id": "3d"
+      },
+      {
+        "answer": "지구",
+        "row": 4,
+        "col": 0,
+        "direction": "across",
+        "clue": "우리가 살고 있는 태양계의 행성",
+        "number": 4,
+        "id": "4a"
+      },
+      {
+        "answer": "지우개",
+        "row": 4,
+        "col": 0,
+        "direction": "down",
+        "clue": "연필로 쓴 자국을 문질러 없애는 물건",
+        "number": 4,
+        "id": "4d"
+      },
+      {
+        "answer": "범인",
+        "row": 4,
+        "col": 3,
+        "direction": "across",
+        "clue": "범죄를 저지른 사람",
+        "number": 5,
+        "id": "5a"
+      },
+      {
+        "answer": "인사",
+        "row": 4,
+        "col": 4,
+        "direction": "down",
+        "clue": "만나거나 헤어질 때 건네는 말과 몸짓",
+        "number": 6,
+        "id": "6d"
+      },
+      {
+        "answer": "사과",
+        "row": 5,
+        "col": 4,
+        "direction": "across",
+        "clue": "빨갛거나 초록빛인 둥근 과일",
+        "number": 7,
+        "id": "7a"
+      },
+      {
+        "answer": "과일나무",
+        "row": 5,
+        "col": 5,
+        "direction": "down",
+        "clue": "열매를 얻기 위해 가꾸는 나무.",
+        "number": 8,
+        "id": "8d"
+      },
+      {
+        "answer": "개미",
+        "row": 6,
+        "col": 0,
+        "direction": "across",
+        "clue": "줄을 지어 다니며 먹이를 나르는 곤충",
+        "number": 9,
+        "id": "9a"
+      },
+      {
+        "answer": "미술",
+        "row": 6,
+        "col": 1,
+        "direction": "down",
+        "clue": "그리거나 만드는 활동을 배우는 과목",
+        "number": 10,
+        "id": "10d"
+      },
+      {
+        "answer": "일기",
+        "row": 6,
+        "col": 5,
+        "direction": "across",
+        "clue": "하루의 일을 날짜별로 적은 글",
+        "number": 11,
+        "id": "11a"
+      },
+      {
+        "answer": "바나나",
+        "row": 7,
+        "col": 3,
+        "direction": "across",
+        "clue": "껍질을 벗겨 먹는 길고 노란 과일",
+        "number": 12,
+        "id": "12a"
+      },
+      {
+        "answer": "바다",
+        "row": 7,
+        "col": 3,
+        "direction": "down",
+        "clue": "짠물이 넓게 펼쳐진 곳",
+        "number": 12,
+        "id": "12d"
+      },
+      {
+        "answer": "무지개",
+        "row": 8,
+        "col": 5,
+        "direction": "across",
+        "clue": "비가 갠 하늘에 뜨는 일곱 빛깔 띠",
+        "number": 13,
+        "id": "13a"
+      }
+    ]
+  ]
+}

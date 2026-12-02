@@ -282,6 +282,234 @@
           }
         }
       }
+    },
+    "/api/games/{game}/current": {
+      "get": {
+        "summary": "Current Match",
+        "operationId": "current_match_api_games__game__current_get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gomoku",
+                "reversi"
+              ],
+              "type": "string",
+              "title": "Game"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ai",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BoardState"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Current Match Api Games  Game  Current Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{game}/matches/{match_id}": {
+      "get": {
+        "summary": "Get Match",
+        "operationId": "get_match_api_games__game__matches__match_id__get",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gomoku",
+                "reversi"
+              ],
+              "type": "string",
+              "title": "Game"
+            }
+          },
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Match Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{game}/matches": {
+      "post": {
+        "summary": "Create Match",
+        "operationId": "create_match_api_games__game__matches_post",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gomoku",
+                "reversi"
+              ],
+              "type": "string",
+              "title": "Game"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{game}/matches/{match_id}/actions": {
+      "post": {
+        "summary": "Move",
+        "operationId": "move_api_games__game__matches__match_id__actions_post",
+        "parameters": [
+          {
+            "name": "game",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gomoku",
+                "reversi"
+              ],
+              "type": "string",
+              "title": "Game"
+            }
+          },
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Match Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -346,6 +574,403 @@
           "word_id"
         ],
         "title": "Action"
+      },
+      "BoardAction": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "title": "Request Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "move",
+              "resign"
+            ],
+            "title": "Action",
+            "default": "move"
+          },
+          "player": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Player"
+          },
+          "cell": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 224.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "revision",
+          "player"
+        ],
+        "title": "BoardAction"
+      },
+      "BoardCreate": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[a-zA-Z0-9-]+$",
+            "title": "Request Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "local"
+            ],
+            "title": "Mode",
+            "default": "ai"
+          },
+          "human_color": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Human Color",
+            "default": 1
+          },
+          "black_skin": {
+            "type": "string",
+            "enum": [
+              "rat",
+              "ox",
+              "tiger",
+              "rabbit",
+              "dragon",
+              "snake",
+              "horse",
+              "sheep",
+              "monkey",
+              "rooster",
+              "dog",
+              "pig"
+            ],
+            "title": "Black Skin",
+            "default": "tiger"
+          },
+          "white_skin": {
+            "type": "string",
+            "enum": [
+              "rat",
+              "ox",
+              "tiger",
+              "rabbit",
+              "dragon",
+              "snake",
+              "horse",
+              "sheep",
+              "monkey",
+              "rooster",
+              "dog",
+              "pig"
+            ],
+            "title": "White Skin",
+            "default": "rabbit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "title": "BoardCreate"
+      },
+      "BoardEvent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "move",
+              "pass",
+              "resign"
+            ],
+            "title": "Kind"
+          },
+          "player": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Player"
+          },
+          "cell": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell"
+          },
+          "flipped": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Flipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "player",
+          "cell",
+          "flipped"
+        ],
+        "title": "BoardEvent"
+      },
+      "BoardPlayer": {
+        "properties": {
+          "color": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Color"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "skin": {
+            "type": "string",
+            "enum": [
+              "rat",
+              "ox",
+              "tiger",
+              "rabbit",
+              "dragon",
+              "snake",
+              "horse",
+              "sheep",
+              "monkey",
+              "rooster",
+              "dog",
+              "pig"
+            ],
+            "title": "Skin"
+          },
+          "computer": {
+            "type": "boolean",
+            "title": "Computer",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "color",
+          "name",
+          "skin",
+          "computer"
+        ],
+        "title": "BoardPlayer"
+      },
+      "BoardState": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "game": {
+            "type": "string",
+            "enum": [
+              "gomoku",
+              "reversi"
+            ],
+            "title": "Game"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "local"
+            ],
+            "title": "Mode"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "board": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Board"
+          },
+          "turn": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Turn",
+            "default": 1
+          },
+          "human_color": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Human Color",
+            "default": 1
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/BoardPlayer"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "playing",
+              "finished",
+              "abandoned"
+            ],
+            "title": "Status",
+            "default": "playing"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "line",
+                  "count",
+                  "resign",
+                  "draw"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "winning_cells": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Winning Cells"
+          },
+          "legal_moves": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Legal Moves"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/BoardEvent"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "last_move": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Move"
+          },
+          "moves": {
+            "type": "integer",
+            "title": "Moves",
+            "default": 0
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 0
+          },
+          "created_at": {
+            "type": "number",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "number",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "game",
+          "mode",
+          "size",
+          "board",
+          "turn",
+          "human_color",
+          "players",
+          "status",
+          "winner",
+          "reason",
+          "winning_cells",
+          "legal_moves",
+          "history",
+          "last_move",
+          "moves",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BoardState"
       },
       "HTTPValidationError": {
         "properties": {
@@ -429,9 +1054,138 @@
             "title": "Rank",
             "default": "낱말 새싹"
           },
-          "avatar": {
+          "frame": {
             "type": "string",
             "enum": [
+              "blue",
+              "pink",
+              "mint",
+              "gold"
+            ],
+            "title": "Frame",
+            "default": "blue"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender",
+            "default": "male"
+          },
+          "hair": {
+            "type": "string",
+            "enum": [
+              "short",
+              "side",
+              "wavy",
+              "bob",
+              "long",
+              "pony"
+            ],
+            "title": "Hair",
+            "default": "short"
+          },
+          "outfit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "sky",
+                  "coral",
+                  "vest"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "everyday",
+                  "party",
+                  "winter",
+                  "summer",
+                  "club",
+                  "campus",
+                  "sport",
+                  "picnic",
+                  "rain",
+                  "pajama",
+                  "marine",
+                  "skate",
+                  "vintage",
+                  "festival",
+                  "explorer"
+                ]
+              }
+            ],
+            "title": "Outfit",
+            "default": "basic"
+          },
+          "bottom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "navy-shorts"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "everyday",
+                  "party",
+                  "winter",
+                  "summer",
+                  "club",
+                  "campus",
+                  "sport",
+                  "picnic",
+                  "rain",
+                  "pajama",
+                  "marine",
+                  "skate",
+                  "vintage",
+                  "festival",
+                  "explorer"
+                ]
+              }
+            ],
+            "title": "Bottom",
+            "default": "navy-shorts"
+          },
+          "shoes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "white-sneakers"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "everyday",
+                  "party",
+                  "winter",
+                  "summer",
+                  "club",
+                  "campus",
+                  "sport",
+                  "picnic",
+                  "rain",
+                  "pajama",
+                  "marine",
+                  "skate",
+                  "vintage",
+                  "festival",
+                  "explorer"
+                ]
+              }
+            ],
+            "title": "Shoes",
+            "default": "white-sneakers"
+          },
+          "hat": {
+            "type": "string",
+            "enum": [
+              "none",
               "rat",
               "ox",
               "tiger",
@@ -445,19 +1199,80 @@
               "dog",
               "pig"
             ],
-            "title": "Avatar",
-            "default": "tiger"
+            "title": "Hat",
+            "default": "none"
           },
-          "frame": {
+          "hair_color": {
             "type": "string",
             "enum": [
-              "blue",
+              "natural",
+              "chocolate",
+              "black",
+              "ash",
+              "blonde",
               "pink",
+              "blue",
               "mint",
-              "gold"
+              "lavender"
             ],
-            "title": "Frame",
-            "default": "blue"
+            "title": "Hair Color",
+            "default": "natural"
+          },
+          "eyewear": {
+            "type": "string",
+            "enum": [
+              "none",
+              "round-black",
+              "round-gold",
+              "star-pink",
+              "sun-black",
+              "heart-rose",
+              "sport-blue"
+            ],
+            "title": "Eyewear",
+            "default": "none"
+          },
+          "neckwear": {
+            "type": "string",
+            "enum": [
+              "none",
+              "knit-red",
+              "fluffy-blue",
+              "gingham-sage",
+              "sailor-navy",
+              "rain-yellow",
+              "moon-lavender"
+            ],
+            "title": "Neckwear",
+            "default": "none"
+          },
+          "gloves": {
+            "type": "string",
+            "enum": [
+              "none",
+              "cotton-white",
+              "fingerless-black",
+              "mitten-blue",
+              "mitten-pink",
+              "leather-brown",
+              "wristband-mint"
+            ],
+            "title": "Gloves",
+            "default": "none"
+          },
+          "held": {
+            "type": "string",
+            "enum": [
+              "none",
+              "balloon-red",
+              "balloon-star",
+              "balloon-heart",
+              "balloon-cloud",
+              "bubble-wand",
+              "picnic-basket"
+            ],
+            "title": "Held",
+            "default": "none"
           }
         },
         "type": "object",
@@ -467,8 +1282,18 @@
           "xp",
           "streak",
           "rank",
-          "avatar",
-          "frame"
+          "frame",
+          "gender",
+          "hair",
+          "outfit",
+          "bottom",
+          "shoes",
+          "hat",
+          "hair_color",
+          "eyewear",
+          "neckwear",
+          "gloves",
+          "held"
         ],
         "title": "Profile"
       },
@@ -487,11 +1312,164 @@
             ],
             "title": "Nickname"
           },
-          "avatar": {
+          "frame": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
+                  "blue",
+                  "pink",
+                  "mint",
+                  "gold"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "hair": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "short",
+                  "side",
+                  "wavy",
+                  "bob",
+                  "long",
+                  "pony"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hair"
+          },
+          "outfit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "sky",
+                  "coral",
+                  "vest"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "everyday",
+                  "party",
+                  "winter",
+                  "summer",
+                  "club",
+                  "campus",
+                  "sport",
+                  "picnic",
+                  "rain",
+                  "pajama",
+                  "marine",
+                  "skate",
+                  "vintage",
+                  "festival",
+                  "explorer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outfit"
+          },
+          "bottom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "navy-shorts"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "everyday",
+                  "party",
+                  "winter",
+                  "summer",
+                  "club",
+                  "campus",
+                  "sport",
+                  "picnic",
+                  "rain",
+                  "pajama",
+                  "marine",
+                  "skate",
+                  "vintage",
+                  "festival",
+                  "explorer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bottom"
+          },
+          "shoes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "white-sneakers"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "everyday",
+                  "party",
+                  "winter",
+                  "summer",
+                  "club",
+                  "campus",
+                  "sport",
+                  "picnic",
+                  "rain",
+                  "pajama",
+                  "marine",
+                  "skate",
+                  "vintage",
+                  "festival",
+                  "explorer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shoes"
+          },
+          "hat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
                   "rat",
                   "ox",
                   "tiger",
@@ -510,24 +1488,109 @@
                 "type": "null"
               }
             ],
-            "title": "Avatar"
+            "title": "Hat"
           },
-          "frame": {
+          "hair_color": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
-                  "blue",
+                  "natural",
+                  "chocolate",
+                  "black",
+                  "ash",
+                  "blonde",
                   "pink",
+                  "blue",
                   "mint",
-                  "gold"
+                  "lavender"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Frame"
+            "title": "Hair Color"
+          },
+          "eyewear": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "round-black",
+                  "round-gold",
+                  "star-pink",
+                  "sun-black",
+                  "heart-rose",
+                  "sport-blue"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eyewear"
+          },
+          "neckwear": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "knit-red",
+                  "fluffy-blue",
+                  "gingham-sage",
+                  "sailor-navy",
+                  "rain-yellow",
+                  "moon-lavender"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neckwear"
+          },
+          "gloves": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "cotton-white",
+                  "fingerless-black",
+                  "mitten-blue",
+                  "mitten-pink",
+                  "leather-brown",
+                  "wristband-mint"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gloves"
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "balloon-red",
+                  "balloon-star",
+                  "balloon-heart",
+                  "balloon-cloud",
+                  "bubble-wand",
+                  "picnic-basket"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
           }
         },
         "additionalProperties": false,

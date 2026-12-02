@@ -4,17 +4,20 @@ import sqlite3
 
 def migrate(conn: sqlite3.Connection) -> None:
     version = conn.execute('PRAGMA user_version').fetchone()[0]
-    if version > 1:
+    if version > 3:
         raise RuntimeError('Database schema is newer than this application; do not downgrade.')
     device_columns = {row[1] for row in conn.execute('PRAGMA table_info(devices)')}
-    for name, default in [('avatar', 'tiger'), ('frame', 'blue')]:
+    for name, default in [('avatar', 'tiger'), ('frame', 'blue'), ('gender', 'male'),
+                          ('hair', 'short'), ('outfit', 'basic'), ('bottom', 'navy-shorts'),
+                          ('shoes', 'white-sneakers'), ('hat', 'none'), ('hair_color', 'natural'),
+                          ('eyewear', 'none'), ('neckwear', 'none'), ('gloves', 'none'), ('held', 'none')]:
         if name not in device_columns:
             conn.execute(f"ALTER TABLE devices ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
     for name, fields, key in [
-        ('progress', 'device TEXT NOT NULL REFERENCES devices(id), day TEXT NOT NULL, '
-         'revision INTEGER NOT NULL, state TEXT NOT NULL', ['device', 'game', 'day']),
-        ('actions', 'device TEXT NOT NULL REFERENCES devices(id), day TEXT NOT NULL, '
-         'request_id TEXT NOT NULL, payload TEXT NOT NULL', ['device', 'game', 'day', 'request_id']),
+        ('progress', ('device TEXT NOT NULL REFERENCES devices(id), day TEXT NOT NULL, '
+         'revision INTEGER NOT NULL, state TEXT NOT NULL'), ['device', 'game', 'day']),
+        ('actions', ('device TEXT NOT NULL REFERENCES devices(id), day TEXT NOT NULL, '
+         'request_id TEXT NOT NULL, payload TEXT NOT NULL'), ['device', 'game', 'day', 'request_id']),
     ]:
         columns = list(conn.execute(f'PRAGMA table_info({name})'))
         primary = [row[1] for row in sorted(columns, key=lambda r: r[5]) if row[5]]
@@ -33,4 +36,4 @@ def migrate(conn: sqlite3.Connection) -> None:
         conn.execute(f'INSERT INTO {name}({data_columns},game) '
                      f'SELECT {data_columns},{game_value} FROM {name}_legacy_v0')
         conn.execute(f'DROP TABLE {name}_legacy_v0')
-    conn.execute('PRAGMA user_version=1')
+    conn.execute('PRAGMA user_version=3')

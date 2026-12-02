@@ -125,6 +125,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/{game}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current Match */
+        get: operations["current_match_api_games__game__current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/matches/{match_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Match */
+        get: operations["get_match_api_games__game__matches__match_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Match */
+        post: operations["create_match_api_games__game__matches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/matches/{match_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["move_api_games__game__matches__match_id__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -149,6 +217,157 @@ export interface components {
             guess: string;
             /** Cell */
             cell?: number | null;
+        };
+        /** BoardAction */
+        BoardAction: {
+            /** Request Id */
+            request_id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Action
+             * @default move
+             * @enum {string}
+             */
+            action: "move" | "resign";
+            /**
+             * Player
+             * @enum {integer}
+             */
+            player: 1 | 2;
+            /** Cell */
+            cell?: number | null;
+        };
+        /** BoardCreate */
+        BoardCreate: {
+            /** Request Id */
+            request_id: string;
+            /**
+             * Mode
+             * @default ai
+             * @enum {string}
+             */
+            mode: "ai" | "local";
+            /**
+             * Human Color
+             * @default 1
+             * @enum {integer}
+             */
+            human_color: 1 | 2;
+            /**
+             * Black Skin
+             * @default tiger
+             * @enum {string}
+             */
+            black_skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+            /**
+             * White Skin
+             * @default rabbit
+             * @enum {string}
+             */
+            white_skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+        };
+        /** BoardEvent */
+        BoardEvent: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "move" | "pass" | "resign";
+            /**
+             * Player
+             * @enum {integer}
+             */
+            player: 1 | 2;
+            /** Cell */
+            cell: number | null;
+            /** Flipped */
+            flipped: number[];
+        };
+        /** BoardPlayer */
+        BoardPlayer: {
+            /**
+             * Color
+             * @enum {integer}
+             */
+            color: 1 | 2;
+            /** Name */
+            name: string;
+            /**
+             * Skin
+             * @enum {string}
+             */
+            skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+            /**
+             * Computer
+             * @default false
+             */
+            computer: boolean;
+        };
+        /** BoardState */
+        BoardState: {
+            /** Id */
+            id: string;
+            /**
+             * Game
+             * @enum {string}
+             */
+            game: "gomoku" | "reversi";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "ai" | "local";
+            /** Size */
+            size: number;
+            /** Board */
+            board: number[];
+            /**
+             * Turn
+             * @default 1
+             * @enum {integer}
+             */
+            turn: 1 | 2;
+            /**
+             * Human Color
+             * @default 1
+             * @enum {integer}
+             */
+            human_color: 1 | 2;
+            /** Players */
+            players: components["schemas"]["BoardPlayer"][];
+            /**
+             * Status
+             * @default playing
+             * @enum {string}
+             */
+            status: "playing" | "finished" | "abandoned";
+            /** Winner */
+            winner: (0 | 1 | 2) | null;
+            /** Reason */
+            reason: ("line" | "count" | "resign" | "draw") | null;
+            /** Winning Cells */
+            winning_cells: number[];
+            /** Legal Moves */
+            legal_moves: number[];
+            /** History */
+            history: components["schemas"]["BoardEvent"][];
+            /** Last Move */
+            last_move: number | null;
+            /**
+             * Moves
+             * @default 0
+             */
+            moves: number;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Created At */
+            created_at: number;
+            /** Updated At */
+            updated_at: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -202,26 +421,103 @@ export interface components {
              */
             rank: string;
             /**
-             * Avatar
-             * @default tiger
-             * @enum {string}
-             */
-            avatar: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
-            /**
              * Frame
              * @default blue
              * @enum {string}
              */
             frame: "blue" | "pink" | "mint" | "gold";
+            /**
+             * Gender
+             * @default male
+             * @enum {string}
+             */
+            gender: "male" | "female";
+            /**
+             * Hair
+             * @default short
+             * @enum {string}
+             */
+            hair: "short" | "side" | "wavy" | "bob" | "long" | "pony";
+            /**
+             * Outfit
+             * @default basic
+             */
+            outfit: ("basic" | "sky" | "coral" | "vest") | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer");
+            /**
+             * Bottom
+             * @default navy-shorts
+             */
+            bottom: "navy-shorts" | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer");
+            /**
+             * Shoes
+             * @default white-sneakers
+             */
+            shoes: "white-sneakers" | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer");
+            /**
+             * Hat
+             * @default none
+             * @enum {string}
+             */
+            hat: "none" | "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+            /**
+             * Hair Color
+             * @default natural
+             * @enum {string}
+             */
+            hair_color: "natural" | "chocolate" | "black" | "ash" | "blonde" | "pink" | "blue" | "mint" | "lavender";
+            /**
+             * Eyewear
+             * @default none
+             * @enum {string}
+             */
+            eyewear: "none" | "round-black" | "round-gold" | "star-pink" | "sun-black" | "heart-rose" | "sport-blue";
+            /**
+             * Neckwear
+             * @default none
+             * @enum {string}
+             */
+            neckwear: "none" | "knit-red" | "fluffy-blue" | "gingham-sage" | "sailor-navy" | "rain-yellow" | "moon-lavender";
+            /**
+             * Gloves
+             * @default none
+             * @enum {string}
+             */
+            gloves: "none" | "cotton-white" | "fingerless-black" | "mitten-blue" | "mitten-pink" | "leather-brown" | "wristband-mint";
+            /**
+             * Held
+             * @default none
+             * @enum {string}
+             */
+            held: "none" | "balloon-red" | "balloon-star" | "balloon-heart" | "balloon-cloud" | "bubble-wand" | "picnic-basket";
         };
         /** ProfileUpdate */
         ProfileUpdate: {
             /** Nickname */
             nickname?: string | null;
-            /** Avatar */
-            avatar?: ("rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig") | null;
             /** Frame */
             frame?: ("blue" | "pink" | "mint" | "gold") | null;
+            /** Gender */
+            gender?: ("male" | "female") | null;
+            /** Hair */
+            hair?: ("short" | "side" | "wavy" | "bob" | "long" | "pony") | null;
+            /** Outfit */
+            outfit?: ("basic" | "sky" | "coral" | "vest") | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer") | null;
+            /** Bottom */
+            bottom?: "navy-shorts" | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer") | null;
+            /** Shoes */
+            shoes?: "white-sneakers" | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer") | null;
+            /** Hat */
+            hat?: ("none" | "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig") | null;
+            /** Hair Color */
+            hair_color?: ("natural" | "chocolate" | "black" | "ash" | "blonde" | "pink" | "blue" | "mint" | "lavender") | null;
+            /** Eyewear */
+            eyewear?: ("none" | "round-black" | "round-gold" | "star-pink" | "sun-black" | "heart-rose" | "sport-blue") | null;
+            /** Neckwear */
+            neckwear?: ("none" | "knit-red" | "fluffy-blue" | "gingham-sage" | "sailor-navy" | "rain-yellow" | "moon-lavender") | null;
+            /** Gloves */
+            gloves?: ("none" | "cotton-white" | "fingerless-black" | "mitten-blue" | "mitten-pink" | "leather-brown" | "wristband-mint") | null;
+            /** Held */
+            held?: ("none" | "balloon-red" | "balloon-star" | "balloon-heart" | "balloon-cloud" | "bubble-wand" | "picnic-basket") | null;
         };
         /** Progress */
         Progress: {
@@ -585,6 +881,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_match_api_games__game__current_get: {
+        parameters: {
+            query?: {
+                mode?: string;
+            };
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardState"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_match_api_games__game__matches__match_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_match_api_games__game__matches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_api_games__game__matches__match_id__actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardState"];
                 };
             };
             /** @description Validation Error */

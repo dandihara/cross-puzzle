@@ -16,3 +16,10 @@ test-results/
 playwright-report/
 CLAUDE_HANDOFF.md
 docs/Codex-return.md
+docs/Claude-return.md
+.vercel/
+.firebase/
+*-debug.log
+
+.vercel
+.env*

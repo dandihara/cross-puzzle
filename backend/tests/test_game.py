@@ -240,17 +240,19 @@ def test_no_plaintext_session_or_codes_in_storage(client):
     assert json.loads(client.get(PATH).text)['score'] == 0
 
 
-def test_all_twelve_avatars_and_frames_are_shared_and_persistent(client):
+def test_human_hair_clothing_frames_persist_without_changing_game_progress(client):
     action(client)
     before = client.get(PATH).json()
-    avatars = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep',
-               'monkey', 'rooster', 'dog', 'pig']
-    for avatar in avatars:
-        result = client.patch('/api/me', json={'avatar': avatar, 'frame': 'pink'})
-        assert result.status_code == 200
-        assert result.json()['avatar'] == avatar
-        assert result.json()['frame'] == 'pink'
-        assert client.get(PATH).json() == before
+    for gender, hairs in [('male', ['short', 'side', 'wavy']), ('female', ['bob', 'long', 'pony'])]:
+        for hair in hairs:
+            for outfit in ['basic', 'sky', 'coral', 'vest']:
+                result = client.patch('/api/me', json={'gender': gender, 'hair': hair, 'outfit': outfit, 'frame': 'pink'})
+                assert result.status_code == 200
+                saved = client.get('/api/me').json()
+                assert (saved['gender'], saved['hair'], saved['outfit'], saved['frame']) == (gender, hair, outfit, 'pink')
+                assert client.get(PATH).json() == before
+    assert client.patch('/api/me', json={'gender': 'male', 'hair': 'pony'}).status_code == 422
+    assert client.patch('/api/me', json={'gender': 'male'}).json()['hair'] == 'short'
     assert client.patch('/api/me', json={'avatar': 'cat'}).status_code == 422
     assert client.patch('/api/me', json={'frame': 'paid-gold'}).status_code == 422
 
@@ -293,3 +295,29 @@ def test_word_reveal_hint_keeps_combo_reset():
     assert result.score == len(word['answer'])*200
     assert result.solved == [word['id']]
     assert result.items.word == 0 and result.hints_used == 1
+
+
+def test_cosmetic_collections_persist_independently_without_changing_progress(client):
+    action(client).raise_for_status()
+    progress = client.get(PATH).json()
+    fashions = ['everyday', 'party', 'winter', 'summer', 'club', 'campus', 'sport',
+                'picnic', 'rain', 'pajama', 'marine', 'skate', 'vintage', 'festival', 'explorer']
+    for fashion in fashions:
+        result = client.patch('/api/me', json={
+            'outfit': fashion, 'bottom': fashion, 'shoes': fashion,
+            'hat': 'rabbit', 'hair_color': 'pink', 'held': 'balloon-star',
+        })
+        assert result.status_code == 200, result.text
+        profile = result.json()
+        assert profile['outfit'] == profile['bottom'] == profile['shoes'] == fashion
+    client.patch('/api/me', json={
+        'eyewear': 'round-gold', 'neckwear': 'fluffy-blue', 'gloves': 'mitten-blue',
+    }).raise_for_status()
+    client.patch('/api/me', json={'hat': 'none'}).raise_for_status()
+    saved = client.get('/api/me').json()
+    assert saved['hair_color'] == 'pink' and saved['held'] == 'balloon-star'
+    assert saved['eyewear'] == 'round-gold' and saved['gloves'] == 'mitten-blue'
+    assert saved['neckwear'] == 'fluffy-blue' and saved['hat'] == 'none'
+    assert client.get(PATH).json() == progress
+    for invalid in [{'hat': 'round-gold'}, {'outfit': 'paid-admin'}, {'xp': 999999}]:
+        assert client.patch('/api/me', json=invalid).status_code == 422

@@ -2,6 +2,18 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.cosmetics import (
+    BottomId,
+    EyewearId,
+    GlovesId,
+    HairColor,
+    HatId,
+    HeldId,
+    NeckwearId,
+    OutfitId,
+    ShoesId,
+)
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -70,16 +82,34 @@ class Profile(ResponseModel):
     xp: int = 0
     streak: int = 0
     rank: str = '낱말 새싹'
-    avatar: Literal['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep',
-                    'monkey', 'rooster', 'dog', 'pig'] = 'tiger'
     frame: Literal['blue', 'pink', 'mint', 'gold'] = 'blue'
+    gender: Literal['male', 'female'] = 'male'
+    hair: Literal['short', 'side', 'wavy', 'bob', 'long', 'pony'] = 'short'
+    outfit: OutfitId = 'basic'
+    bottom: BottomId = 'navy-shorts'
+    shoes: ShoesId = 'white-sneakers'
+    hat: HatId = 'none'
+    hair_color: HairColor = 'natural'
+    eyewear: EyewearId = 'none'
+    neckwear: NeckwearId = 'none'
+    gloves: GlovesId = 'none'
+    held: HeldId = 'none'
 
 
 class ProfileUpdate(StrictModel):
     nickname: str | None = Field(default=None, min_length=2, max_length=12)
-    avatar: Literal['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep',
-                    'monkey', 'rooster', 'dog', 'pig'] | None = None
     frame: Literal['blue', 'pink', 'mint', 'gold'] | None = None
+    gender: Literal['male', 'female'] | None = None
+    hair: Literal['short', 'side', 'wavy', 'bob', 'long', 'pony'] | None = None
+    outfit: OutfitId | None = None
+    bottom: BottomId | None = None
+    shoes: ShoesId | None = None
+    hat: HatId | None = None
+    hair_color: HairColor | None = None
+    eyewear: EyewearId | None = None
+    neckwear: NeckwearId | None = None
+    gloves: GlovesId | None = None
+    held: HeldId | None = None
 
 
 class Redeem(StrictModel):

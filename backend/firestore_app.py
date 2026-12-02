@@ -1,0 +1,218 @@
+"""The same game contract with durable Firestore storage for Vercel and future apps."""
+import os
+import re
+import secrets
+import time
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.catalog import progress_board
+from backend.firestore_store import configured_store, digest, profile_from_record
+from backend.game import apply, normalize, public_puzzle, tick
+from backend.models import Action, LinkCode, Profile, ProfileUpdate, Progress, Puzzle, Redeem
+from backend.web import install_policy
+
+COOKIE, SESSION_TTL = 'natmal_session', 365*86400
+
+
+def create_app(store=None, origin=None):
+    app = FastAPI(title='낱말한판 API', version='0.1.0', docs_url=None, redoc_url=None)
+    app.state.origin = (origin or os.getenv('APP_ORIGIN', '')).rstrip('/')
+    if not app.state.origin:
+        raise RuntimeError('APP_ORIGIN must be the exact public HTTPS origin.')
+    app.state.clock = time.time
+    app.state.today = lambda: datetime.now(timezone(timedelta(hours=9))).date()
+    store = store or configured_store()
+    app.state.store = store
+    install_policy(app)
+
+    def token(request):
+        return request.cookies.get(COOKIE, '')
+
+    def who(work, request):
+        return store.identify(work, token(request), app.state.clock())
+
+    def profile(device, record):
+        return profile_from_record(device, record, app.state.today())
+
+    def identify(request):
+        return store.run(lambda work: who(work, request))[0]
+
+    def rate(request, category, maximum, window, device=None):
+        store.rate(request, category, maximum, window, app.state.clock(), device)
+
+    def set_cookie(response, secret):
+        response.set_cookie(COOKIE, secret, max_age=SESSION_TTL, httponly=True,
+                            secure=app.state.origin.startswith('https://'), samesite='strict', path='/')
+
+    def valid_day(day):
+        if day > app.state.today() or day < app.state.today()-timedelta(days=6):
+            raise HTTPException(404, '최근 7일의 체험 퍼즐만 제공됩니다.')
+
+    @app.get('/api/games/crossword/today')
+    def today() -> dict[str, str]:
+        return {'date': app.state.today().isoformat()}
+
+    @app.post('/api/devices', response_model=Profile)
+    def devices(request: Request, response: Response):
+        try:
+            return store.run(lambda work: profile(*who(work, request)))
+        except HTTPException as error:
+            if error.status_code != 401:
+                raise
+        rate(request, 'issue', 20, 3600)
+        device, secret, now = str(uuid.uuid4()), secrets.token_urlsafe(32), app.state.clock()
+        initial = Profile(device_id=device, nickname=f'손님{secrets.randbelow(9000)+1000}')
+        def create(work):
+            record = {'profile': initial.model_dump(), 'created': now, 'session_version': 0,
+                      'completed_days': [], 'link_hash': None}
+            work.set('devices', device, record)
+            work.set('sessions', digest(secret), {'device': device, 'expires': now+SESSION_TTL, 'version': 0})
+            return profile(device, record)
+        result = store.run(create)
+        set_cookie(response, secret)
+        return result
+
+    @app.get('/api/me', response_model=Profile)
+    def me(request: Request):
+        return store.run(lambda work: profile(*who(work, request)))
+
+    @app.patch('/api/me', response_model=Profile)
+    def customize(body: ProfileUpdate, request: Request):
+        updates = body.model_dump(exclude_none=True)
+        if body.nickname is not None:
+            name = normalize(body.nickname)
+            bad = ('관리자','운영자','admin','씨발','시발','병신','fuck','sex')
+            if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name) or any(word in name.lower() for word in bad):
+                raise HTTPException(422, '다른 닉네임을 사용해 주세요.')
+            updates['nickname'] = name
+        rate(request, 'profile', 60, 60, identify(request))
+        def update(work):
+            device, record = who(work, request)
+            value = Profile.model_validate(record['profile']).model_dump()
+            value.update(updates)
+            allowed = ('short','side','wavy') if value['gender'] == 'male' else ('bob','long','pony')
+            if value['hair'] not in allowed:
+                if body.hair is not None:
+                    raise HTTPException(422, '선택한 아바타에 맞는 머리를 골라 주세요.')
+                value['hair'] = allowed[0]
+            record['profile'] = Profile.model_validate(value).model_dump()
+            work.set('devices', device, record)
+            return profile(device, record)
+        return store.run(update)
+
+    @app.get('/api/games/crossword/puzzles/{day}', response_model=Puzzle)
+    def puzzle(day: date, request: Request):
+        valid_day(day)
+        def load(work):
+            saved = None
+            if token(request):
+                try:
+                    device, _ = who(work, request)
+                    saved = work.get('progress', f'{device}:{day.isoformat()}')
+                except HTTPException as error:
+                    if error.status_code != 401:
+                        raise
+            return progress_board(work, day, saved)
+        words, sample = store.run(load)
+        return public_puzzle(day, words, sample)
+
+    @app.get('/api/games/crossword/progress/{day}', response_model=Progress)
+    def get_progress(day: date, request: Request):
+        valid_day(day)
+        def load(work):
+            device, _ = who(work, request)
+            row = work.get('progress', f'{device}:{day.isoformat()}')
+            return tick(Progress.model_validate_json(row['state']) if row else Progress(), app.state.clock())
+        return store.run(load)
+
+    @app.put('/api/games/crossword/progress/{day}', response_model=Progress)
+    def update_progress(day: date, body: Action, request: Request):
+        valid_day(day)
+        rate(request, 'action', 600, 60, identify(request))
+        fingerprint = digest(body.model_dump_json())
+        def update(work):
+            device, record = who(work, request)
+            key = f'{device}:{day.isoformat()}'
+            action_key = digest(f'{key}:{body.request_id}')
+            replay = work.get('actions', action_key)
+            saved = work.get('progress', key)
+            current = Progress.model_validate_json(saved['state']) if saved else Progress()
+            if replay:
+                if replay['payload'] != fingerprint:
+                    raise HTTPException(409, '재시도 요청 내용이 달라졌습니다.')
+                return tick(current, app.state.clock())
+            if current.revision != body.revision:
+                raise HTTPException(409, '다른 화면의 진행을 불러옵니다. 다시 시도해 주세요.')
+            previous_xp = current.xp_awarded
+            words, sample = progress_board(work, day, saved)
+            current = apply(current, body, day, app.state.clock(), words)
+            current.revision += 1
+            work.set('progress', key, {'device': device, 'day': day.isoformat(), 'state': current.model_dump_json(),
+                                      'puzzle_snapshot': words, 'puzzle_sample': sample})
+            work.set('actions', action_key, {'payload': fingerprint})
+            if current.xp_awarded > previous_xp:
+                record['profile']['xp'] += current.xp_awarded-previous_xp
+                record['completed_days'] = sorted(set(record.get('completed_days', [])) | {day.isoformat()})
+                work.set('devices', device, record)
+            return current
+        return store.run(update)
+
+    @app.post('/api/link-codes', response_model=LinkCode)
+    def issue_link(request: Request):
+        rate(request, 'link', 5, 3600, identify(request))
+        code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(12))
+        expires = app.state.clock()+86400
+        def issue(work):
+            device, record = who(work, request)
+            if record.get('link_hash'):
+                work.delete('links', record['link_hash'])
+            record['link_hash'] = digest(code)
+            work.set('links', digest(code), {'device': device, 'expires': expires})
+            work.set('devices', device, record)
+            return LinkCode(code=code, expires_at=expires)
+        return store.run(issue)
+
+    @app.post('/api/link-codes/redeem', response_model=Profile)
+    def redeem_link(body: Redeem, request: Request, response: Response):
+        rate(request, 'redeem', 10, 3600, identify(request))
+        secret = secrets.token_urlsafe(32)
+        def redeem(work):
+            current, current_record = who(work, request)
+            link = work.get('links', digest(body.code))
+            if not link or link['expires'] <= app.state.clock():
+                raise HTTPException(400, '코드가 올바르지 않거나 만료되었습니다.')
+            target = link['device']
+            target_record = current_record if target == current else work.get('devices', target)
+            if not target_record or target_record.get('link_hash') != digest(body.code):
+                raise HTTPException(400, '코드가 올바르지 않거나 만료되었습니다.')
+            current_record['session_version'] += 1
+            work.set('devices', current, current_record)
+            if target != current:
+                target_record['session_version'] += 1
+            target_record['link_hash'] = None
+            work.set('devices', target, target_record)
+            work.delete('links', digest(body.code))
+            work.set('sessions', digest(secret), {'device': target, 'expires': app.state.clock()+SESSION_TTL,
+                                                'version': target_record['session_version']})
+            return profile(target, target_record)
+        result = store.run(redeem)
+        set_cookie(response, secret)
+        return result
+
+    from backend.firestore_boards import register_board_routes
+    register_board_routes(app, store, who, rate)
+    dist = Path(__file__).resolve().parents[1]/'frontend/dist'
+    if dist.exists():
+        for folder in ('assets','audio','fonts'):
+            if (dist/folder).is_dir():
+                app.mount('/'+folder, StaticFiles(directory=dist/folder), name=folder)
+        @app.get('/', include_in_schema=False)
+        def index():
+            return FileResponse(dist/'index.html', headers={'Cache-Control': 'no-cache'})
+    return app

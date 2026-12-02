@@ -3,7 +3,7 @@ name = "natmal-hanpan"
 version = "0.1.0"
 description = "Korean daily crossword with server-authoritative guest progress"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
+dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "google-cloud-firestore>=2.34,<3"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.11,<1"]

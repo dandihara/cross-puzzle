@@ -1,0 +1,86 @@
+{
+  "created": "2026-12-01",
+  "assets": [
+    {
+      "file": "human-bases-v1.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "sha256": "5ecc3158c5807b707960edb2cca501294f7834aad3318afbbe74c2180632fa9a",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "human-hat-bases-v1.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "sha256": "11609ffb6e4e63222a9e3db31fe778aa4f5c91cbfbb2c425656ddde801971f81",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "fashion-bottoms-v1.png",
+      "size": [
+        1619,
+        971
+      ],
+      "sha256": "0090f6984fd222928922c141b4c6fe237fadb7a8f3079419d8391babdbd36af6",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "fashion-shoes-v1.png",
+      "size": [
+        1619,
+        971
+      ],
+      "sha256": "bb90a0deb2a3df32ca6311ffed78905a90e360be4eb5c93c9e463c0ac69735fc",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "fashion-tops-v1.png",
+      "size": [
+        1619,
+        971
+      ],
+      "sha256": "2d41b2a958432166c1e02d064e6c9214309912e23992dfc5ce50951f93b296c3",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "accessories-v1.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "sha256": "002f08aa1bc7828ce89d0ebc7b71814c9394ee356cbd5f44bfb1f7c0f098617b",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "zodiac-hats-v1.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "afb2e66db04ad9b4c4630288ef73d64330387256fbb7dc6fae852632bec7d7d8",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    },
+    {
+      "file": "arcade-ui-fx-v1.png",
+      "size": [
+        1774,
+        887
+      ],
+      "sha256": "5141af9ea7d4c02c6e8e8ce876df3bfdf0de3fcf7107ee835c62f507002d3ad3",
+      "creation_tool": "built-in ImageGen",
+      "source_is_generated_original": true
+    }
+  ],
+  "notes": "Original generated raster atlases. Rendering anchors, masks and layer order are code; source pixels were not retouched. Generation intentions are described in prompts.md; unavailable verbatim prompts are not fabricated."
+}

@@ -32,7 +32,8 @@ def test_legacy_database_preserves_profile_progress_and_actions(tmp_path):
     with TestClient(app, headers={'origin': 'http://testserver'},
                     cookies={'natmal_session': 'legacy-token'}) as c:
         profile = c.get('/api/me').json()
-        assert profile['nickname'] == '기존친구' and profile['avatar'] == 'tiger'
+        assert profile['nickname'] == '기존친구' and profile['gender'] == 'male'
+        assert profile['hair'] == 'short' and profile['outfit'] == 'basic'
         progress = c.get('/api/games/crossword/progress/2026-11-30').json()
         assert progress['revision'] == 4 and progress['score'] == 1234
         word = board(date(2026, 11, 30))[0]
@@ -44,6 +45,7 @@ def test_legacy_database_preserves_profile_progress_and_actions(tmp_path):
         assert result.json()['score'] == 1234 + len(word['answer'])*400
     create_app(path, 'http://testserver')  # Idempotent second startup.
     with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT avatar FROM devices WHERE id='legacy'").fetchone()[0] == 'tiger'
         assert conn.execute("SELECT payload FROM actions WHERE request_id='old-request' "
                             "AND game='crossword'").fetchone()[0] == 'old-fingerprint'
         # Another game's same date/request id must not collide with crossword.
@@ -52,4 +54,4 @@ def test_legacy_database_preserves_profile_progress_and_actions(tmp_path):
         conn.execute('INSERT INTO actions VALUES(?,?,?,?,?)',
                      ('legacy', '2026-11-30', 'old-request', 'other-game', 'gomoku'))
         assert conn.execute('SELECT COUNT(*) FROM progress').fetchone()[0] == 2
-        assert conn.execute('PRAGMA user_version').fetchone()[0] == 1
+        assert conn.execute('PRAGMA user_version').fetchone()[0] == 3

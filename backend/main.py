@@ -13,9 +13,10 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.board_api import register_board_routes
 from backend.game import apply, normalize, public_puzzle, tick
-from backend.models import Action, LinkCode, Profile, ProfileUpdate, Progress, Puzzle, Redeem
 from backend.migrations import migrate
+from backend.models import Action, LinkCode, Profile, ProfileUpdate, Progress, Puzzle, Redeem
 
 COOKIE = 'natmal_session'
 KST = timezone(timedelta(hours=9))
@@ -115,7 +116,8 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
                             secure=secure_cookie, samesite='strict', path='/')
 
     def profile(conn, device):
-        identity = conn.execute('SELECT nickname,avatar,frame FROM devices WHERE id=?', (device,)).fetchone()
+        identity = conn.execute('SELECT nickname,frame,gender,hair,outfit,bottom,shoes,hat,hair_color,'
+                                'eyewear,neckwear,gloves,held FROM devices WHERE id=?', (device,)).fetchone()
         records = conn.execute("SELECT day,state FROM progress WHERE device=? AND game='crossword'", (device,)).fetchall()
         states = [(date.fromisoformat(row['day']), Progress.model_validate_json(row['state']))
                   for row in records]
@@ -130,7 +132,9 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
             cursor -= timedelta(days=1)
         rank = '낱말 달인' if xp >= 2000 else '낱말 탐험가' if xp >= 500 else '낱말 새싹'
         return Profile(device_id=device, nickname=identity['nickname'], xp=xp, streak=streak,
-                       rank=rank, avatar=identity['avatar'], frame=identity['frame'])
+                       rank=rank, frame=identity['frame'],
+                       **{slot: identity[slot] for slot in ('gender', 'hair', 'outfit', 'bottom', 'shoes',
+                           'hat', 'hair_color', 'eyewear', 'neckwear', 'gloves', 'held')})
 
     def valid_day(day):
         today = app.state.today()
@@ -209,9 +213,22 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
         rate(request, 'profile', 60, 60, device)
         with db(True) as conn:
             device = identify(conn, request)
+            old = conn.execute('SELECT gender,hair FROM devices WHERE id=?', (device,)).fetchone()
+            gender = body.gender or old['gender']
+            hair = body.hair or old['hair']
+            allowed = ('short', 'side', 'wavy') if gender == 'male' else ('bob', 'long', 'pony')
+            if hair not in allowed:
+                if body.hair is not None:
+                    raise HTTPException(422, '선택한 아바타에 맞는 머리를 골라 주세요.')
+                hair = allowed[0]
             conn.execute('UPDATE devices SET nickname=COALESCE(?,nickname), '
-                         'avatar=COALESCE(?,avatar),frame=COALESCE(?,frame) WHERE id=?',
-                         (name, body.avatar, body.frame, device))
+                         'frame=COALESCE(?,frame),'
+                         'gender=?,hair=?,outfit=COALESCE(?,outfit),bottom=COALESCE(?,bottom),'
+                         'shoes=COALESCE(?,shoes),hat=COALESCE(?,hat),hair_color=COALESCE(?,hair_color),'
+                         'eyewear=COALESCE(?,eyewear),neckwear=COALESCE(?,neckwear),'
+                         'gloves=COALESCE(?,gloves),held=COALESCE(?,held) WHERE id=?',
+                         (name, body.frame, gender, hair, body.outfit, body.bottom, body.shoes,
+                          body.hat, body.hair_color, body.eyewear, body.neckwear, body.gloves, body.held, device))
             return profile(conn, device)
 
     @app.get('/api/games/crossword/puzzles/{day}', response_model=Puzzle)
@@ -292,9 +309,15 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
             session(conn, response, target)
             return profile(conn, target)
 
+    register_board_routes(app, db, identify, rate)
+
     dist = ROOT / 'frontend/dist'
     if dist.exists():
         app.mount('/assets', StaticFiles(directory=dist/'assets'), name='assets')
+        if (dist/'audio').is_dir():
+            app.mount('/audio', StaticFiles(directory=dist/'audio'), name='audio')
+        if (dist/'fonts').is_dir():
+            app.mount('/fonts', StaticFiles(directory=dist/'fonts'), name='fonts')
 
         @app.get('/', include_in_schema=False)
         def index():

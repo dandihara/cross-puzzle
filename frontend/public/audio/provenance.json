@@ -1,0 +1,41 @@
+{
+  "assets": [
+    {
+      "file": "lobby.wav",
+      "provider": "Sonilo API",
+      "task_id": "2e58bcae-cbc1-4c4c-92fb-2f43c158baab",
+      "endpoint": "text-to-music",
+      "prompt": "Original instrumental music for a cute Korean casual board-game clubhouse. Early 2000s online-game nostalgia with clean modern production. Warm electric piano, soft playful plucked synth, rounded bass, light electronic percussion. Bright, cozy, friendly, unhurried 104 BPM. Sparse memorable original melody, restrained dynamics. No vocals, no speech, no sound effects, no dramatic intro or ending. Loop-friendly steady arrangement. Do not quote any existing song or game soundtrack.",
+      "requested_duration": "30",
+      "generation_date": "2026-12-01",
+      "source_sha256": "6ff920c8d746840029518aef7d224bbfb9c6f4a7ce5e3ddf36538e8ab6a6fd21",
+      "format": {
+        "seconds": 30.000181,
+        "sample_rate": 44100,
+        "channels": 2,
+        "bits": 16
+      },
+      "alterations": "None; downloaded provider WAV preserved."
+    },
+    {
+      "file": "placement.wav",
+      "provider": "Sonilo API",
+      "task_id": "b4e48615-c21d-46a8-9043-33ed30f62361",
+      "endpoint": "text-to-sfx",
+      "prompt": "One isolated cute tactile board-game stone placement: a dry rounded wooden tick with a tiny soft bubble pop. Immediate attack, very short gentle decay. One event only, clean silence afterward. No music, no voice, no ambience, no harsh treble.",
+      "requested_duration": "1",
+      "generation_date": "2026-12-01",
+      "source_sha256": "2a34463168fe6b0ce13fc4984f6e153c0a12b5961fee24fca0a921dba9244b32",
+      "format": {
+        "seconds": 1.021678,
+        "sample_rate": 44100,
+        "channels": 2,
+        "bits": 16
+      },
+      "alterations": "None; downloaded provider WAV preserved."
+    }
+  ],
+  "pilot_total_cost_usd": 0,
+  "license_reference": "https://sonilo.com/help/is-there-a-sonilo-api-and-how-is-it-priced",
+  "usage_reference": "https://platform.sonilo.com/pricing"
+}

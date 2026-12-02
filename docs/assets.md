@@ -23,3 +23,28 @@ Use case: stylized-concept. Create ONE production-ready character atlas illustra
 12종 순서와 완전한 셀 분할, 투명도, CSS 위치를 확인했다. 실제180px 로비·56px 게임 응원·모바일 목록에서 인접 셀의 잘림/누출을 확인하지 못했다. 말은 다른 동물보다 조랑말 형태가 강하고 뱀은 다리 대신 코일 형태다. 첫 버전의 개성으로 유지한다. 사용한 캐릭터가 기존 작품과 무관한 원본이라고 단정하는 법률 판단을 내린 것은 아니다.
 
 효과음은 사용자가 켜면 WebAudio 사각파를 합성한다. 외부 음원/원격 폰트/게임 이미지·로고를 가져오지 않았다.
+
+
+## v2 사람 아바타와 사운드
+
+12지신은 대국 말의 얼굴이며 개인 프로필은 사람이다. 새 사람 아틀라스는 frontend/public/assets/human-bases-v1.png,3×2/1536×1024RGBA다. 흰 반팔 기본몸에 머리6종을 만들고 상의 색/조끼는 renderer에서 겹친다. 새 클럽하우스 키아트, 아트 방향 프롬프트와 실제UI 스크린샷,8쪽PDF 및 재빌드 스크립트는 design/artbook-v2와 scripts/build_artbook.py에 보관했다.
+
+Sonilo API로 새로 만든 로비30초 WAV와 착수 약1초 WAV를 frontend/public/audio에 보존했다. provenance.json에 생성ID·프롬프트·원본해시·포맷·출처를 기록한다. 무료 체험 사용 뒤 계정 사용량 total_cost$0 확인. 생성키와 결과의 서명URL/계정정보는 Git에 넣지 않는다. 실제 플레이 중 외부 음원 생성API는 호출하지 않는다.
+
+## v2 코디 확장 아틀라스
+
+`frontend/public/assets/` 밑에 추가된 원본 그림(모두 투명 PNG, RGBA):
+
+- `human-hat-bases-v1.png` — 3×2 사람 기본 아틀라스의 "모자 착용용" 변형. 머리 꼭대기가 낮은 포니테일/숏으로 바뀌어 벗었을 때 원래 선택한 머리/염색이 복원된다. `HumanRenderer.tsx`가 `look.hat !== 'none'`일 때만 전환한다.
+- `zodiac-hats-v1.png` — 4×3, 12지신 모자 스프라이트.
+- `fashion-tops-v1.png`, `fashion-bottoms-v1.png`, `fashion-shoes-v1.png` — 5×3, 15개 성별 공용 패션 프리셋. 같은 프리셋 id를 outfit/bottom/shoes에 묶어 한 번에 적용한다.
+- `accessories-v1.png` — 6×4 총 24칸. 행 순서: eyewear(0), neckwear(1), gloves(2), held(3). `HumanRenderer.accessoryIndex`가 슬롯별 row 오프셋을 계산한다.
+- `arcade-ui-fx-v1.png` — 로비·게임 공용 UI 장식 스프라이트.
+
+모자 착용선은 `HumanRenderer.tsx:24`에서 `hatY = 132 - hatSize * 0.84`로 계산한다. 2026-12-01 저녁 사용자 재요청으로 138에서 6만큼 올렸고 `.local/hat-fit/`에 12모자 × 6머리 = 72장을 Playwright가 재생성해 검수했다(캡처 타임스탬프 17:37 KST, 기여자가 아닌 격리 QA DB).
+
+`frontend/src/cosmetics.ts`는 서버 Literal 집합을 그대로 미러하며 `backend/cosmetics.py` 가 단일 출처다. 서버 OpenAPI와 프론트 생성 TS 해시는 CI의 `git diff --exit-code`로 검증한다.
+
+### 새 원본 그림 생성 의도
+
+`design/artbook-v2/prompts.md`에는 초기 2개 원본(human-bases-v1, clubhouse-key-art)의 실제 프롬프트 원문이 있다. 위 v2 확장 아틀라스(human-hat-bases/zodiac-hats/fashion-*/accessories/arcade-ui-fx)는 Codex 세션에서 각각 원본 프롬프트가 아니라 "현재 생성 의도"를 기록해 보존했다. 원문 프롬프트와 생성 의도를 혼동해 꾸미지 않는다. 각 아틀라스의 셀 수와 사용 좌표는 `HumanRenderer.tsx`의 상수와 CosmeticSprite 호출에서 역산할 수 있고, Playwright "capture all twelve hats on all six hairstyles" 및 "fifteen fashion looks" 테스트가 실제 사용된 조합을 캡처로 보존한다.

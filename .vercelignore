@@ -1,0 +1,16 @@
+.local/
+.venv/
+.env*
+.claude/
+.github/
+docs/
+design/
+scripts/
+backend/tests/
+frontend/e2e/
+frontend/test-results/
+frontend/playwright-report/
+**/__pycache__/
+*.sqlite3*
+*-debug.log
+CLAUDE_HANDOFF.md

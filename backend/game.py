@@ -22,9 +22,9 @@ def board(day: date) -> list[dict]:
     return BOARDS[day.toordinal() % len(BOARDS)]
 
 
-def public_puzzle(day: date) -> Puzzle:
-    return Puzzle(date=day.isoformat(), words=[Word(**{k: v for k, v in w.items()
-                  if k != 'answer'}, length=len(w['answer'])) for w in board(day)])
+def public_puzzle(day: date, words=None, sample=True) -> Puzzle:
+    return Puzzle(date=day.isoformat(), sample=sample, words=[Word(**{k: v for k, v in w.items()
+                  if k != 'answer'}, length=len(w['answer'])) for w in (board(day) if words is None else words)])
 
 
 def indices(word: dict) -> list[int]:
@@ -39,8 +39,8 @@ def tick(p: Progress, now: float) -> Progress:
     return p
 
 
-def apply(p: Progress, action: Action, day: date, now: float) -> Progress:
-    words = board(day)
+def apply(p: Progress, action: Action, day: date, now: float, words=None) -> Progress:
+    words = board(day) if words is None else words
     word = next((w for w in words if w['id'] == action.word_id), None)
     if not word:
         raise HTTPException(422, '알 수 없는 문제입니다.')

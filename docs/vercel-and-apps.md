@@ -1,0 +1,36 @@
+# Vercel 1차 공개와 추후 앱·EC2 확장
+
+확정 구성은 **Vercel 정적 프런트 + Vercel Functions의 FastAPI + Firebase Cloud Firestore**입니다. EC2 가상머신을 Vercel에서 제공받는 구성이 아닙니다. 배포 검증 결과는 `final-report.md`에 별도로 기록합니다.
+
+## 배포 경로
+
+작업 공간 `dandihara-3107`, 프로젝트 `cross-puzzle`, 운영 origin `https://cross-puzzle.vercel.app`을 사용합니다. 루트 `vercel.json`이 frontend 설치·빌드·정적 산출 경로와 `/api/*`의 Python 함수 연결을 정의합니다. `api/index.py`가 Firestore 앱을 생성합니다. SQLite를 Vercel의 영구 DB로 사용하지 않습니다.
+
+Firebase 프로젝트 `moon-play-77fcc`의 Standard `(default)` DB는 `asia-northeast3`(서울)에 생성했습니다. Spark 무료 요금제를 유지하며 백업·TTL·유료 업그레이드를 활성화하지 않았습니다. 초기 규칙은 모든 클라이언트 읽기·쓰기를 거부하고 서버 서비스 계정으로만 접근합니다. 데이터는 `cross_puzzle_v1/arcade` 아래로 격리합니다.
+
+| 서버 환경변수 | 용도 |
+|---|---|
+| `APP_ORIGIN` | 정확한 운영 HTTPS origin; 다른 출처의 변경 요청 차단 |
+| `NATMAL_STORAGE=firestore` | 영속 Firestore 선택 |
+| `FIREBASE_PROJECT_ID` | Firebase 프로젝트 식별 |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Vercel Secret; 프런트 번들·Git에 포함하지 않음 |
+
+Sonilo 키는 배포 환경에 필요하지 않습니다. WAV를 정적으로 제공합니다. CLI의 로컬 OIDC 파일도 Git에서 제외합니다. 자동 preview 도메인을 운영 API의 origin으로 임의 허용하지 않습니다.
+
+## 초기 DB
+
+`python -m scripts.bootstrap_firestore --project PROJECT --credentials PRIVATE_FILE --start YYYY-MM-DD`는 dry-run입니다. `--apply`를 붙이면 검증한 사전 141개, 퍼즐 7개, 스키마·출처 manifest 2개를 등록합니다. 동일 내용 재실행은 150개 unchanged이며 다른 기존 내용은 덮어쓰지 않습니다. 기기·진행·대국·세션은 건드리지 않습니다.
+
+게시일은 2026-12-03~12-09입니다. 다른 날짜는 창작 체험판을 사용합니다. 60일 운영이나 무한 문제가 준비됐다고 표시하지 않습니다. 수집·검수·이용허락은 [데이터 안내](../backend/data/README.md)에 있습니다.
+
+## 비용과 한계
+
+무료 할당량 내 첫 반응 테스트를 위한 구성입니다. 읽기·쓰기·함수 호출은 요청량에 비례하므로 방문자 증가 시 대시보드 사용량을 확인합니다. 자동 유료 전환·광고·분석 SDK는 구현하지 않았습니다. 익명 쿠키와 이어하기 코드를 잃으면 복구할 수 없으며, 보관·삭제 정책과 부하 검증은 후속 과제입니다.
+
+## EC2와 앱
+
+EC2로 이전해도 FastAPI·서버 규칙과 Firestore를 재사용할 수 있습니다. SQLite로 전환하려면 사용자 데이터 이관을 별도로 검증해야 합니다. EC2 상시 연결 서버는 향후 온라인 방·매칭·실시간 대국을 추가할 때 사용할 수 있습니다. 현재는 CPU와 한 기기 2인만 제공합니다.
+
+앱도 API·아바타·코디·규칙을 재사용하되 네이티브 인증 저장소·계정 복원·오디오 포커스·백그라운드·안전영역·스토어 배포는 별도 구현합니다. 쿠키 인증을 네이티브 인증까지 완료한 것으로 표시하지 않습니다.
+
+공식 참고: [Vercel Functions](https://vercel.com/docs/functions), [Python](https://vercel.com/docs/functions/runtimes/python), [Firestore](https://firebase.google.com/docs/firestore/quickstart), [무료 할당량](https://firebase.google.com/docs/firestore/quotas).
