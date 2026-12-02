@@ -48,7 +48,7 @@ function Arcade() {
     let cancelled = false;
     // SVG clothing layers and CSS animal sprites load separately. Decode the
     // actual equipped assets before revealing the entire lobby together.
-    const urls = new Set<string>(['/assets/playpop-buttons-v1.png', '/assets/playpop-icons-v1.png', '/assets/playpop-props-v1.png']);
+    const urls = new Set<string>(['/assets/playpop-buttons-v1.png', '/assets/playpop-icons-v1.png', '/assets/playpop-props-v1.png', '/assets/playpop-rules-icon-v1.png']);
     shell.current.querySelectorAll('image, img').forEach(el => {
       const href = el.getAttribute('href') ?? el.getAttribute('src');
       if (href) urls.add(href);

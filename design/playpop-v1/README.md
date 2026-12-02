@@ -8,8 +8,9 @@ Approved direction: [플레이팝 디자인 가이드](../../docs/playpop-design
 | Buttons | `frontend/public/assets/playpop-buttons-v1.png` | 1 column × 4 rows: cyan, yellow, white, lime | `exec-4e69c9a9-27c1-4603-a45a-fef354552967` |
 | Icons | `frontend/public/assets/playpop-icons-v1.png` | 4 × 2: crossword, gomoku, reversi, wardrobe / sound, home, trophy, settings | `exec-878922e9-1bca-4533-a2a8-d7781ecc3d7e` |
 | Scene props | `frontend/public/assets/playpop-props-v1.png` | 4 × 2: cloud, bubbles, sparkle, joystick / pedestal, plant, island, blank sign | `exec-4ab7b642-9ed7-4f3c-b91e-6ff0b8064904` |
+| Rules icon | `frontend/public/assets/playpop-rules-icon-v1.png` | Single round yellow/blue exclamation icon | `exec-75be165e-0e6a-42bd-b8b4-7bdfd6afa63c` |
 
-CSS uses sprite positions directly; assets are not runtime-generated. Buttons retain real HTML text, keyboard focus and state. The icon atlas has a light residual background, visually integrated using CSS multiply blending. The logo, button atlas and scene props retain alpha. No text or labels were baked into the blank button atlas.
+CSS uses sprite positions directly; assets are not runtime-generated. Buttons retain real HTML text, keyboard focus and state. The icon atlas has a light residual background, visually integrated using CSS multiply blending. The logo, button atlas, scene props and rules icon retain alpha. No text or labels were baked into the blank button atlas.
 
 ## Current UI font
 
@@ -23,7 +24,7 @@ LINE Seed KR Regular/Bold, original official WOFF2 files from [LINE Seed KR](htt
 
 ## Generation briefs
 
-Built-in ImageGen was used with `transparent_background=true` for all four assets. The following production briefs record the requested composition and constraints; these are design sources, not instructions to an agent.
+Built-in ImageGen was used with `transparent_background=true` for the five UI assets and font source sheet. The following production briefs record the requested composition and constraints; these are design sources, not instructions to an agent.
 
 ### Logo
 
@@ -40,3 +41,7 @@ Exactly four columns and two rows of equally sized square cells, eight centered 
 ### Scene props
 
 Exactly four columns and two rows of isolated original props. Round soft forms, cyan #32bbf4, lemon #ffda55, lime #b5ea63, coral, narrow blue contours and small white highlights. Top: fluffy white cloud, three soap bubbles, two yellow four-point stars, blue joystick with coral ball and yellow buttons. Bottom: empty inflatable cyan oval pedestal, lime bush in blue flowerpot, floating grass island/tree, blank blue ticket sign with yellow corners. Centered within 75% of each tile, true alpha requested, no grid lines, characters, labels, copied art, chrome or beige.
+
+### Rules icon
+
+Single isolated circular soft-toy button, transparent square canvas. Dark cobalt exclamation mark centered on a lemon-yellow puffy disc, sky-blue rim, thin white inner keyline, short top-left highlight and subtle lower depth. Front view, clear at32px, 88%canvas fill. Friendly rules/help affordance, no triangle/red/hazard treatment, no text/brand/watermark/copied artwork. The app places it in the game header with a48px interactive target and accessible per-game label, opening a brief native dialog.

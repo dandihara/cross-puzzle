@@ -56,7 +56,7 @@ jobs:
           exit 1
       - run: npx playwright test e2e/arcade.spec.ts
         working-directory: frontend
-      - run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/lobby-loading.spec.ts e2e/shop.spec.ts e2e/onboarding.spec.ts
+      - run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/lobby-loading.spec.ts e2e/shop.spec.ts e2e/onboarding.spec.ts e2e/rules.spec.ts
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8892
         working-directory: frontend
@@ -120,5 +120,5 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8897
           PLAYWRIGHT_CATALOG_START: '2026-12-03'
-        run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/lobby-loading.spec.ts e2e/shop.spec.ts e2e/onboarding.spec.ts
+        run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/lobby-loading.spec.ts e2e/shop.spec.ts e2e/onboarding.spec.ts e2e/rules.spec.ts
         working-directory: frontend

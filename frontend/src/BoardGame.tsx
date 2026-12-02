@@ -1,3 +1,4 @@
+import { GameRules } from './GameRules';
 import { Brand, GameIcon } from './Brand';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, ApiError, readCache, writeCache } from './api';
@@ -24,7 +25,6 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const [setup, setSetup] = useState(true);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
-  const [help, setHelp] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [resultOpen, setResultOpen] = useState(false);
@@ -118,12 +118,8 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
 
   return <main class={`board-page board-page-${kind}`}>
     <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><Brand compact /><h1><GameIcon kind={kind} />{title}</h1>
-      <AudioControls scene="board" /><button class="chrome-button" onClick={() => setHelp(!help)} aria-expanded={help}>게임 방법</button></header>
+      <AudioControls scene="board" /><GameRules kind={kind} /></header>
     <div class="board-intro">{profile && <HumanAvatar look={profile} />}<b>{profile?.nickname ?? '연결 중'}님의 한판</b></div>
-    {help && <section class="board-help"><h2>게임 방법</h2>{kind === 'gomoku'
-      ? <p>15×15 바둑판에서 흑부터 번갈아 놓습니다. 가로·세로·대각선으로 5개 이상 이어지면 승리합니다. 쌍삼과 쌍사는 둘 수 있지만 그것만으로 승리하지 않습니다.</p>
-      : <p>흑부터 번갈아 놓습니다. 상대 돌을 내 돌 사이에 끼우면 모든 방향에서 뒤집습니다. 점으로 표시된 곳에 둘 수 있습니다. 둘 곳이 없으면 자동으로 차례를 넘기고, 양쪽 모두 둘 수 없을 때 돌이 많은 쪽이 이깁니다.</p>}
-      <p>컴퓨터랑, 또는 친구와 같은 화면에서 번갈아 즐겨요. 방향키로 칸을 고르고 Enter로 둘 수도 있어요.</p></section>}
     {message && <p class="status-message" role="status">{message}</p>}
     {pending && !busy && <section class="board-pending" role="status"><p>응답을 확인하지 못했어요. 결과를 다시 확인해 주세요.</p>
       <button class="chrome-button" disabled={busy} onClick={() => void send(pending, true)}>같은 요청 다시 확인</button></section>}
