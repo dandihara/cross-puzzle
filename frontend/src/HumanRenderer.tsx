@@ -30,6 +30,9 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
   const wristband = gloves === 17;
   const gloveHeight = wristband ? 30 : gloves === 13 ? 55 : 60;
   const gloveY = wristband ? 317 : gloves === 13 ? 316 : 315;
+  // Atlas pairs show palms facing forward (thumbs outside). Relaxed avatar
+  // hands face the body, so the opposite half belongs on each wrist.
+  const glassesY = (gender === 'male' ? [51, 56, 54] : [58, 62, 60])[index];
   const dye = DYES.find(color => color.id === look.hair_color) ?? DYES[0];
   const rgb = [1,3,5].map(start => parseInt(dye.color.slice(start,start+2),16)/255);
   const light = look.hair_color === 'blonde' || look.hair_color === 'ash' ? .28 : .10;
@@ -48,7 +51,7 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
     const scaleY = part === 'bottom' && top < 0 ? 1.11 : 1;
     const offsetY = part === 'bottom' && top < 0 ? 446*(1-scaleY) : 0;
     return <g clipPath={`url(#worn-${part}-${id})`} mask={`url(#hands-${id})`}>
-      <image href="/assets/worn-outfits-v2.png" x={-col*512-[36,20,4,-10,-19][col]} y={(-sourceRow*512+8)*scaleY+offsetY} width={2560} height={1536*scaleY} preserveAspectRatio="none" />
+      <image href="/assets/worn-outfits-v2.png" x={-col*512-[38,19,0,-19,-38][col]} y={(-sourceRow*512+8)*scaleY+offsetY} width={2560} height={1536*scaleY} preserveAspectRatio="none" />
     </g>;
   };
   return <svg class={`human-avatar ${className}`} viewBox={hat >= 0 ? '0 -145 512 657' : '0 -90 512 602'} role={label ? 'img' : undefined}
@@ -73,7 +76,8 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
       <clipPath id={`hair-${id}`}><path d={outer} /></clipPath>
       <mask id={`hair-face-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="white" /><rect x="175" y="99" width="162" height="127" fill="black" /></mask>
       <clipPath id={`trailing-hair-${id}`}><path d={trailingHair} /></clipPath>
-      <filter id={`dye-${id}`} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={matrix} /></filter></defs>
+      <filter id={`dye-${id}`} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={matrix} /></filter>
+      <filter id={`glove-alpha-${id}`} color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="table" tableValues="0 0 0 0 1 1" /></feComponentTransfer></filter></defs>
     {held >= 18 && held <= 21 && <g class="held-behind-hand"><path d="M402 244Q386 310 345 350" fill="none" stroke="#52677d" stroke-width="2" />
       <CosmeticSprite atlas="accessories-v1" index={held} columns={6} rows={4} x={332} y={78} width={142} height={205} /></g>}
     {held === 22 && <g class="held-behind-hand"><CosmeticSprite atlas="accessories-v1" index={held} columns={6} rows={4} x={324} y={236} width={100} height={150} /></g>}
@@ -89,13 +93,16 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
     <g transform={`translate(0,${row ? 4 : 0})`}>
       {(outfit === 'sky' || outfit === 'coral') && <path class="shirt-color" fill={outfit === 'sky' ? '#8acbf2' : '#ffb59f'} d="M218 229L238 222Q256 236 274 222L294 229L315 261L305 269L295 257L297 317Q256 328 215 317L219 257L209 269L197 261Z" />}
       {outfit === 'vest' && <g stroke="#26344e" stroke-width="3"><path fill="#42577e" d="M215 229L235 222L253 245L249 320L213 318Z" /><path fill="#354969" d="M277 222L298 229L300 318L260 320L258 245Z" /></g>}
-      {gloves >= 0 && <g class="worn-gloves">
-        <g transform="rotate(10 174 332)"><CosmeticSprite atlas="accessories-v1" index={gloves} columns={6} rows={4} x={150} y={gloveY} width={40} height={gloveHeight} half={0} /></g>
-        <g transform="rotate(-10 340 332)"><CosmeticSprite atlas="accessories-v1" index={gloves} columns={6} rows={4} x={322} y={gloveY} width={40} height={gloveHeight} half={1} /></g>
+      {look.gloves === 'mitten-blue' ? <g class="worn-gloves" filter={`url(#glove-alpha-${id})`}>
+        <g transform="rotate(10 174 332)"><CosmeticSprite atlas="winter-mittens-v2" index={0} columns={2} rows={1} x={140} y={300} width={64} height={85} stretch /></g>
+        <g transform="rotate(-10 340 332)"><CosmeticSprite atlas="winter-mittens-v2" index={1} columns={2} rows={1} x={314} y={300} width={64} height={85} stretch /></g>
+      </g> : gloves >= 0 && <g class="worn-gloves">
+        <g transform="rotate(10 174 332)"><CosmeticSprite atlas="accessories-v1" index={gloves} columns={6} rows={4} x={150} y={gloveY} width={40} height={gloveHeight} half={1} /></g>
+        <g transform="rotate(-10 340 332)"><CosmeticSprite atlas="accessories-v1" index={gloves} columns={6} rows={4} x={322} y={gloveY} width={40} height={gloveHeight} half={0} /></g>
       </g>}
     </g>
     {scarf >= 0 && <g class="neckwear-front" clipPath={`url(#neck-front-${id})`}><CosmeticSprite atlas="accessories-v1" index={scarf} columns={6} rows={4} x={194} y={neckY} width={124} /></g>}
-    {glasses >= 0 && <CosmeticSprite atlas="accessories-v1" index={glasses} columns={6} rows={4} x={164} y={60} width={184} />}
+    {glasses >= 0 && <g class="worn-eyewear"><CosmeticSprite atlas="accessories-v1" index={glasses} columns={6} rows={4} x={164} y={glassesY} width={184} /></g>}
     {hat >= 0 && <CosmeticSprite atlas="zodiac-hats-v1" index={hat} columns={4} rows={3} x={(512-hatSize)/2} y={hatY} width={hatSize} height={hatSize} />}
   </svg>;
 }
