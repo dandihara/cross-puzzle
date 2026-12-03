@@ -96,7 +96,7 @@
 
 ## 미검증 / 후속
 
-- Codex Windows 재검증(2026-12-03): 격리된 `demo-cross-puzzle` Firestore 에뮬레이터에서 기존 서버 전체 126개 통과. 온라인 서버 테스트를 SQLite와 실제 Firestore 클라이언트 양쪽으로 확장해 63개 통과(경합·재전송·시간 제한·재접속·재대결 포함). Firestore 온라인 Chrome 브라우저 테스트 5개도 통과. CI의 Firestore job에서 온라인 서버 테스트도 실행하도록 추가했다. 운영 Firestore의 지연·비용 실측은 이 결과와 별개다.
+- Codex Windows 재검증(2026-12-03): 격리된 `demo-cross-puzzle` Firestore 에뮬레이터에서 전체 백엔드 157개 통과. 온라인 서버 테스트를 SQLite와 실제 Firestore 클라이언트 양쪽으로 확장해 63개 통과(경합·재전송·시간 제한·재접속·재대결 포함). Firestore 온라인 Chrome 브라우저 테스트 6개도 분리 실행해 통과했다. CI의 Firestore job에서 온라인 서버 테스트도 실행하도록 추가했다. 운영 Firestore의 지연·비용 실측은 이 결과와 별개다.
 - WebSocket·Firestore 구독은 미도입(제한 폴링으로 시작). 측정 후 판단.
-- 실제 Preview 두 기기 검증은 배포 후 진행. QA·디자인 검수 완료(2026-12-03): QA PASS with issues → 수정 반영, 디자인 APPROVE with changes → 반영.
+- 실제 Preview에서 분리된 두 Chrome 계정으로 온라인 6개 시나리오를 검증했다. 물리적 기기 두 대 검증은 미실행이다. QA·디자인 검수 완료(2026-12-03): QA PASS with issues → 수정 반영, 디자인 APPROVE with changes → 반영. 최신 운영 검증은 [배포 보고서](board-online-release.md)에 기록한다.
 - 알려진 한계: 폴링을 일부러 멈추면 매 차례 5분 유예를 받을 수 있다(정책상 허용). 폴링 상한은 인스턴스 메모리라 Firestore 트랜잭션 재시도 때 중복 차감될 수 있다(정상 사용량과 거리가 멀다).
