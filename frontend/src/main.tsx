@@ -85,15 +85,15 @@ function Arcade() {
     {!profile && <div class="lobby-loading" role="status"><Brand /><p>{message || '로비를 준비하고 있어요…'}</p>{message && <button class="chrome-button" disabled={busy} onClick={() => void connect()}>다시 연결</button>}</div>}
     <main class={`lobby-shell human-theme-${profile?.outfit ?? 'basic'}`} style={{ visibility: profile ? 'visible' : 'hidden' }} inert={!profile}>
       <header class="lobby-header"><h1 class="hub-brand"><Brand /></h1>
-        <div class="lobby-header-right"><AudioControls scene="lobby" /><button class="chrome-button" onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />내 아바타 꾸미기</button></div></header>
-      <nav class="lobby-nav" aria-label="로비 메뉴"><span><GameIcon kind="home" />게임 로비</span><button onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />코디샵</button></nav>
+        <div class="lobby-header-right"><AudioControls scene="lobby" /><button class="chrome-button" data-wardrobe-trigger onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />코디샵</button></div></header>
+      <nav class="lobby-nav" aria-label="로비 메뉴"><span><GameIcon kind="home" />게임 로비</span></nav>
       {message && <div class="status-message" role="status">{message}{!profile && <button onClick={() => void connect()} disabled={busy}>다시 연결</button>}</div>}
       <section class="lobby-main">
         <aside class="my-room"><div class="room-title"><h2>내 캐릭터</h2></div>
           <div class="avatar-stage">{profile && <OptionalArtwork key={JSON.stringify(pickLook(profile))} retry={assetRetry}><HumanAvatar look={profile} className="hero-avatar" /></OptionalArtwork>}<div class="stage-pedestal" /></div>
           <button class="chrome-button artwork-retry" onClick={() => setAssetRetry(value => value + 1)}>그림 다시 불러오기</button>
           <div class="room-profile"><h3>{profile?.nickname ?? '어서 오세요!'}<small>님</small></h3>
-            <button class="wardrobe-button" onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />내 아바타 꾸미기</button></div>
+            <button class="wardrobe-button" data-wardrobe-trigger onClick={openWardrobe} disabled={!profile}><GameIcon kind="wardrobe" />코디샵</button></div>
         </aside>
         <section class="game-lounge" aria-label="게임 선택"><div class="lounge-heading"><h2>어떤 게임 할까?</h2></div>
           <div class="mode-filters" role="group" aria-label="게임 모드 필터">{([{ id: 'all', text: '전체 게임' }, { id: 'single', text: '혼자 하기' }, { id: 'multi', text: '함께 하기' }] as const).map(m =>

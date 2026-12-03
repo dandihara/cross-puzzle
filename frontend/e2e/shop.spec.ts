@@ -5,8 +5,8 @@ test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equi
   await page.setViewportSize({ width: 1440, height: 2000 });
   await page.goto('/');
   await expect(page.locator('.hero-avatar')).toHaveAttribute('data-hat', 'none');
-  await expect(page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first()).toBeEnabled();
-  await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: '코디샵', exact: true }).first()).toBeEnabled();
+  await page.getByRole('button', { name: '코디샵', exact: true }).first().click();
   const dialog = page.locator('.wardrobe-dialog');
   await dialog.getByRole('button', { name: '여자', exact: true }).click();
   await dialog.getByRole('button', { name: '스타일북', exact: true }).click();
@@ -43,7 +43,7 @@ test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equi
     await page.getByRole('button', { name: game === 'crossword' ? '게임 로비' : '← 게임 로비', exact: true }).click();
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
+  await page.getByRole('button', { name: '코디샵', exact: true }).first().click();
   await expect(dialog.getByRole('navigation', { name: '코디샵 분류' }).getByRole('button')).toHaveCount(5);
   expect(await dialog.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
   await page.screenshot({ path: '../.local/screens/shop-mobile.png', fullPage: true });
@@ -54,7 +54,7 @@ test('capture all twelve hats on all six hairstyles for wearing-fit review', asy
   fs.mkdirSync('../.local/hat-fit', { recursive: true });
   await page.setViewportSize({ width: 1440, height: 1400 });
   await page.goto('/');
-  const open = page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first();
+  const open = page.getByRole('button', { name: '코디샵', exact: true }).first();
   await expect(open).toBeEnabled(); await open.click();
   const dialog = page.locator('.wardrobe-dialog');
   const preview = dialog.locator('.wardrobe-preview>.human-avatar');

@@ -19,7 +19,7 @@ for (const gender of ['male', 'female'] as const) test(`first visit chooses ${ge
   await page.reload();
   await expect(page.locator('.lobby-shell')).toBeVisible();
   await expect(page.locator('.onboarding-card')).toHaveCount(0);
-  await page.getByRole('button',{name:'내 아바타 꾸미기',exact:true}).first().click();
+  await page.getByRole('button',{name:'코디샵',exact:true}).first().click();
   await page.getByLabel('내 닉네임').fill('새이름');
   await page.getByRole('button',{name:'저장',exact:true}).click();
   await expect(page.locator('.wardrobe-dialog')).not.toBeVisible();

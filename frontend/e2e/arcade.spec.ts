@@ -278,7 +278,7 @@ test('last second opens a timeout popup and stops answer entry', async ({page}) 
 });
 
 test('wardrobe persists human hair/clothes and preserves puzzle state', async ({ page }) => {
-  await start(page); await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
+  await start(page); await page.getByRole('button', { name: '코디샵', exact: true }).first().click();
   await page.getByRole('button', { name: '여자', exact: true }).click();
   await page.getByRole('button', { name: '머리', exact: true }).click();
   await page.getByRole('button', { name: '머리스타일', exact: true }).click();
@@ -347,7 +347,7 @@ test('390px and reduced motion keep lobby, wardrobe and game within viewport', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator('.hub-brand img[alt="플레이팝"]')).toBeVisible();
   await page.screenshot({ path: `${out}/lobby-mobile.png`, fullPage: true });
-  await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
+  await page.getByRole('button', { name: '코디샵', exact: true }).first().click();
   await page.screenshot({ path: `${out}/wardrobe-mobile.png`, fullPage: true });
   await page.getByRole('button', { name: '옷장 닫기' }).click();
   await page.locator('.cabinet-crossword').getByRole('button', { name: /지금 한판!/ }).click(); await enterStage(page);

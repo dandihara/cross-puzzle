@@ -20,7 +20,7 @@ test('profile-ready lobby works while avatar artwork is pending, then reveals th
   await expect(page.locator('.lobby-shell')).toBeVisible();
   await expect(page.locator('.lobby-loading')).toHaveCount(0);
   await expect(page.locator('.game-cabinet')).toHaveCount(3);
-  await page.getByRole('button', {name:'내 아바타 꾸미기', exact:true}).first().click();
+  await page.getByRole('button', {name:'코디샵', exact:true}).first().click();
   const stylebook = page.getByRole('button', {name:'스타일북', exact:true});
   await stylebook.click();
   await expect(stylebook).toHaveAttribute('aria-expanded','true');
@@ -36,7 +36,7 @@ test('failed avatar offers local retry without blocking lobby or wardrobe save',
   await expect(page.locator('.lobby-shell')).toBeVisible();
   await expect(page.locator('.avatar-stage .optional-artwork')).toHaveAttribute('data-artwork','failed');
   await expect(page.locator('.hero-avatar')).toBeHidden();
-  await page.getByRole('button',{name:'내 아바타 꾸미기',exact:true}).first().click();
+  await page.getByRole('button',{name:'코디샵',exact:true}).first().click();
   await page.getByLabel('내 닉네임').fill('그림없이저장');
   await page.getByRole('button',{name:'저장',exact:true}).click();
   await expect(page.locator('.wardrobe-dialog')).not.toBeVisible();
@@ -53,7 +53,7 @@ test('failed avatar offers local retry without blocking lobby or wardrobe save',
 test('cache-cleared reload never mounts a default male before the saved female profile', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.locator('.lobby-shell')).toBeVisible();
-  await page.getByRole('button', {name:'내 아바타 꾸미기', exact:true}).first().click();
+  await page.getByRole('button', {name:'코디샵', exact:true}).first().click();
   await page.getByRole('button', {name:'여자', exact:true}).click();
   await page.getByRole('button', {name:'저장', exact:true}).click();
   await expect(page.locator('.wardrobe-dialog')).not.toBeVisible();

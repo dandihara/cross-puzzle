@@ -3,8 +3,8 @@ import { defineConfig } from '@playwright/test';
 // Isolated mobile engine coverage; native iPhone keyboard/IME remains a device check.
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['qa-independent.spec.ts', 'rules.spec.ts', 'boards.spec.ts', 'arcade.spec.ts', 'avatar-clipping.spec.ts', 'crossword-update.spec.ts'],
-  grep: /independent |generated upper-right|Gomoku touch confirmation|answer panel follows|changing lower clothes|Korean-only|hint stock survives/,
+  testMatch: ['qa-independent.spec.ts', 'rules.spec.ts', 'boards.spec.ts', 'arcade.spec.ts', 'avatar-clipping.spec.ts', 'crossword-update.spec.ts', 'buttons.spec.ts'],
+  grep: /independent |generated upper-right|Gomoku touch confirmation|answer panel follows|changing lower clothes|Korean-only|hint stock survives|wardrobe entry keeps/,
   workers: 1,
   timeout: 60000,
   use: {

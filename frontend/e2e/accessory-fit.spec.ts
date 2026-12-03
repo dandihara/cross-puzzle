@@ -5,7 +5,7 @@ test('accessory fit review across six faces and glove pairs, with saved look', a
   test.setTimeout(120000);
   fs.mkdirSync('../.local/accessory-fit', { recursive: true });
   await page.goto('/');
-  await page.getByRole('button', { name: '내 아바타 꾸미기', exact: true }).first().click();
+  await page.getByRole('button', { name: '코디샵', exact: true }).first().click();
   const dialog = page.locator('.wardrobe-dialog');
   const preview = dialog.locator('.wardrobe-preview>.human-avatar');
   await dialog.getByRole('button', { name: '스타일북', exact: true }).click();
