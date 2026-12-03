@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import HTTPException, Request
 
+from backend.board_api import seat_names
 from backend.board_models import (
     BoardAction,
     BoardCreate,
@@ -44,6 +45,7 @@ def register_board_routes(app, store, who, authenticated_rate):
 
     @app.post('/api/games/{game}/matches', response_model=BoardState)
     def create_match(game: GameKind, body: BoardCreate, request: Request):
+        seat_names(body, '')  # reject bad names before spending a rate-limit slot
         authenticated_rate(request, 'board-start', 30, 3600)
         fingerprint = digest(body.model_dump_json())
         match_id, now = str(uuid.uuid4()), app.state.clock()
@@ -58,8 +60,9 @@ def register_board_routes(app, store, who, authenticated_rate):
             pointer_key = digest(f'{device}:{game}:{body.mode}')
             pointer = work.get('board_current', pointer_key)
             old = load(work, game, pointer['match_id'], device) if pointer else None
+            names = seat_names(body, record['profile']['nickname'])
             players = [BoardPlayer(color=color, skin=body.black_skin if color == 1 else body.white_skin,
-                name=record['profile']['nickname'] if color == body.human_color else '컴퓨터' if body.mode == 'ai' else '친구',
+                name=names[color],
                 computer=body.mode == 'ai' and color != body.human_color) for color in (1,2)]
             size = 15 if game == 'gomoku' else 8
             board = [0]*(size*size)

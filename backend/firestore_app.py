@@ -1,6 +1,5 @@
 """The same game contract with durable Firestore storage for Vercel and future apps."""
 import os
-import re
 import secrets
 import time
 import uuid
@@ -13,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.catalog import progress_board
 from backend.firestore_store import configured_store, digest, profile_from_record
-from backend.game import apply, normalize, public_puzzle, tick
+from backend.game import apply, nickname_problem, normalize, public_puzzle, tick
 from backend.models import (
     Action,
     LinkCode,
@@ -98,9 +97,7 @@ def create_app(store=None, origin=None):
     @app.post('/api/me/onboarding', response_model=Profile)
     def onboard(body: Onboarding, request: Request):
         name = normalize(body.nickname)
-        if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name) or any(
-            bad in name.lower() for bad in ('관리자', '운영자', 'admin', '씨발', '시발', '병신', 'fuck', 'sex')
-        ):
+        if nickname_problem(name):
             raise HTTPException(422, '닉네임은 한글·영문·숫자 2~12자로 정해 주세요.')
         rate(request, 'profile', 60, 60, identify(request))
         def update(work):
@@ -122,8 +119,7 @@ def create_app(store=None, origin=None):
         updates = body.model_dump(exclude_none=True)
         if body.nickname is not None:
             name = normalize(body.nickname)
-            bad = ('관리자','운영자','admin','씨발','시발','병신','fuck','sex')
-            if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name) or any(word in name.lower() for word in bad):
+            if nickname_problem(name):
                 raise HTTPException(422, '다른 닉네임을 사용해 주세요.')
             updates['nickname'] = name
         rate(request, 'profile', 60, 60, identify(request))
@@ -246,6 +242,9 @@ def create_app(store=None, origin=None):
     def stage_transaction(request, callback, write=True):
         return store.run(lambda work: callback(work, who(work, request)[0]))
     register_stage_routes(app, stage_transaction, rate, authenticated_rate=authenticated_rate)
+    from backend.board_rooms import register_room_routes
+    register_room_routes(app, stage_transaction, authenticated_rate,
+                         lambda request: store.run(lambda work: profile(*who(work, request))))
     dist = Path(__file__).resolve().parents[1]/'frontend/dist'
     if dist.exists():
         for folder in ('assets','audio','fonts'):

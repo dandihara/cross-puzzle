@@ -24,7 +24,7 @@ test('lobby music stays lazy, plays a supported transport, and stops on navigati
   await page.locator('.cabinet-gomoku button').click();
   await expect(page.getByRole('heading', { name: '우리의 말을 골라요' })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__audio.filter((a: HTMLMediaElement) => /\/audio\/lobby/.test(a.src)).every((a: HTMLMediaElement) => a.paused))).toBe(true);
-  await page.getByRole('button', { name: '친구랑 둘이', exact: true }).click();
+  await page.getByRole('button', { name: '같은 기기에서 둘이', exact: true }).click();
   await page.getByRole('button', { name: '게임 시작', exact: true }).click();
   await expect(page.locator('.game-board')).toBeVisible();
   await page.getByRole('gridcell', { name: /^8행 8열 빈 칸/ }).click();

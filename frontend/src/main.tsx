@@ -23,6 +23,13 @@ import './readability.css';
 import './stages.css';
 import './playpop.css';
 
+/** Invite links look like /?game=gomoku&room=ABC123: open that board game with the code prefilled. */
+function readInvite(): { game: 'gomoku' | 'reversi'; code: string } | null {
+  const params = new URLSearchParams(location.search);
+  const game = params.get('game'), code = (params.get('room') ?? '').toUpperCase();
+  return (game === 'gomoku' || game === 'reversi') && /^[A-Z0-9]{6}$/.test(code) ? { game, code } : null;
+}
+
 function Arcade() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [game, setGame] = useState<string | null>(null);
@@ -34,6 +41,7 @@ function Arcade() {
   const [look, setLook] = useState<HumanLook>(DEFAULT_LOOK);
   const [name, setName] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const [invite, setInvite] = useState(readInvite);
   const active = GAMES.find(g => g.id === game);
 
   async function connect() {
@@ -43,6 +51,11 @@ function Arcade() {
     finally { setBusy(false); }
   }
   useEffect(() => { void connect(); }, []);
+  useEffect(() => {
+    if (!invite || !profile || profile.needs_onboarding) return;
+    history.replaceState(null, '', location.pathname);
+    setGame(invite.game);
+  }, [invite, profile?.needs_onboarding, !!profile]);
   useEffect(() => { window.scrollTo(0, 0); }, [game]);
   useEffect(() => {
     if (wardrobe && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -65,7 +78,8 @@ function Arcade() {
   if (profile?.needs_onboarding) return <Onboarding key={profile.device_id} profile={profile} onComplete={setProfile} />;
   if (active) {
     return <GameLoader key={active.id} load={active.load}
-      onBack={() => { setGame(null); void connect(); }} onProfileChange={setProfile} />;
+      onBack={() => { setGame(null); setInvite(null); void connect(); }} onProfileChange={setProfile}
+      invite={invite?.game === active.id ? invite.code : null} />;
   }
   return <div class="lobby-world" aria-busy={!profile}>
     {!profile && <div class="lobby-loading" role="status"><Brand /><p>{message || '로비를 준비하고 있어요…'}</p>{message && <button class="chrome-button" disabled={busy} onClick={() => void connect()}>다시 연결</button>}</div>}
@@ -89,7 +103,6 @@ function Arcade() {
             <div class="cabinet-art">{g.id === 'crossword' ? <div class="mini-game-art mini-crossword">{'낱말■한■판글■자■퍼즐■■■'.slice(0,16).padEnd(16,'■').split('').map((c,i) => <i class={c === '■' ? 'mini-black' : ''} key={i}>{c === '■' ? '' : c}</i>)}</div> : <div class={`piece-game-preview preview-${g.id}`}><span class="preview-board" aria-hidden="true" /><PieceStone skin={g.mascot} color={1} /><PieceStone skin="rat" color={2} /></div>}</div>
             <div class="cabinet-info"><h3>{g.title}</h3><button class="orange-button" onClick={() => setGame(g.id)} disabled={!profile}>지금 한판!</button></div>
           </article>)}</div>
-          {mode === 'multi' && <p class="mode-note">친구와 같은 화면에서 번갈아 두어요. 온라인 대국은 준비 중이에요.</p>}
         </section>
       </section>
       <AdSlot placement="lobby-footer" />

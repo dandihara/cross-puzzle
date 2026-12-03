@@ -9,20 +9,33 @@ import { HumanAvatar } from './HumanAvatar';
 import { PieceStone } from './PieceStone';
 import { AudioControls, playPlacement } from './AudioControls';
 import { AdSlot } from './AdSlot';
+import { BoardSurface } from './BoardSurface';
+import { OnlineRoom } from './OnlineRoom';
+import { ConfirmDialog } from './ConfirmDialog';
 import './mobile-game-input.css';
+import './board-online.css';
 
 type State = components['schemas']['BoardState'];
+type Room = components['schemas']['RoomView'];
 type Create = components['schemas']['BoardCreate'];
+const NAME = /^[가-힣a-zA-Z0-9]{2,12}$/;
 type Action = components['schemas']['BoardAction'];
 type Pending = { path: string; body: Create | Action };
-export type GameProps = { onBack: () => void; onProfileChange: (p: Profile) => void };
+type Mode = 'ai' | 'local' | 'online';
+export type GameProps = { onBack: () => void; onProfileChange: (p: Profile) => void; invite?: string | null };
 
-export default function BoardGame({ kind, onBack, onProfileChange }: GameProps & { kind: 'gomoku' | 'reversi' }) {
+const MODES: { id: Mode; text: string }[] = [
+  { id: 'ai', text: '컴퓨터와 하기' }, { id: 'local', text: '같은 기기에서 둘이' }, { id: 'online', text: '온라인 대전' },
+];
+
+export default function BoardGame({ kind, onBack, onProfileChange, invite }: GameProps & { kind: 'gomoku' | 'reversi' }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [state, setState] = useState<State | null>(null);
-  const [mode, setMode] = useState<'ai' | 'local'>('ai');
+  const [mode, setMode] = useState<Mode>('ai');
   const [black, setBlack] = useState<Create['black_skin']>('tiger');
   const [white, setWhite] = useState<Create['white_skin']>('rabbit');
+  const [blackName, setBlackName] = useState('');
+  const [whiteName, setWhiteName] = useState('친구');
   const [setup, setSetup] = useState(true);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
@@ -30,11 +43,13 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
   const [pending, setPending] = useState<Pending | null>(null);
   const [resultOpen, setResultOpen] = useState(false);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
-  const [touchBoard, setTouchBoard] = useState(() => matchMedia('(pointer: coarse)').matches);
+  const [nameErrors, setNameErrors] = useState<{ 1?: boolean; 2?: boolean }>({});
+  const [onlineMatch, setOnlineMatch] = useState(false);
+  const nameInputs = useRef<Record<number, HTMLInputElement | null>>({});
+  const [restoredRoom, setRestoredRoom] = useState<Room | null | undefined>(undefined);
   const resultDialog = useRef<HTMLDialogElement>(null);
   const serial = useRef(false);
   const owner = useRef('');
-  const board = useRef<HTMLDivElement>(null);
   const requestKey = () => `hanpan:board-pending:${owner.current}:${kind}`;
   const title = kind === 'gomoku' ? '오목' : '오델로';
   const base = `/games/${kind}`;
@@ -43,8 +58,15 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
     (state.mode !== 'ai' || state.turn === state.human_color);
   const winner = state?.players.find(p => p.color === state.winner);
   const recent = state?.history.slice(-3).filter(e => e.kind === 'pass') ?? [];
+  const online = mode === 'online';
 
-  useEffect(() => { if (state?.status === 'finished' && !setup) setResultOpen(true); }, [state?.id, state?.status, setup]);
+  useEffect(() => { if (state?.status === 'finished' && !setup && !online) setResultOpen(true); }, [state?.id, state?.status, setup]);
+  // Same-device names carry over to the next game (also after a refresh restores the last local game).
+  useEffect(() => {
+    if (state?.mode !== 'local') return;
+    const name = (color: 1 | 2) => state.players.find(p => p.color === color)?.name;
+    setBlackName(name(1) ?? ''); setWhiteName(name(2) ?? '친구');
+  }, [state?.id]);
   useEffect(() => {
     const dialog = resultDialog.current;
     if (resultOpen && dialog && !dialog.open) dialog.showModal();
@@ -58,10 +80,17 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
         const who = await api<Profile>('/devices', 'POST', {});
         if (!live) return;
         owner.current = who.device_id; setProfile(who); onProfileChange(who);
+        setBlackName(who.nickname);
+        // An online room in progress (refresh, app switch) wins over the last offline mode.
+        const room = await api<Room | null>(`${base}/rooms/current`).catch(() => undefined);
+        if (!live) return;
+        if (room || invite) { setRestoredRoom(room ?? undefined); setMode('online'); return; }
         const uncertain = readCache<Pending>(requestKey());
         setPending(uncertain);
-        const previousMode = readCache<'ai' | 'local'>(`hanpan:board-mode:${kind}`) === 'local' ? 'local' : 'ai';
+        const cached = readCache<Mode>(`hanpan:board-mode:${kind}`);
+        const previousMode: Mode = cached === 'local' || cached === 'online' ? cached : 'ai';
         setMode(previousMode);
+        if (previousMode === 'online') return;
         const previous = await api<State | null>(`${base}/current?mode=${previousMode}`);
         if (live && previous) { setState(previous); setSetup(false); }
       } catch { if (live) setMessage('대국을 불러오지 못했어요. 로비로 돌아가 다시 연결해 주세요.'); }
@@ -93,9 +122,17 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
     } finally { serial.current = false; setBusy(false); }
   }
   function start() {
-    if (!profile || pending) return;
+    if (!profile || pending || online) return;
+    // Same-device names only; the server rejects names in computer games. It has the final say on words.
+    const names = mode === 'local' ? { black_name: blackName.normalize('NFC').trim(), white_name: whiteName.normalize('NFC').trim() } : {};
+    if (mode === 'local') {
+      const errors = { 1: !NAME.test(names.black_name!), 2: !NAME.test(names.white_name!) };
+      setNameErrors(errors);
+      const first = errors[1] ? 1 : errors[2] ? 2 : 0;
+      if (first) { nameInputs.current[first]?.focus(); return; }
+    }
     void send({ path: `${base}/matches`, body: { request_id: crypto.randomUUID(), mode,
-      human_color: 1, black_skin: black, white_skin: white } });
+      human_color: 1, black_skin: black, white_skin: white, ...names } });
   }
   function action(kind: 'move' | 'resign', cell?: number) {
     if (!state || pending || busy || state.status !== 'playing' ||
@@ -104,34 +141,43 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
     void send({ path: `${base}/matches/${state.id}/actions`, body: { request_id: crypto.randomUUID(),
       revision: state.revision, player: state.turn, action: kind, cell } });
   }
-  async function switchMode(next: 'ai' | 'local') {
+  async function switchMode(next: Mode) {
     if (busy || pending || next === mode) return;
-    setMode(next); setBusy(true); setMessage('');
+    setMode(next); setMessage('');
+    if (next === 'online') { setRestoredRoom(undefined); writeCache(`hanpan:board-mode:${kind}`, 'online'); return; }
+    setBusy(true);
     try {
       setState(await api<State | null>(`${base}/current?mode=${next}`));
     } catch { setMessage('이전 대국을 불러오지 못했어요.'); }
     finally { setBusy(false); }
   }
-  function keyboard(event: KeyboardEvent, cell: number) {
-    if (!state) return;
-    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -state.size, ArrowDown: state.size }[event.key];
-    if (delta === undefined) return;
-    event.preventDefault();
-    const next = Math.max(0, Math.min(state.board.length - 1, cell + delta));
-    board.current?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
-  }
+
+  const picker = <fieldset class="mode-picker"><legend>대국 방식</legend><div class="setup-buttons">{MODES.map(m =>
+    <button key={m.id} disabled={busy || !!pending} aria-pressed={mode === m.id} onClick={() => void switchMode(m.id)}>{m.text}</button>)}</div></fieldset>;
+  const nameField = (color: 1 | 2) => <div class="local-name"><label for={`local-name-${kind}-${color}`}>{color === 1 ? '흑 이름' : '백 이름'}</label>
+    <input id={`local-name-${kind}-${color}`} ref={node => { nameInputs.current[color] = node; }}
+      value={color === 1 ? blackName : whiteName} maxLength={12} disabled={busy}
+      aria-invalid={!!nameErrors[color]} aria-describedby={nameErrors[color] ? `local-name-error-${kind}-${color}` : undefined}
+      onInput={event => {
+        setNameErrors(errors => ({ ...errors, [color]: false }));
+        if (color === 1) setBlackName(event.currentTarget.value); else setWhiteName(event.currentTarget.value);
+      }} />
+    {nameErrors[color] && <p class="field-error" id={`local-name-error-${kind}-${color}`}>한글·영문·숫자 2~12자</p>}</div>;
 
   return <main class={`board-page board-page-${kind}`}>
     <header class="board-header"><button class="chrome-button" onClick={onBack}>← 게임 로비</button><Brand compact /><h1><GameIcon kind={kind} />{title}</h1>
       <AudioControls scene="board" /><GameRules kind={kind} /></header>
-    <div class="board-intro">{profile && <HumanAvatar look={profile} />}<b>{profile?.nickname ?? '연결 중'}님의 한판</b></div>
-    {message && <p class="status-message" role="status">{message}</p>}
+    {!(online ? onlineMatch : !setup && state) && <div class="board-intro">{profile && <HumanAvatar look={profile} />}<b>{profile?.nickname ?? '연결 중'}</b></div>}
+    {message && !online && <p class="status-message" role="status">{message}</p>}
+    {online && profile && !busy ? <OnlineRoom kind={kind} profile={profile} owner={owner.current} picker={picker}
+      invite={invite} initialRoom={restoredRoom} onMatchChange={setOnlineMatch} /> : <>
     {pending && !busy && <section class="board-pending" role="status"><p>응답을 확인하지 못했어요. 결과를 다시 확인해 주세요.</p>
       <button class="chrome-button" disabled={busy} onClick={() => void send(pending, true)}>같은 요청 다시 확인</button></section>}
     {setup ? <section class="match-setup"><h2>{state ? '새 한판 준비' : '우리의 말을 골라요'}</h2>
-      <fieldset><legend>대국 방식</legend><div class="setup-buttons"><button disabled={busy || !!pending} aria-pressed={mode === 'ai'} onClick={() => void switchMode('ai')}>컴퓨터와 혼자</button>
-        <button disabled={busy || !!pending} aria-pressed={mode === 'local'} onClick={() => void switchMode('local')}>친구랑 둘이</button></div></fieldset>
-      <div class="piece-pickers">{([1, 2] as const).map(color => <fieldset key={color}><legend>{color === 1 ? '흑돌 얼굴' : '백돌 얼굴'}</legend><div class="piece-options">{AVATARS.map(animal =>
+      {picker}
+      <div class="piece-pickers">{([1, 2] as const).map(color => <fieldset key={color}><legend>{color === 1 ? '흑돌 얼굴' : '백돌 얼굴'}</legend>
+        {mode === 'local' && nameField(color)}
+        <div class="piece-options">{AVATARS.map(animal =>
         <button key={animal.id} aria-pressed={(color === 1 ? black : white) === animal.id} aria-label={`${color === 1 ? '흑' : '백'}돌 ${animal.animal} ${animal.name}`}
           onClick={() => color === 1 ? setBlack(animal.id) : setWhite(animal.id)}><PieceStone skin={animal.id} color={color} /><span>{animal.animal}</span></button>)}</div></fieldset>)}</div>
       <div class="setup-actions"><button class="orange-button" disabled={busy || !profile || !!pending} onClick={start}>{busy ? '연결 중…' : '게임 시작'}</button>
@@ -141,53 +187,27 @@ export default function BoardGame({ kind, onBack, onProfileChange }: GameProps &
       <div class="board-area"><div class="turn-banner" role="status" aria-live="polite">{state.status === 'playing'
         ? `${state.turn === 1 ? '흑' : '백'} · ${state.players.find(p => p.color === state.turn)?.name} 차례`
         : state.status === 'abandoned' ? '종료된 이전 대국' : state.winner === 0 ? '비겼어요! 멋진 한판이었어요.' : `${state.winner === 1 ? '흑' : '백'} · ${winner?.name} 승리!`}</div>
-        <div class={`game-board ${kind}-board`} role="grid" aria-label={`${title} ${state.size} 곱하기 ${state.size} 게임판`} ref={board}
-          style={{ gridTemplateColumns: `repeat(${state.size}, minmax(0,1fr))` }} aria-busy={busy}>
-          {state.board.map((value, cell) => <button key={cell} role="gridcell" class={`board-cell ${state.last_move === cell ? 'last-move' : ''} ${state.winning_cells.includes(cell) ? 'winning-cell' : ''}`}
-            aria-label={`${Math.floor(cell / state.size) + 1}행 ${cell % state.size + 1}열 ${value ? value === 1 ? '흑돌' : '백돌' : '빈 칸'}${legal.has(cell) ? ' 착수 가능' : ''}`}
-            aria-disabled={!canMove || !legal.has(cell)}
-            aria-selected={selectedCell === cell}
-            onPointerDown={event => { if (event.pointerType === 'touch') setTouchBoard(true); }}
-            onKeyDown={event => {
-              if (event.key === 'Escape') setSelectedCell(null);
-              else keyboard(event, cell);
-            }} onClick={event => {
-              if (!canMove || !legal.has(cell)) return;
-              if (kind === 'gomoku' && touchBoard && event.detail > 0) setSelectedCell(cell);
-              else action('move', cell);
-            }}>
-            {value ? <PieceStone skin={state.players.find(p => p.color === value)?.skin ?? 'tiger'} color={value} />
-              : legal.has(cell) && state.status === 'playing' ? <span class="legal-dot" aria-hidden="true" /> : null}
-            {state.last_move === cell && <span class="last-mark" aria-hidden="true" />}
-          </button>)}
-        </div>
-        {kind === 'gomoku' && touchBoard && state.status === 'playing' &&
-          <div class="gomoku-touch-actions">
-            <span role="status">{selectedCell === null ? '놓을 점을 고르세요' :
-              `${Math.floor(selectedCell / state.size) + 1}행 ${selectedCell % state.size + 1}열`}</span>
-            <button class="chrome-button" disabled={selectedCell === null || !canMove} onClick={() => setSelectedCell(null)}>취소</button>
-            <button class="orange-button" disabled={selectedCell === null || !canMove}
-              onClick={() => { if (selectedCell !== null) action('move', selectedCell); }}>착수</button>
-          </div>}
-      </div><aside class="match-sidebar"><h2>{state.mode === 'ai' ? '컴퓨터랑 한판' : '친구랑 한판 · 최대 2인'}</h2>
+        <BoardSurface state={state} kind={kind} canMove={canMove} busy={busy} onMove={cell => action('move', cell)}
+          selectedCell={selectedCell} onSelect={setSelectedCell} />
+      </div><aside class="match-sidebar"><h2>{state.mode === 'ai' ? '컴퓨터와 하기' : '같은 기기에서 둘이'}</h2>
         {state.players.map(player => <div class={`board-player ${state.status === 'playing' && state.turn === player.color ? 'is-turn' : ''}`} key={player.color}>
           <PieceStone skin={player.skin} color={player.color} label /><div><b>{player.color === 1 ? '흑' : '백'} · {player.name}</b>{kind === 'reversi' && <p>{state.board.filter(v => v === player.color).length}개</p>}</div></div>)}
-        <p>{state.moves}수 진행 · 자동 저장</p>
         {recent.map((event, i) => <p class="pass-note" key={i}>{event.player === 1 ? '흑' : '백'}은 둘 곳이 없어 차례를 넘겼어요.</p>)}
         {state.status === 'finished' && <button class="chrome-button" onClick={() => setResultOpen(true)}>결과 보기</button>}
         {state.status === 'finished' && <AdSlot placement="board-result" />}
         <button class="orange-button" disabled={busy || !!pending} onClick={() => { setSelectedCell(null); setSetup(true); }}>새 한판 준비</button>
-        {state.status === 'playing' && <button class="chrome-button" disabled={busy || !!pending} onClick={() => setConfirmResign(!confirmResign)}>기권하기</button>}
-        {confirmResign && <div class="resign-confirm"><p>지금 차례인 {state.turn === 1 ? '흑' : '백'}이 기권할까요?</p><button class="chrome-button" disabled={busy} onClick={() => action('resign')}>기권 확정</button><button class="chrome-button" onClick={() => setConfirmResign(false)}>계속 두기</button></div>}
+        {state.status === 'playing' && <button class="chrome-button" disabled={busy || !!pending} onClick={() => setConfirmResign(true)}>기권하기</button>}
       </aside>
-    </section>}
-    <dialog ref={resultDialog} class="retro-dialog match-result-dialog" aria-label="대국 결과" onCancel={() => setResultOpen(false)} onClose={() => setResultOpen(false)}>
+      <ConfirmDialog open={confirmResign && state.status === 'playing'} title={`지금 차례인 ${state.turn === 1 ? '흑' : '백'}이 기권할까요?`}
+        confirm="기권 확정" busy={busy || !!pending} onCancel={() => setConfirmResign(false)} onConfirm={() => action('resign')} />
+    </section>}</>}
+    {!online && <dialog ref={resultDialog} class="retro-dialog match-result-dialog" aria-label="대국 결과" onCancel={() => setResultOpen(false)} onClose={() => setResultOpen(false)}>
       <div class="dialog-title"><strong>대국 결과</strong><button aria-label="결과 닫기" onClick={() => setResultOpen(false)}>×</button></div>
       <div class="dialog-body board-result"><GameIcon kind="trophy" className="result-trophy" /><h2>{state?.winner === 0 ? '무승부' : `${winner?.name ?? ''} 승리`}</h2>
         {kind === 'reversi' && <p>흑 {state?.board.filter(v => v === 1).length} : {state?.board.filter(v => v === 2).length} 백</p>}
         <button class="orange-button" onClick={() => { setResultOpen(false); setSetup(true); }}>다시 하기</button>
         <button class="chrome-button" onClick={onBack}>게임 로비</button>
       </div>
-    </dialog>
+    </dialog>}
   </main>;
 }

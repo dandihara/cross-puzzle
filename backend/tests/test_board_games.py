@@ -197,3 +197,27 @@ def test_ai_opening_human_action_and_resign_are_atomic(client, game):
                                      'player': 2, 'action': 'resign'}).json()
     assert resigned['winner'] == 1 and resigned['reason'] == 'resign'
     assert client.get('/api/me').json()['xp'] == 0
+
+
+def test_local_match_custom_names_are_validated_and_snapshotted(client):
+    base = '/api/games/gomoku/matches'
+    nickname = client.get('/api/me').json()['nickname']
+    plain, _ = create(client)
+    assert [p['name'] for p in plain['players']] == [nickname, '친구']
+    named, body = create(client, black_name=' 엄마 ', white_name='Dad2')
+    assert [p['name'] for p in named['players']] == ['엄마', 'Dad2']
+    assert client.post(base, json=body).json()['id'] == named['id']           # same request replays
+    assert client.post(base, json={**body, 'white_name': '아빠'}).status_code == 409
+    only_white, _ = create(client, white_name='동생', human_color=2)
+    assert [p['name'] for p in only_white['players']] == ['친구', '동생']
+    # NFD input is normalized to NFC like nicknames.
+    import unicodedata
+    nfd, _ = create(client, black_name=unicodedata.normalize('NFD', '할머니'))
+    assert nfd['players'][0]['name'] == '할머니'
+    for bad in ('a', '가'*13, '엄 마', 'admin1', '운영자님', 'hi!'):
+        response = client.post(base, json={'request_id': str(uuid.uuid4()), 'mode': 'local', 'black_name': bad})
+        assert response.status_code == 422, bad
+    ai = client.post(base, json={'request_id': str(uuid.uuid4()), 'mode': 'ai', 'white_name': '알파'})
+    assert ai.status_code == 422
+    ai_default, _ = create(client, mode='ai')
+    assert [p['name'] for p in ai_default['players']] == [nickname, '컴퓨터']

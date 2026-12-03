@@ -1,5 +1,6 @@
 """Pure crossword rules, shared by API and offline validation tests."""
 import json
+import re
 import unicodedata
 from datetime import date
 from pathlib import Path
@@ -16,6 +17,22 @@ RULES = {'syllable_points': 400, 'max_combo': 5, 'hint_factor': 0.5,
 
 def normalize(text: str) -> str:
     return unicodedata.normalize('NFC', text.strip())
+
+
+NICKNAME_PATTERN = re.compile(r'[가-힣a-zA-Z0-9]{2,12}')
+NICKNAME_BLOCKLIST = ('관리자', '운영자', 'admin', '씨발', '시발', '병신', 'fuck', 'sex')
+
+
+def nickname_problem(name: str) -> str | None:
+    """Return None for an allowed (already normalized) display name, else 'format' or 'word'.
+
+    Shared by profile nicknames and same-device board player names so the rules never drift.
+    """
+    if not NICKNAME_PATTERN.fullmatch(name):
+        return 'format'
+    if any(bad in name.lower() for bad in NICKNAME_BLOCKLIST):
+        return 'word'
+    return None
 
 
 def board(day: date) -> list[dict]:

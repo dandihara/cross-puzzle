@@ -262,6 +262,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/{game}/rooms/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current */
+        get: operations["current_api_games__game__rooms_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create */
+        post: operations["create_api_games__game__rooms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join */
+        post: operations["join_api_games__game__rooms_join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms/{room_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll */
+        get: operations["poll_api_games__game__rooms__room_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms/{room_id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ready */
+        post: operations["ready_api_games__game__rooms__room_id__ready_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms/{room_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Act */
+        post: operations["act_api_games__game__rooms__room_id__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms/{room_id}/rematch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rematch */
+        post: operations["rematch_api_games__game__rooms__room_id__rematch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game}/rooms/{room_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave */
+        post: operations["leave_api_games__game__rooms__room_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -335,6 +471,10 @@ export interface components {
              * @enum {string}
              */
             white_skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+            /** Black Name */
+            black_name?: string | null;
+            /** White Name */
+            white_name?: string | null;
         };
         /** BoardEvent */
         BoardEvent: {
@@ -386,7 +526,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "ai" | "local";
+            mode: "ai" | "local" | "online";
             /** Size */
             size: number;
             /** Board */
@@ -414,7 +554,7 @@ export interface components {
             /** Winner */
             winner: (0 | 1 | 2) | null;
             /** Reason */
-            reason: ("line" | "count" | "resign" | "draw") | null;
+            reason: ("line" | "count" | "resign" | "draw" | "timeout") | null;
             /** Winning Cells */
             winning_cells: number[];
             /** Legal Moves */
@@ -690,6 +830,210 @@ export interface components {
         Redeem: {
             /** Code */
             code: string;
+        };
+        /**
+         * RoomAction
+         * @description No player/color field: the server derives the color from the signed-in seat.
+         */
+        RoomAction: {
+            /** Request Id */
+            request_id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Action
+             * @default move
+             * @enum {string}
+             */
+            action: "move" | "resign" | "claim";
+            /** Cell */
+            cell?: number | null;
+        };
+        /** RoomCreate */
+        RoomCreate: {
+            /** Request Id */
+            request_id: string;
+            /**
+             * Skin
+             * @default tiger
+             * @enum {string}
+             */
+            skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+        };
+        /** RoomEmpty */
+        RoomEmpty: Record<string, never>;
+        /** RoomJoin */
+        RoomJoin: {
+            /** Code */
+            code: string;
+            /**
+             * Skin
+             * @default rabbit
+             * @enum {string}
+             */
+            skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+        };
+        /**
+         * RoomLook
+         * @description Public cosmetic snapshot taken when a player sits down; never account identifiers.
+         */
+        RoomLook: {
+            /**
+             * Gender
+             * @default male
+             * @enum {string}
+             */
+            gender: "male" | "female";
+            /**
+             * Hair
+             * @default short
+             * @enum {string}
+             */
+            hair: "short" | "side" | "wavy" | "bob" | "long" | "pony";
+            /**
+             * Outfit
+             * @default basic
+             */
+            outfit: ("basic" | "sky" | "coral" | "vest") | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer");
+            /**
+             * Bottom
+             * @default navy-shorts
+             */
+            bottom: "navy-shorts" | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer");
+            /**
+             * Shoes
+             * @default white-sneakers
+             */
+            shoes: "white-sneakers" | ("everyday" | "party" | "winter" | "summer" | "club" | "campus" | "sport" | "picnic" | "rain" | "pajama" | "marine" | "skate" | "vintage" | "festival" | "explorer");
+            /**
+             * Hat
+             * @default none
+             * @enum {string}
+             */
+            hat: "none" | "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+            /**
+             * Hair Color
+             * @default natural
+             * @enum {string}
+             */
+            hair_color: "natural" | "chocolate" | "black" | "ash" | "blonde" | "pink" | "blue" | "mint" | "lavender";
+            /**
+             * Eyewear
+             * @default none
+             * @enum {string}
+             */
+            eyewear: "none" | "round-black" | "round-gold" | "star-pink" | "sun-black" | "heart-rose" | "sport-blue";
+            /**
+             * Neckwear
+             * @default none
+             * @enum {string}
+             */
+            neckwear: "none" | "knit-red" | "fluffy-blue" | "gingham-sage" | "sailor-navy" | "rain-yellow" | "moon-lavender";
+            /**
+             * Gloves
+             * @default none
+             * @enum {string}
+             */
+            gloves: "none" | "cotton-white" | "fingerless-black" | "mitten-blue" | "mitten-pink" | "leather-brown" | "wristband-mint";
+            /**
+             * Held
+             * @default none
+             * @enum {string}
+             */
+            held: "none" | "balloon-red" | "balloon-star" | "balloon-heart" | "balloon-cloud" | "bubble-wand" | "picnic-basket";
+        };
+        /** RoomPoll */
+        RoomPoll: {
+            /** Changed */
+            changed: boolean;
+            /** Revision */
+            revision: number;
+            /** Server Time */
+            server_time: number;
+            /**
+             * Opponent Online
+             * @default false
+             */
+            opponent_online: boolean;
+            room: components["schemas"]["RoomView"] | null;
+        };
+        /** RoomReady */
+        RoomReady: {
+            /** Ready */
+            ready: boolean;
+        };
+        /** RoomSeat */
+        RoomSeat: {
+            /** Nickname */
+            nickname: string;
+            look: components["schemas"]["RoomLook"];
+            /**
+             * Skin
+             * @enum {string}
+             */
+            skin: "rat" | "ox" | "tiger" | "rabbit" | "dragon" | "snake" | "horse" | "sheep" | "monkey" | "rooster" | "dog" | "pig";
+            /**
+             * Ready
+             * @default false
+             */
+            ready: boolean;
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
+            /** Color */
+            color: (1 | 2) | null;
+            /**
+             * Left
+             * @default false
+             */
+            left: boolean;
+            /**
+             * Rematch
+             * @default false
+             */
+            rematch: boolean;
+        };
+        /** RoomView */
+        RoomView: {
+            /** Id */
+            id: string;
+            /**
+             * Game
+             * @enum {string}
+             */
+            game: "gomoku" | "reversi";
+            /** Code */
+            code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "playing" | "finished" | "closed";
+            /** Closed Reason */
+            closed_reason: ("host_left" | "expired" | "left" | "inactive") | null;
+            /**
+             * You
+             * @enum {integer}
+             */
+            you: 0 | 1;
+            /** Seats */
+            seats: (components["schemas"]["RoomSeat"] | null)[];
+            match: components["schemas"]["BoardState"] | null;
+            /** Revision */
+            revision: number;
+            /** Expires At */
+            expires_at: number | null;
+            /** Turn Deadline */
+            turn_deadline: number | null;
+            /**
+             * Turn Grace
+             * @default false
+             */
+            turn_grace: boolean;
+            /** Server Time */
+            server_time: number;
         };
         /** StageAttempt */
         StageAttempt: {
@@ -1387,6 +1731,285 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StageProgress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_api_games__game__rooms_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_games__game__rooms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_api_games__game__rooms_join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomJoin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    poll_api_games__game__rooms__room_id__get: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomPoll"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ready_api_games__game__rooms__room_id__ready_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomReady"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    act_api_games__game__rooms__room_id__actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rematch_api_games__game__rooms__room_id__rematch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomEmpty"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_api_games__game__rooms__room_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "gomoku" | "reversi";
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomEmpty"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
                 };
             };
             /** @description Validation Error */

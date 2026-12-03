@@ -5,6 +5,32 @@ from fastapi import HTTPException, Request
 
 from backend.board_models import BoardAction, BoardCreate, BoardPlayer, BoardState, GameKind
 from backend.board_rules import computer_turns, legal, place
+from backend.game import nickname_problem, normalize
+
+
+def seat_names(body: BoardCreate, nickname: str) -> dict[int, str]:
+    """Display names per color. Shared by the SQLite and Firestore board routes.
+
+    ai: the human seat gets the account nickname, the other '컴퓨터'; custom names are rejected.
+    local: defaults are nickname for human_color and '친구' for the other, then black_name /
+    white_name (nickname rules) override per color. Names are snapshots for this match only.
+    """
+    if body.mode == 'ai':
+        if body.black_name is not None or body.white_name is not None:
+            raise HTTPException(422, '컴퓨터 대국에서는 이름을 정할 수 없습니다.')
+        return {color: nickname if color == body.human_color else '컴퓨터' for color in (1, 2)}
+    names = {color: nickname if color == body.human_color else '친구' for color in (1, 2)}
+    for color, raw in ((1, body.black_name), (2, body.white_name)):
+        if raw is None:
+            continue
+        name = normalize(raw)
+        problem = nickname_problem(name)
+        if problem == 'format':
+            raise HTTPException(422, '이름은 한글·영문·숫자 2~12자로 입력해 주세요.')
+        if problem:
+            raise HTTPException(422, '다른 이름을 사용해 주세요.')
+        names[color] = name
+    return names
 
 
 def register_board_routes(app, db, identify, rate):
@@ -54,6 +80,7 @@ def register_board_routes(app, db, identify, rate):
 
     @app.post('/api/games/{game}/matches', response_model=BoardState)
     def create_match(game: GameKind, body: BoardCreate, request: Request):
+        seat_names(body, '')  # reject bad names before spending a rate-limit slot
         with db() as conn:
             device = identify(conn, request)
         rate(request, 'board-start', 30, 3600, device)
@@ -68,8 +95,8 @@ def register_board_routes(app, db, identify, rate):
                     raise HTTPException(409, '같은 요청 번호의 내용이 다릅니다.')
                 return BoardState.model_validate_json(replay['state'])
             nickname = conn.execute('SELECT nickname FROM devices WHERE id=?', (device,)).fetchone()[0]
-            players = [BoardPlayer(color=color,
-                name=nickname if color == body.human_color else '컴퓨터' if body.mode == 'ai' else '친구',
+            names = seat_names(body, nickname)
+            players = [BoardPlayer(color=color, name=names[color],
                 skin=body.black_skin if color == 1 else body.white_skin,
                 computer=body.mode == 'ai' and color != body.human_color) for color in (1, 2)]
             size = 15 if game == 'gomoku' else 8

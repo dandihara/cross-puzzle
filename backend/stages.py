@@ -220,3 +220,6 @@ class SqlStageWork:
     def set(self, bucket, key, value):
         self.connection.execute('INSERT INTO stage_records VALUES(?,?,?) ON CONFLICT(bucket,key) DO UPDATE SET value=excluded.value',
                                 (bucket,key,json.dumps(value, ensure_ascii=False)))
+
+    def delete(self, bucket, key):
+        self.connection.execute('DELETE FROM stage_records WHERE bucket=? AND key=?', (bucket, key))

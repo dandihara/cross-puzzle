@@ -1,6 +1,5 @@
 import hashlib
 import os
-import re
 import secrets
 import sqlite3
 import time
@@ -14,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.board_api import register_board_routes
-from backend.game import apply, normalize, public_puzzle, tick
+from backend.game import apply, nickname_problem, normalize, public_puzzle, tick
 from backend.migrations import migrate
 from backend.models import (
     Action,
@@ -214,9 +213,7 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
     @app.post('/api/me/onboarding', response_model=Profile)
     def onboard(body: Onboarding, request: Request):
         name = normalize(body.nickname)
-        if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name) or any(
-            bad in name.lower() for bad in ('관리자', '운영자', 'admin', '씨발', '시발', '병신', 'fuck', 'sex')
-        ):
+        if nickname_problem(name):
             raise HTTPException(422, '닉네임은 한글·영문·숫자 2~12자로 정해 주세요.')
         with db() as conn:
             device = identify(conn, request)
@@ -234,9 +231,10 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
     def nickname(body: ProfileUpdate, request: Request):
         name = normalize(body.nickname) if body.nickname is not None else None
         if name is not None:
-            if not re.fullmatch(r'[가-힣a-zA-Z0-9]{2,12}', name):
+            problem = nickname_problem(name)
+            if problem == 'format':
                 raise HTTPException(422, '닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.')
-            if any(bad in name.lower() for bad in ('관리자', '운영자', 'admin', '씨발', '시발', '병신', 'fuck', 'sex')):
+            if problem:
                 raise HTTPException(422, '다른 닉네임을 사용해 주세요.')
         with db() as conn:
             device = identify(conn, request)
@@ -358,4 +356,14 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
         with db(write) as conn:
             return callback(SqlStageWork(conn), identify(conn, request))
     register_stage_routes(app, stage_transaction, rate)
+
+    from backend.board_rooms import register_room_routes
+    def room_limit(request, category, maximum, window):
+        with db() as conn:
+            device = identify(conn, request)
+        rate(request, category, maximum, window, device)
+    def room_profile(request):
+        with db() as conn:
+            return profile(conn, identify(conn, request))
+    register_room_routes(app, stage_transaction, room_limit, room_profile)
     return app

@@ -1,0 +1,99 @@
+/* Board mode picker, same-device names and online invite rooms (PLAYPOP bubble style). */
+.mode-picker .setup-buttons{display:flex;flex-wrap:wrap;gap:12px}
+.mode-picker .setup-buttons button{flex:1 1 150px;min-height:48px}
+.local-name{display:grid;gap:6px;margin:0 0 12px;font-size:15px;color:#285676}
+.local-name input,.room-code-input{min-height:48px;border:1px solid #afd6e9;border-radius:14px;padding:0 14px;font-size:17px;color:#173b60;background:#fff;min-width:0}
+.online-lobby{display:grid;gap:16px}
+.online-entry{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;align-items:end}
+.online-create .orange-button{width:100%;min-height:58px}
+.online-join{display:grid;gap:6px;margin:0}
+.online-join label{font-size:15px;color:#285676}
+.online-join>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.room-code-input{letter-spacing:.2em;text-transform:uppercase;font-family:Playpop,PlaypopFallback,sans-serif}
+.online-waiting{display:grid;gap:16px;padding:10px 0}
+.online-waiting h2,.online-match .match-sidebar h2{outline:none}
+.online-waiting h2{font-size:26px;color:#20658d;margin:0}
+.room-code-box{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#e7f7ff;border:1px solid #abd5ea;border-radius:20px;padding:14px 18px}
+.room-code-box>span{font-size:15px;color:#285676}
+.room-code-box strong{font-family:Playpop,PlaypopFallback,sans-serif;font-size:32px;letter-spacing:.16em;color:#13558b}
+.room-code-actions{display:flex;flex-wrap:wrap;gap:12px;margin-left:auto}
+.room-code-actions button{min-height:46px}
+.room-seats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.room-seat{display:flex;align-items:center;gap:12px;min-height:110px;background:#fff;border:1px solid #b8dceb;border-radius:20px;padding:10px 14px;box-shadow:0 3px #def0f7}
+.room-seat.is-ready{border:2px solid #9cc85f;background:#f2ffde}
+.room-seat.is-empty{justify-content:center;border-style:dashed;color:#406884}
+.room-seat .human-avatar{width:72px;height:86px;flex:none}
+.room-seat>div{min-width:0;display:grid;gap:8px}
+.room-seat b{font-size:17px;color:#264c69;overflow-wrap:anywhere}
+.room-seat small,.board-player small{font-size:15px;color:#406884}
+.seat-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.seat-tags .piece-stone{width:34px}
+.seat-chip,.presence{display:inline-block;border-radius:999px;padding:4px 12px;font-size:15px;background:#eef6fa;color:#406884;border:1px solid #c7e2ee;margin:0}
+.chip-ready{background:#e0f5bf;border-color:#9cc85f;color:#31551b}
+.chip-online{background:#e1f7ff;border-color:#7cc6e6;color:#13558b}
+.chip-offline{background:#fff0f1;border-color:#ffb3ba;color:#9a3943}
+.online-waiting .setup-actions{display:flex;flex-wrap:wrap;gap:12px}
+.online-waiting .setup-actions .orange-button[aria-pressed=true]{--button-row-top:75%;--button-row-bottom:0%;color:#2f5214!important;outline:0}
+.turn-timer{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;font-size:15px;color:#285676}
+.turn-timer b{font-family:Playpop,PlaypopFallback,sans-serif;font-size:22px;color:#13558b;font-variant-numeric:tabular-nums}
+.turn-timer.is-low b{color:#d43b4b}
+.turn-banner[data-my-turn=true]{background:#e9ffd0;border-color:#9cc85f;color:#31551b}
+.online-reconnect{margin:6px 0;text-align:center;font-size:14px;color:#9a3943}
+.my-color{margin:4px 0 8px;font-size:15px;color:#285676}
+.rematch-note{margin:8px 0;font-size:15px;color:#285676;text-align:center}
+.result-detail{font-size:16px;color:#285676;margin:0 0 14px}
+.online-match .match-sidebar>button{width:100%;margin-top:12px}
+@media(max-width:420px){
+  .online-join>div{grid-template-columns:minmax(0,1fr)}
+  .room-code-box{padding:12px}.room-code-box strong{font-size:27px}
+  .room-code-actions{margin-left:0;width:100%}.room-code-actions button{flex:1 1 120px}
+  .room-seat .human-avatar{width:58px;height:70px}
+  .mode-picker .setup-buttons button{flex-basis:100%}
+}
+.board-player .presence{display:table;margin-top:6px}
+
+/* A2 / B8: field errors sit under their input */
+.local-name input[aria-invalid=true],.room-code-input[aria-invalid=true]{border:2px solid #d43b4b;background:#fff6f7}
+.field-error{margin:4px 0 0;font-size:15px;color:#a33843}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* B3: my last 10 seconds */
+.turn-timer.is-low{background:#fff0f1;border:2px solid #d43b4b;border-radius:999px;padding:4px 16px;width:max-content;margin-inline:auto;color:#9a3943}
+.turn-timer.is-low b{font-size:26px}
+@keyframes timer-pulse{50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:no-preference){.turn-timer.is-low{animation:timer-pulse 1s ease-in-out infinite}}
+/* B6: confirm dialog with a coral risky button */
+.confirm-dialog{max-width:min(92vw,380px)}
+.confirm-body{text-align:center}
+.confirm-body h2{font-family:Playpop,PlaypopFallback,sans-serif;font-size:22px;color:#20658d;margin:4px 0 18px}
+.confirm-actions{display:grid;gap:12px}
+.confirm-actions button{width:100%;min-height:48px}
+.danger-button{background:#ffe3e6!important;border-image:none!important;border:2px solid #d9636f!important;color:#7d2632!important;border-radius:20px}
+/* B7: Gomoku edge lines meet the outer intersections */
+.gomoku-board .board-cell:before{background:linear-gradient(#a8855d,#a8855d) var(--vx,50%) 0/1px 100% no-repeat,linear-gradient(#a8855d,#a8855d) 0 var(--hy,50%)/100% 1px no-repeat}
+.gomoku-board .board-cell:nth-child(15n+1){--vx:0}
+.gomoku-board .board-cell:nth-child(15n){--vx:100%}
+.gomoku-board .board-cell:nth-child(-n+15){--hy:0}
+.gomoku-board .board-cell:nth-last-child(-n+15){--hy:100%}
+/* B2: one-line matchup above the board on phones */
+.versus-line{display:none}
+@media(max-width:760px){
+  .board-area .turn-banner{min-height:52px;padding:10px 12px}
+  .online-match .turn-timer{margin:4px auto}
+  .versus-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}
+  .vs-player{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:6px 8px;border:2px solid transparent;border-radius:14px;background:#eef8fd;font-size:15px;color:#264c69}
+  .vs-player.is-turn{border-color:#9ecb6b;background:#f2ffde}
+  .vs-player .piece-stone{width:30px;flex:none}
+  .vs-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 60px}
+  .vs-player .presence{padding:2px 8px;font-size:13px}
+  .online-match .match-sidebar .board-player,.online-match .my-color{display:none}
+}
+/* B1: short landscape phones keep the whole board and the clock in one view */
+@media(orientation:landscape) and (max-height:500px){
+  .online-match{grid-template-columns:1fr}
+  .online-match .board-area{display:grid;grid-template-columns:min(calc(100dvh - 24px),58vw) minmax(0,1fr);column-gap:12px;align-content:start;align-items:start}
+  .online-match .board-area>*{grid-column:2}
+  .online-match .board-area>.game-board{grid-column:1;grid-row:1 / span 9;width:100%}
+  .online-match .versus-line{display:grid;grid-template-columns:1fr}
+  .online-match .turn-banner{min-height:44px;padding:8px 10px;font-size:15px}
+}
+.pass-notes .pass-note{margin:4px 0;text-align:center;font-size:15px}

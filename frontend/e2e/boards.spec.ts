@@ -10,7 +10,7 @@ async function open(page: import('@playwright/test').Page, kind: string) {
 test('local Gomoku chooses two face skins, resumes and wins a real five', async ({ page }) => {
   await open(page, 'gomoku');
   await expect(page.locator('.piece-options button')).toHaveCount(24);
-  await page.getByRole('button', { name: '친구랑 둘이', exact: true }).click();
+  await page.getByRole('button', { name: '같은 기기에서 둘이', exact: true }).click();
   await page.getByRole('button', { name: '흑돌 용 여의', exact: true }).click();
   await page.getByRole('button', { name: '백돌 쥐 치즈', exact: true }).click();
   await page.getByRole('button', { name: '게임 시작' }).click();
@@ -40,7 +40,7 @@ test('local Gomoku chooses two face skins, resumes and wins a real five', async 
 
 test('Othello legal moves flip faces and the whole local game finishes', async ({ page }) => {
   await open(page, 'reversi');
-  await page.getByRole('button', { name: '친구랑 둘이', exact: true }).click();
+  await page.getByRole('button', { name: '같은 기기에서 둘이', exact: true }).click();
   await page.getByRole('button', { name: '게임 시작' }).click();
   await expect(page.locator('.legal-dot')).toHaveCount(4);
   await page.getByRole('gridcell', { name: /^3행 4열 빈 칸/ }).click();
@@ -67,7 +67,7 @@ test.describe('Gomoku touch confirmation', () => {
     test(`selects, cancels and confirms a marked point at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 780 });
       await open(page, 'gomoku');
-      await page.getByRole('button', { name: '친구랑 둘이' }).tap();
+      await page.getByRole('button', { name: '같은 기기에서 둘이' }).tap();
       await page.getByRole('button', { name: '게임 시작' }).tap();
       const grid = page.getByRole('grid');
       const corner = grid.getByRole('gridcell').nth(0);
