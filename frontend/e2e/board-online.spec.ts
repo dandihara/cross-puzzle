@@ -1,7 +1,10 @@
 import type { Browser, Page } from '@playwright/test';
 // Plain test (no auto-onboarded page): each test creates only the accounts it needs, which keeps
 // the run under the per-IP device-creation limit when combined with boards.spec.ts.
-import { test, expect } from '@playwright/test';
+import { test, expect as baseExpect } from '@playwright/test';
+
+// Polling backs off to 5 s; a remote response also needs its network round trip.
+const expect = baseExpect.configure({ timeout: 15000 });
 
 const SHOTS = '../.local/board-versus-team/screens';
 
@@ -255,7 +258,7 @@ test('a revoked session stops polling and shows the server message', async ({ br
   await openOnline(b.page, 'gomoku');
   const code = await createRoom(a.page, '내 말 소 우직이');
   await joinRoom(b.page, code, '내 말 개 멍이');
-  await b.context.clearCookies();
+  await b.context.clearCookies({ name: 'natmal_session' });
   const alert = b.page.getByRole('alert');
   await expect(alert).toBeVisible({ timeout: 15000 });
   await expect(alert.getByRole('button', { name: '새로고침' })).toBeVisible();
