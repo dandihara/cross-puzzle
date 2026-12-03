@@ -46,6 +46,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
   const gridRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const effectTimer = useRef<number | undefined>(undefined);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const composing = useRef(false);
   const booting = useRef(false);
@@ -152,7 +153,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
 
   useEffect(() => {
     void boot(true);
-    return () => { queuedSubmit.current = null; };
+    return () => { queuedSubmit.current = null; window.clearTimeout(effectTimer.current); };
   }, []);
   useEffect(() => { if (profile) onProfileChange(profile); }, [profile]);
   useEffect(() => {
@@ -246,7 +247,8 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
         if (next.last_correct !== null) {
           soundEffect(next.last_correct);
           setEffect(next.last_correct ? (next.combo >= 3 ? 'combo' : 'correct') : 'wrong');
-          window.setTimeout(() => setEffect(''), 850);
+          window.clearTimeout(effectTimer.current);
+          effectTimer.current = window.setTimeout(() => setEffect(''), 850);
         }
         if (next.last_correct) {
           delete drafts.current[id]; writeCache(draftKey(), drafts.current);

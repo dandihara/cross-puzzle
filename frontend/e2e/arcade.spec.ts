@@ -471,6 +471,7 @@ test('reduced motion disables real correct and combo animations', async ({ page 
     await openWord(page, w);
     await page.getByLabel('선택한 낱말의 정답').fill(w.answer);
     await page.getByRole('button', { name: /^정답!/ }).click();
+    await expect(page.locator('.answer-popover')).toHaveCount(0);
     await expect(page.locator('.board-success')).toHaveCount(1);
     expect(await page.locator('.board-success').evaluate(e => getComputedStyle(e).animationName)).toBe('none');
   }
