@@ -3124,6 +3124,11 @@
             "title": "Time Limit",
             "default": 300
           },
+          "total_stages": {
+            "type": "integer",
+            "title": "Total Stages",
+            "default": 60
+          },
           "puzzle": {
             "$ref": "#/components/schemas/Puzzle"
           },
@@ -3137,6 +3142,7 @@
           "stage",
           "difficulty",
           "time_limit",
+          "total_stages",
           "puzzle",
           "progress"
         ],

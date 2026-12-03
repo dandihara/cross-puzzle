@@ -26,6 +26,11 @@ export function stableGuess(text: string, length: number): string | null {
   return /^[가-힣]*$/.test(normalized) && normalized.length <= length ? normalized : null;
 }
 
+/** Keep Korean jamo while typing, and normalize completed syllables before saving. */
+export function koreanInput(text: string): string {
+  return text.normalize('NFC').replace(/[^\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]/g, '');
+}
+
 export function wordsAtCell(words: Word[], cell: number): Word[] {
   return words.filter(w => cells(w).includes(cell));
 }

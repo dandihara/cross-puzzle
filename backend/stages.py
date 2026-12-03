@@ -9,9 +9,9 @@ from pydantic import Field
 
 from backend.catalog import fingerprint, validate_board
 from backend.game import apply
-from backend.models import Action, Progress, Puzzle, ResponseModel, StrictModel, Word
+from backend.models import Action, Items, Progress, Puzzle, ResponseModel, StrictModel, Word
 
-CATALOG = json.loads((Path(__file__).with_name('data')/'stage-catalog-v1.json').read_text('utf-8'))
+CATALOG = json.loads((Path(__file__).with_name('data')/'stage-catalog-v2.json').read_text('utf-8'))
 STAGES = CATALOG['stages']
 for stage in STAGES:
     validate_board(stage['words'], minimum=6)
@@ -47,6 +47,7 @@ class StageAttempt(ResponseModel):
     stage: int
     difficulty: str
     time_limit: int = 300
+    total_stages: int = len(STAGES)
     puzzle: Puzzle
     progress: StageProgress
 
@@ -88,7 +89,28 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
             '<https://github.com/dandihara/cross-puzzle/tree/main/backend/data>; rel="describedby"')
 
     def progression(work, device):
-        return work.get('stage_progression', device) or {'unlocked': 1, 'cleared': {}, 'current': None, 'active': {}}
+        saved = work.get('stage_progression', device) or {'unlocked': 1, 'cleared': {}, 'current': None, 'active': {}}
+        # A player who cleared the old final stage can immediately enter the expansion.
+        saved['unlocked'] = max(saved['unlocked'], min(len(STAGES), max(map(int, saved['cleared']), default=0)+1))
+        return saved
+
+    def inventory(work, device, saved, fallback=None):
+        if 'hint_items' in saved:
+            return Items.model_validate(saved['hint_items'])
+        # One-time adoption of existing stock, without scanning historical attempts.
+        # Prefer the current attempt, otherwise the highest previously started stage.
+        active = saved.get('active', {})
+        anchor_id = saved.get('current') or (active[max(active, key=int)] if active else None)
+        anchor = fallback if fallback and fallback['id'] == anchor_id else (
+            work.get('stage_runs', anchor_id) if anchor_id else fallback)
+        if anchor and anchor['device'] == device:
+            return Items.model_validate(anchor['state'].get('items', {}))
+        return Items()
+
+    def present(work, device, saved, row, now):
+        result = public_attempt(row, now)
+        result.progress.items = inventory(work, device, saved, row)
+        return result
 
     def owned(work, device, attempt_id):
         row = work.get('stage_runs', attempt_id)
@@ -122,13 +144,15 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
             if receipt:
                 if receipt['payload'] != payload:
                     raise HTTPException(409, '재시도 요청이 달라졌어요.')
-                return public_attempt(owned(work, device, receipt['attempt']), now)
+                return present(work, device, saved, owned(work, device, receipt['attempt']), now)
             if stage_id > saved['unlocked']:
                 raise HTTPException(403, '앞 스테이지를 먼저 클리어해 주세요.')
             active_id = saved['active'].get(str(stage_id))
             current = work.get('stage_runs', active_id) if active_id else None
             if current and current['device'] != device:
                 raise HTTPException(404, '도전 기록을 찾을 수 없어요.')
+            stock = inventory(work, device, saved, current)
+            saved['hint_items'] = stock.model_dump()
             if active_id and not current:
                 saved['active'].pop(str(stage_id), None)
                 if saved['current'] == active_id:
@@ -142,13 +166,13 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
                     saved['current'] = active_id
                     work.set('stage_progression', device, saved)
                     work.set('stage_actions', key, {'payload': payload, 'attempt': active_id})
-                    return public_attempt(current, now)
+                    return present(work, device, saved, current, now)
             elif body.retry:
                 raise HTTPException(409, '재도전할 기록을 찾을 수 없어요.')
             stage = STAGES[stage_id-1]
             row = {'id': new_id, 'device': device, 'stage': stage_id, 'difficulty': stage['difficulty'],
                    'version': CATALOG['version'], 'words': stage['words'],
-                   'state': StageProgress(started_at=now).model_dump()}
+                   'state': StageProgress(started_at=now, items=stock).model_dump()}
             saved['active'][str(stage_id)] = new_id
             saved['current'] = new_id
             work.set('stage_runs', new_id, row)
@@ -160,7 +184,9 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
     @app.get(base+'/attempts/{attempt_id}', response_model=StageAttempt)
     def attempt(attempt_id: str, request: Request, response: Response):
         attribution(response)
-        return transaction(request, lambda work, device: public_attempt(owned(work, device, attempt_id), app.state.clock()), write=False)
+        def load(work, device):
+            return present(work, device, progression(work, device), owned(work, device, attempt_id), app.state.clock())
+        return transaction(request, load, write=False)
 
     @app.put(base+'/attempts/{attempt_id}', response_model=StageProgress)
     def update(attempt_id: str, body: Action, request: Request):
@@ -170,9 +196,11 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
             now = app.state.clock()
             row = owned(work, device, attempt_id)
             saved = progression(work, device)
+            had_stock = 'hint_items' in saved
             key = fingerprint([device, attempt_id, body.request_id])
             receipt = work.get('stage_actions', key)
             current = refresh(row, now)
+            current.items = inventory(work, device, saved, row)
             if receipt:
                 if receipt['payload'] != payload:
                     raise HTTPException(409, '재시도 요청 내용이 달라졌어요.')
@@ -198,7 +226,11 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
                     saved['unlocked'] = max(saved['unlocked'], min(len(STAGES), row['stage']+1))
                     if saved['current'] == attempt_id:
                         saved['current'] = None
-                    work.set('stage_progression', device, saved)
+            # One account inventory is shared by every stage and retry. A transaction
+            # includes both the decrement and receipt, so retries cannot spend twice.
+            saved['hint_items'] = current.items.model_dump()
+            if body.action in ('initial', 'letter', 'word') or current.completed or not had_stock:
+                work.set('stage_progression', device, saved)
             current.revision += 1
             row['state'] = current.model_dump()
             refresh(row, now)

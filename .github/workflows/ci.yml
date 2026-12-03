@@ -59,7 +59,7 @@ jobs:
           exit 1
       - run: npx playwright test e2e/arcade.spec.ts
         working-directory: frontend
-      - run: npx playwright test e2e/qa-independent.spec.ts
+      - run: npx playwright test e2e/qa-independent.spec.ts e2e/crossword-update.spec.ts
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8893
         working-directory: frontend
@@ -137,7 +137,7 @@ jobs:
       - name: Independent answer input regressions
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8898
-        run: npx playwright test e2e/qa-independent.spec.ts
+        run: npx playwright test e2e/qa-independent.spec.ts e2e/crossword-update.spec.ts
         working-directory: frontend
       - name: Play boards, wardrobe and loading with a separate catalog namespace
         env:

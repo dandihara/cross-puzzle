@@ -3,7 +3,7 @@ import { Brand, GameIcon } from './Brand';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { api, ApiError, readCache, writeCache } from './api';
-import { cells, wordsAtCell, shareText, stableGuess, timeText } from './game';
+import { cells, wordsAtCell, shareText, stableGuess, koreanInput, timeText } from './game';
 import type { Action, Profile, Progress, Puzzle, Word } from './game';
 import type { components } from './api.generated';
 import { HumanAvatar, HumanCustomizer } from './HumanAvatar';
@@ -94,7 +94,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
     selectedRef.current = w.id; setSelected(w.id); setDirection(w.direction);
     const pts = cells(w);
     setCursor(cell ?? pts.find(c => !next?.revealed[String(c)]) ?? pts[0]);
-    const guess = drafts.current[w.id] ?? next?.drafts[w.id] ?? '';
+    const guess = koreanInput(drafts.current[w.id] ?? next?.drafts[w.id] ?? '');
     inputRefValue.current = guess; setInput(guess);
     composing.current = false;
     if (openPopup) setPopup({ cell: cell ?? pts[0], choosing: false });
@@ -110,7 +110,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
       const fresh = initial ? attempt : await api<components['schemas']['StageAttempt']>(progressPath());
       const puz = fresh.puzzle, state = fresh.progress;
       const previousCache = readCache<Cache>(cacheKey);
-      const localDrafts = readCache<Record<string, string>>(draftKey()) ?? {};
+      const localDrafts = Object.fromEntries(Object.entries(readCache<Record<string, string>>(draftKey()) ?? {}).map(([id, guess]) => [id, koreanInput(guess)]));
       setPuzzle(puz); accept(state, puz, who);
       drafts.current = previousCache?.profile.device_id === who.device_id &&
         previousCache.progress.revision === state.revision ? localDrafts : {};
@@ -119,7 +119,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
         setPopup(null);
         selectWord(puz.words.find(w => !state.solved.includes(w.id)) ?? puz.words[0], undefined, state);
       } else if (previousCache?.progress.revision !== state.revision && !localDrafts[active.id]) {
-        const guess = state.drafts[active.id] ?? '';
+        const guess = koreanInput(state.drafts[active.id] ?? '');
         inputRefValue.current = guess;
         setInput(guess);
       } else if (localDrafts[active.id] !== undefined) {
@@ -313,11 +313,23 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
   }, [input, selected, busy, offline, progress?.revision]);
 
   function updateInput(value: string, persist = true) {
+    if (persist) value = koreanInput(value);
     inputRefValue.current = value; setInput(value);
     if (word && persist) {
       drafts.current[word.id] = value;
       writeCache(draftKey(), drafts.current);
     }
+  }
+
+  function inputChanged(element: HTMLInputElement, composingNow = false) {
+    const value = composingNow ? element.value : koreanInput(element.value);
+    if (value !== element.value) {
+      const caret = element.selectionStart;
+      const nextCaret = caret === null ? value.length : koreanInput(element.value.slice(0, caret)).length;
+      element.value = value;
+      element.setSelectionRange(nextCaret, nextCaret);
+    }
+    updateInput(value, !composingNow);
   }
 
   function submit(event: JSX.TargetedSubmitEvent<HTMLFormElement>) {
@@ -431,7 +443,6 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
         {!puzzle || !progress ? <div class="loading"><div class="loading-bar" /><p>{message ? '연결을 확인해 주세요.' : '낱말을 불러오는 중…'}</p><button onClick={() => void boot()} disabled={busy}>다시 연결</button></div> : <>
           <div class="play-layout">
             <section class="board-panel">
-              <div class="panel-heading"><h2>낱말판</h2><span><b>{progress.solved.length}</b> / {puzzle.words.length} 낱말</span></div>
               <div ref={boardRef} class={`board-frame ${effect === 'correct' || effect === 'combo' ? 'board-success' : ''}`}>
                 {(effect === 'correct' || effect === 'combo') && <span class={`flash-feedback ${effect === 'combo' ? 'combo' : ''}`} aria-hidden="true" />}
                 <div ref={gridRef} class="crossword" role="group" aria-label="9행 9열 낱말판">
@@ -454,29 +465,27 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
                 </div>
                 {popup && <div ref={popupRef} class={`answer-popover ${Math.floor(popup.cell / 9) >= 5 ? 'popover-above' : ''}`} role="dialog" aria-label="낱말 풀이 팝업" style={{ left: `${popupLeft}px`, '--pointer-x': `${Math.max(0, anchorX - popupLeft - 7)}px`, '--anchor-top': `${anchorTop}px`, '--anchor-bottom': `${anchorBottom}px` }} onKeyDown={e => { if (e.key === 'Escape') { setPopup(null); document.getElementById(`cell-${popup.cell}`)?.focus(); e.stopPropagation(); } }}>
                   <div class="popover-heading"><b>{popup.choosing ? '어느 낱말을 풀까요?' : `${word?.number}번 ${word?.direction === 'across' ? '가로' : '세로'}`}</b><button type="button" aria-label="문제 팝업 닫기" onClick={() => { setPopup(null); document.getElementById(`cell-${popup.cell}`)?.focus(); }}>×</button></div>
-                  {popup.choosing ? <><p>두 낱말이 만나는 칸이에요.</p><div class="crossing-choices">{wordsAtCell(puzzle.words, popup.cell).map(w => <button key={w.id} onClick={() => selectWord(w, popup.cell, current.current, true)}><b>{w.number}번 {w.direction === 'across' ? '가로' : '세로'}</b><span>{w.length}글자{progress.solved.includes(w.id) ? ' · 정답 ✓' : ''}</span></button>)}</div></> : <form class={`answer-box ${effect === 'wrong' ? 'shake' : ''}`} onSubmit={submit}>
-                    <label for="answer"><span>{word?.length}글자</span>{word && progress.initials[word.id] && <em>초성 {progress.initials[word.id]}</em>}{word && progress.solved.includes(word.id) && <strong>정답 ✓</strong>}</label>
+                  {popup.choosing ? <><p>두 낱말이 만나는 칸이에요.</p><div class="crossing-choices">{wordsAtCell(puzzle.words, popup.cell).map(w => <button key={w.id} onClick={() => selectWord(w, popup.cell, current.current, true)}><b>{w.number}번 {w.direction === 'across' ? '가로' : '세로'}</b>{progress.solved.includes(w.id) && <span>정답 ✓</span>}</button>)}</div></> : <form class={`answer-box ${effect === 'wrong' ? 'shake' : ''}`} onSubmit={submit}>
+                    {(word && (progress.initials[word.id] || progress.solved.includes(word.id))) && <label for="answer">{progress.initials[word.id] && <em>초성 {progress.initials[word.id]}</em>}{progress.solved.includes(word.id) && <strong>정답 ✓</strong>}</label>}
                     <p class="active-clue">{word?.clue}</p>
-                    <div class="answer-controls"><input id="answer" ref={inputRef} value={word && progress.solved.includes(word.id) ? cells(word).map(c => progress.revealed[String(c)] ?? '').join('') : input} autoComplete="off" enterKeyHint="send" spellcheck={false} maxLength={(word?.length ?? 6) * 3}
+                    <div class="answer-controls"><input id="answer" ref={inputRef} value={word && progress.solved.includes(word.id) ? cells(word).map(c => progress.revealed[String(c)] ?? '').join('') : input} lang="ko" autoComplete="off" enterKeyHint="send" spellcheck={false} maxLength={(word?.length ?? 6) * 3}
                       placeholder="정답을 입력하세요" aria-label="선택한 낱말의 정답" disabled={ended || progress.completed || !!(word && progress.solved.includes(word.id))}
-                      onInput={e => updateInput(e.currentTarget.value, !e.isComposing && !composing.current)} onCompositionStart={() => { composing.current = true; }}
-                      onCompositionEnd={e => { composing.current = false; updateInput(e.currentTarget.value.normalize('NFC')); }}
+                      onInput={e => inputChanged(e.currentTarget, e.isComposing || composing.current)} onCompositionStart={() => { composing.current = true; }}
+                      onCompositionEnd={e => { composing.current = false; inputChanged(e.currentTarget); }}
                       onKeyDown={e => { if (e.key === 'Enter' && (e.isComposing || composing.current || e.keyCode === 229 || e.repeat)) e.preventDefault(); }} />
                       <button type="submit" class="orange-button" disabled={ended || (busy && !savingDraft.current) || offline || progress.completed || !!(word && progress.solved.includes(word.id))}>정답!</button></div>
                   </form>}
                 </div>}
                 {effect === 'combo' && <div class="combo-pop" aria-hidden="true">COMBO <b>×{Math.max(2, progress.combo - 1)}</b><small>좋아, 이 기세야!</small></div>}
               </div>
-              <div class="board-caption"><span>■ 선택한 낱말</span><span>■ 맞힌 낱말</span><span>교차 칸에서는 가로·세로를 골라 주세요.</span></div>
 
             </section>
             <aside class="clue-panel">
               <div class="panel-heading"><h2>문제</h2></div>
               <div class="direction-tabs" role="tablist" aria-label="문제 방향"><button role="tab" aria-selected={direction === 'across'} class={direction === 'across' ? 'on' : ''} onClick={() => setDirection('across')}>가로</button><button role="tab" aria-selected={direction === 'down'} class={direction === 'down' ? 'on' : ''} onClick={() => setDirection('down')}>세로</button></div>
               <div class="clue-list" role="tabpanel" aria-label={direction === 'across' ? '가로' : '세로'}>
-                {puzzle.words.filter(w => w.direction === direction).map(w => <button key={w.id} class={`clue ${selected === w.id ? 'active-clue-row' : ''} ${progress.solved.includes(w.id) ? 'done-clue' : ''}`} onClick={() => selectWord(w, undefined, current.current, true)} aria-pressed={selected === w.id}><b>{progress.solved.includes(w.id) ? '✓ ' : ''}{w.number}</b><span>{w.clue}<small>{progress.initials[w.id] ? `초성 ${progress.initials[w.id]} · ` : ''}{w.length}글자{progress.solved.includes(w.id) ? ' · 정답 ✓' : ''}</small></span></button>)}
+                {puzzle.words.filter(w => w.direction === direction).map(w => <button key={w.id} class={`clue ${selected === w.id ? 'active-clue-row' : ''} ${progress.solved.includes(w.id) ? 'done-clue' : ''}`} onClick={() => selectWord(w, undefined, current.current, true)} aria-pressed={selected === w.id}><b>{progress.solved.includes(w.id) ? '✓ ' : ''}{w.number}</b><span>{w.clue}{(progress.initials[w.id] || progress.solved.includes(w.id)) && <small>{[progress.initials[w.id] ? `초성 ${progress.initials[w.id]}` : '', progress.solved.includes(w.id) ? '정답 ✓' : ''].filter(Boolean).join(' · ')}</small>}</span></button>)}
               </div>
-              <div class="tip-box"><b>★ 한판 꿀팁</b><p>교차하는 글자가 힌트예요.<br />아는 낱말부터 차근차근!</p></div>
             </aside>
           </div>
           <section class="item-tray" aria-label="힌트 아이템"><div class="item-title"><b>도움이<br />필요할 땐?</b></div>
@@ -484,7 +493,6 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
               disabled={ended || busy || offline || !!popup?.choosing || progress.completed || progress.items[kind] === 0 || !word || progress.solved.includes(word.id) || (kind === 'initial' && !!progress.initials[word.id]) || (kind === 'letter' && !!progress.revealed[String(cursor)])}
               onClick={() => void mutate(kind, '', selected, kind === 'letter' ? cursor : undefined)}><span class={`item-icon icon-${kind}`} aria-hidden="true">{['ㄱ', '가', '★'][i]}</span><span><b>{['초성 보기', '글자 열기', '단어 열기'][i]}</b><small>콤보 초기화 · 점수 50%</small></span><em>×{progress.items[kind]}</em></button>)}
           </section>
-          <div class="reward-note">힌트는 스테이지마다 새로 지급돼요.</div>
         </>}
       </section>
       <AdSlot placement="crossword-footer" />
@@ -499,7 +507,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
           <h2>스테이지 {attempt.stage} 클리어!</h2>
           <GameIcon kind="trophy" className="result-trophy" /><div class="win-stars" aria-label={`별 ${progress.stars}개`}>{'★'.repeat(progress.stars)}<span>{'☆'.repeat(3-progress.stars)}</span></div>
           <div class="results"><div>기록<strong>{timeText(progress.elapsed_seconds)}</strong></div><div>점수<strong>{progress.score.toLocaleString()}<small>점</small></strong></div><div>힌트<strong>{progress.hints_used}<small>회</small></strong></div></div>
-          <div class="completion-actions">{attempt.stage < 30 && <button class="orange-button" onClick={() => onNext(attempt.stage+1)}>다음 스테이지</button>}
+          <div class="completion-actions">{attempt.stage < attempt.total_stages && <button class="orange-button" onClick={() => onNext(attempt.stage+1)}>다음 스테이지</button>}
           <button class="chrome-button" onClick={onStages}>스테이지 선택</button>
           <button class="chrome-button" onClick={() => void share()}>{copied ? '복사 완료!' : '결과 공유'}</button></div>
           {shareFallback && <><label for="share-text">결과 복사</label><textarea id="share-text" readOnly value={shareFallback} /></>}

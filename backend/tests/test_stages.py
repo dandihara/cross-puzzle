@@ -50,7 +50,11 @@ def submit(client, run, word, guess=None, **extra):
 
 
 def test_stage_content_is_graded_connected_varied_and_has_long_words():
-    assert len(STAGES) == 30
+    assert len(STAGES) == 60
+    import json
+    from pathlib import Path
+    original = json.loads((Path(__file__).resolve().parents[1]/'data/stage-catalog-v1.json').read_text('utf-8'))
+    assert STAGES[:30] == original['stages']
     seen = set()
     grades = {r['answer']: r['game_grade'] for r in CATALOG['records']}
     for s in STAGES:
@@ -62,7 +66,7 @@ def test_stage_content_is_graded_connected_varied_and_has_long_words():
         assert any(len(w['answer']) == 4 for w in s['words'])
         if s['id'] > 10:
             assert any(len(w['answer']) == 5 for w in s['words'])
-            grade = (s['id']-1)//10
+            grade = min(2, (s['id']-1)//10)
             assert sum(grades[w['answer']] == grade for w in s['words']) >= (len(s['words'])+1)//2
 
 
@@ -160,3 +164,112 @@ def test_missing_attempt_pointer_recovers_without_touching_other_records(stage_c
     next_run = start(client)
     assert next_run['id'] != run['id']
     assert next_run['progress']['remaining_seconds'] == 300
+
+
+def hint(client, run, word, **extra):
+    return client.put(f"{BASE}/attempts/{run['id']}", json={
+        'request_id': str(uuid.uuid4()), 'revision': run['progress']['revision'],
+        'action': 'initial', 'word_id': word['id'], **extra})
+
+
+def stored(client, bucket, key, change=None):
+    def access(work):
+        record = work.get(bucket, key)
+        if change:
+            change(record)
+            work.set(bucket, key, record)
+        return record
+    if hasattr(client.app.state, 'store'):
+        return client.app.state.store.run(access)
+    import sqlite3
+    from backend.stages import SqlStageWork
+    with sqlite3.connect(client.app.state.db_path) as connection:
+        return access(SqlStageWork(connection))
+
+
+def clear(client, run, words):
+    for word in words:
+        result = submit(client, run, word)
+        result.raise_for_status()
+        run['progress'] = result.json()
+
+
+def test_hints_are_shared_across_stages_retries_reload_and_duplicate_delivery(stage_client):
+    client, clock = stage_client
+    run = start(client)
+    request_id = str(uuid.uuid4())
+    response = hint(client, run, STAGES[0]['words'][0], request_id=request_id)
+    response.raise_for_status()
+    assert response.json()['items'] == {'initial': 1, 'letter': 1, 'word': 0}
+    assert hint(client, run, STAGES[0]['words'][0], request_id=request_id).json()['items']['initial'] == 1
+    run['progress'] = response.json()
+    clear(client, run, STAGES[0]['words'])
+    second = start(client, 2)
+    assert second['progress']['items']['initial'] == 1
+    second['progress'] = hint(client, second, STAGES[1]['words'][0]).json()
+    assert second['progress']['items']['initial'] == 0
+    assert client.get(f"{BASE}/attempts/{run['id']}").json()['progress']['items']['initial'] == 0
+    # Replaying an old receipt returns today's shared balance without charging again.
+    assert hint(client, {**run, 'progress': {'revision': 0}}, STAGES[0]['words'][0], request_id=request_id).json()['items']['initial'] == 0
+    clock[0] += 301
+    retried = start(client, 2, retry=True, previous_attempt_id=second['id'])
+    assert retried['progress']['items'] == {'initial': 0, 'letter': 1, 'word': 0}
+    assert hint(client, retried, STAGES[1]['words'][0]).status_code == 409
+
+
+def test_last_hint_is_atomic_between_two_active_attempts(stage_client):
+    client, _ = stage_client
+    first = start(client)
+    clear(client, first, STAGES[0]['words'])
+    first = start(client, retry=True, previous_attempt_id=first['id'])
+    second = start(client, 2)
+    first['progress'] = hint(client, first, STAGES[0]['words'][0]).json()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda pair: hint(client, *pair), [
+            (first, STAGES[0]['words'][1]), (second, STAGES[1]['words'][0])]))
+    assert sorted(result.status_code for result in results) == [200, 409]
+    for run in (first, second):
+        state = client.get(f"{BASE}/attempts/{run['id']}").json()['progress']
+        assert state['items']['initial'] == 0
+
+
+def test_legacy_stock_is_adopted_once_without_refilling(stage_client):
+    client, _ = stage_client
+    run = start(client)
+    device = client.get('/api/me').json()['device_id']
+    stored(client, 'stage_progression', device, lambda saved: saved.pop('hint_items'))
+    stored(client, 'stage_runs', run['id'], lambda row: row['state'].update(items={'initial': 0, 'letter': 0, 'word': 0}))
+    assert start(client)['progress']['items'] == {'initial': 0, 'letter': 0, 'word': 0}
+    assert stored(client, 'stage_progression', device)['hint_items'] == {'initial': 0, 'letter': 0, 'word': 0}
+    assert hint(client, run, STAGES[0]['words'][0]).status_code == 409
+
+
+def test_old_final_clear_unlocks_expansion_and_all_new_stages_clear(stage_client):
+    client, _ = stage_client
+    start(client)
+    device = client.get('/api/me').json()['device_id']
+    record = {'best_score': 12345, 'stars': 3}
+    stored(client, 'stage_progression', device, lambda saved: saved.update(unlocked=30, cleared={'30': record}))
+    before = client.get(BASE+'/stages').json()
+    assert before['stages'][30]['unlocked']
+    for stage in range(31, 61):
+        run = start(client, stage)
+        assert run['total_stages'] == 60
+        clear(client, run, STAGES[stage-1]['words'])
+        assert run['progress']['completed']
+    after = client.get(BASE+'/stages').json()
+    assert after['stages'][29]['best_score'] == 12345
+    assert after['stages'][29]['stars'] == 3
+    assert after['stages'][-1]['cleared']
+    assert client.post(BASE+'/stages/61/attempts', json={'request_id': str(uuid.uuid4())}).status_code == 404
+
+
+def test_stage_server_rejects_non_korean_drafts_and_answers_without_spending_stock(stage_client):
+    client, _ = stage_client
+    run = start(client)
+    word = STAGES[0]['words'][0]
+    for action in ('draft', 'submit'):
+        response = submit(client, run, word, 'ab', action=action)
+        assert response.status_code == 422
+    saved = client.get(f"{BASE}/attempts/{run['id']}").json()['progress']
+    assert saved['revision'] == 0 and saved['items'] == run['progress']['items']

@@ -41,4 +41,4 @@ EC2로 이전해도 FastAPI·서버 규칙과 Firestore를 재사용할 수 있�
 
 ## 스테이지 모드 추가 (2026-12-02)
 
-현재 화면은 30단계/단계당5분이다. 서버 콘텐츠는 `backend/data/stage-catalog-v1.json`의 불변 릴리스이며 도전마다 문제 snapshot을 저장한다. 공개 개인 기록은 Firestore의 `stage_runs`, `stage_progression`, `stage_actions`에 자동 생성된다. 기존 150개 초기 사전/날짜판 문서나 과거 기록을 삭제·덮어쓰지 않는다. 이 추가에 별도 유료 서비스나 DB 업그레이드는 필요하지 않았다. 기존 계급·XP·출석은 화면에서 제거했고 새 스테이지는 XP를 생성하지 않는다.
+현재 화면은 60단계/단계당5분이다. 서버 콘텐츠는 `backend/data/stage-catalog-v2.json`의 릴리스이며 기존 v1의 1~30단계는 그대로 보존한다. 도전마다 문제 snapshot을 저장한다. 공개 개인 기록은 Firestore의 `stage_runs`, `stage_progression`, `stage_actions`에 자동 생성된다. 기존 150개 초기 사전/날짜판 문서나 과거 기록을 삭제·덮어쓰지 않는다. 이 추가에 별도 유료 서비스나 DB 업그레이드는 필요하지 않았다. 기존 계급·XP·출석은 화면에서 제거했고 새 스테이지는 XP를 생성하지 않는다.

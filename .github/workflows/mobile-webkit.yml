@@ -45,7 +45,7 @@ jobs:
           cat /tmp/playpop-mobile-webkit.log
           exit 1
       - name: Independent input, media and dialog checks
-        run: npx playwright test --config playwright.webkit.config.ts e2e/qa-independent.spec.ts e2e/rules.spec.ts e2e/avatar-clipping.spec.ts
+        run: npx playwright test --config playwright.webkit.config.ts e2e/qa-independent.spec.ts e2e/rules.spec.ts e2e/avatar-clipping.spec.ts e2e/crossword-update.spec.ts
         working-directory: frontend
       - name: Touch move confirmation and keyboard viewport checks
         run: npx playwright test --config playwright.webkit.config.ts e2e/boards.spec.ts e2e/arcade.spec.ts --grep 'Gomoku touch confirmation|answer panel follows'

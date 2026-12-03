@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cells, wordsAtCell, stableGuess, timeText, shareText, rankGrowth } from './game';
+import { cells, wordsAtCell, stableGuess, koreanInput, timeText, shareText, rankGrowth } from './game';
 import type { Word, Progress } from './game';
 
 const across: Word = { id: '1a', row: 0, col: 0, direction: 'across', length: 2, number: 1, clue: '창작' };
@@ -13,6 +13,11 @@ describe('Korean input and board selection', () => {
   });
   it('maps horizontal and vertical cells', () => {
     expect(cells(across)).toEqual([0, 1]); expect(cells(down)).toEqual([0, 9]);
+  });
+  it('filters Latin, digits and pasted symbols without removing Korean jamo', () => {
+    expect(koreanInput('abc공항123버스!')).toBe('공항버스');
+    expect(koreanInput('ㄱㅏ가')).toBe('ㄱㅏ가');
+    expect(koreanInput('공항버스'.normalize('NFD'))).toBe('공항버스');
   });
   it('offers both words at an intersection and only the matching word elsewhere', () => {
     expect(wordsAtCell([across, down], 0).map(w => w.id)).toEqual(['1a', '1d']);

@@ -1048,6 +1048,11 @@ export interface components {
              * @default 300
              */
             time_limit: number;
+            /**
+             * Total Stages
+             * @default 60
+             */
+            total_stages: number;
             puzzle: components["schemas"]["Puzzle"];
             progress: components["schemas"]["StageProgress"];
         };
