@@ -1,5 +1,13 @@
 # 초대 코드 대국 배포 검증 — 2026-12-03
 
+## 후속 화면 수정
+
+최신 운영 소스 `1e1133ab4319c5be6f5e5b616785242c4d593d1d`, 배포 `dpl_3pX9Yby6Hh7vqH3eM6K2bBg6KBXk` READY. SVG의 `clipPath` 속성을 실제 적용되는 `clip-path`로 고쳐 하의 원본에 포함된 얼굴·상의가 겹쳐 보이는 문제를 해결했다. 초대 코드 영역은 내용에 맞는 폭으로 줄이고 코드 글자 크기와 여백을 줄였다. 데스크톱 상자 폭 560px 미만·높이 85px 미만, 모바일 줄바꿈을 검증했다.
+
+로컬 관련 Chrome 5개, 운영 주소 관련 2개, 단위 테스트 11개와 빌드가 통과했다. 하의·신발 교체 전후 얼굴·상의 영역의 픽셀이 동일한지도 비교했다. [소스 CI](https://github.com/dandihara/cross-puzzle/actions/runs/47047089992)는 모든 작업이 성공했다. 이후 `9327639`는 WebKit 테스트 선택 설정만 보완한 커밋이며 운영 코드와 차이가 없다. [WebKit CI](https://github.com/dandihara/cross-puzzle/actions/runs/47048089235) 로그에서 새 합성 회귀 테스트의 실제 실행·통과도 확인했다. 원본 이미지와 저장된 코디는 변경하지 않았다. 이 검증은 모든 코디 조합의 시각 승인을 뜻하지 않는다.
+
+## 최초 온라인 대국 배포
+
 운영 주소: https://cross-puzzle.vercel.app
 
 운영 소스 `ac40121a1bd6b78a7df5232a1bf95cc05c1fd714`, Vercel `dpl_J7cCSidQnoqbRPXEZJnp4Dkahoaj` READY. 애플리케이션 코드는 검증된 `0b4f593`과 같고, 이후 커밋은 원격 브라우저 테스트 보정만 포함한다.
