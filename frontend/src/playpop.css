@@ -34,7 +34,7 @@ button:disabled{cursor:default}
 .playpop-icon{pointer-events:none;user-select:none}
 .lobby-nav{border:2px solid #75c9ec;border-bottom:0;background:#56c9f5;border-radius:28px 28px 0 0;padding:12px 22px 0;gap:12px;box-shadow:inset 0 3px #ffffff80}
 .lobby-nav>span:first-child,.lobby-nav>button{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 20px;font-size:16px;min-height:51px;border:0;border-radius:17px 17px 0 0;background:transparent;color:#14517b}
-.lobby-nav>span:first-child{background:#f5fcff;color:#14517b}.lobby-nav .playpop-icon{width:29px;height:29px}
+.lobby-nav>span:first-child{background:#f5fcff;color:#14517b;margin-left:0;margin-right:auto;font-family:inherit;letter-spacing:normal}.lobby-nav .playpop-icon{width:29px;height:29px}
 .lobby-main{grid-template-columns:250px minmax(0,1fr);padding:28px;gap:30px;background:#f5fcff;border:2px solid #75c9ec;border-top:0;border-radius:0 0 28px 28px;box-shadow:0 7px #8fcfe7,0 16px 35px #2d8abc0c;align-items:start}
 .my-room{border:2px solid #a9d8ed;border-radius:23px;background:#fff;box-shadow:0 4px #c8e6f1;overflow:hidden}
 .room-title{padding:15px 18px;background:#e2f6ff;border:0;text-align:left}.room-title h2{font-size:18px;line-height:1.5}

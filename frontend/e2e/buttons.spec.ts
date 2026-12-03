@@ -46,6 +46,9 @@ test('wardrobe entry keeps its icon and button fixed when hovered and pressed', 
     await expect(button).toBeVisible();
     await expect(button).toBeEnabled();
     await page.evaluate(() => document.fonts.ready);
+    const nav = (await page.locator('.lobby-nav').boundingBox())!;
+    const home = (await page.locator('.lobby-nav>span').boundingBox())!;
+    expect(home.x - nav.x).toBeLessThanOrEqual(26);
     await page.mouse.move(0, 0);
     const before = (await button.boundingBox())!;
     const icon = button.locator('.playpop-icon');
