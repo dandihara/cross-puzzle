@@ -38,11 +38,11 @@ async function play(page: import('@playwright/test').Page) {
   const { words } = await todayWords(page); await openWord(page, words[0]);
 }
 
-test('human lobby shows three playable games with no external assets', async ({ page }) => {
+test('human lobby shows six playable games with no external assets', async ({ page }) => {
   const external: string[] = [];
   page.on('request', r => { if (!r.url().startsWith(base)) external.push(r.url()); });
   await start(page);
-  await expect(page.locator('.game-cabinet')).toHaveCount(3);
+  await expect(page.locator('.game-cabinet')).toHaveCount(6);
   await expect(page.locator('.hero-avatar')).toHaveAttribute('data-gender', 'male');
   await page.screenshot({ path: `${out}/lobby-desktop.png`, fullPage: true });
   expect(external).toEqual([]);

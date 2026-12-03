@@ -1,0 +1,90 @@
+{
+  "created": "2026-12-03",
+  "generator": "built-in image_gen",
+  "active_games": [
+    "꿀따러가세",
+    "낙하형 블록 퍼즐 (이름 미정)",
+    "스테이지형 벽돌깨기 (이름 미정)"
+  ],
+  "assets": [
+    {
+      "file": "source/bear-actions-v1.png",
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "bytes": 1302623,
+      "sha256": "9bc16553c21ab0f5455b91d1ba89119563e4bc353d4208178872955f0c7b54ec",
+      "status": "source art only; sprite registration, animation and actual gameplay QA pending"
+    },
+    {
+      "file": "source/block-materials-fx-v1.png",
+      "width": 1448,
+      "height": 1086,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "bytes": 1749212,
+      "sha256": "19589396b9d8c0d8c785934f6e27983612d66b8bc5c2309fd96298c1f4d55bda",
+      "status": "source art only; sprite registration, animation and actual gameplay QA pending"
+    },
+    {
+      "file": "source/forest-background-v1.png",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGB",
+      "alpha_extrema": null,
+      "grid": null,
+      "bytes": 1535247,
+      "sha256": "26cb39a18f8dbd1cf8774093c6f81e5b5401fad8329cfeb0ef2d1ba96fd1fdb9",
+      "status": "source art only; sprite registration, animation and actual gameplay QA pending"
+    },
+    {
+      "file": "source/forest-items-v1.png",
+      "width": 1448,
+      "height": 1086,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "bytes": 965205,
+      "sha256": "2aec7d83463aef9ba7dab851640a46432c539a09617b871c935445819ef2084e",
+      "status": "source art only; sprite registration, animation and actual gameplay QA pending"
+    },
+    {
+      "file": "source/paddle-items-v1.png",
+      "width": 1448,
+      "height": 1086,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "bytes": 688642,
+      "sha256": "9267009f1cf71a80a582daf171d41c0f9c9de629bb57b876c63568e562479be4",
+      "status": "source art only; sprite registration, animation and actual gameplay QA pending"
+    }
+  ]
+}

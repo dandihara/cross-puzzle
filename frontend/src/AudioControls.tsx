@@ -48,6 +48,24 @@ function stopEffects() {
   effects.forEach(effect => { effect.pause(); effect.currentTime = 0; }); effects.clear();
 }
 
+let arcadeSynth: AudioContext | undefined;
+/** Short original synthesized effects; respects the existing effects preference. */
+export function playArcadeEffect(event: string) {
+  if (!unlocked || !preferences.effects || document.hidden) return;
+  try {
+    arcadeSynth ??= new AudioContext();
+    const context = arcadeSynth;
+    if (context.state === 'suspended') void context.resume();
+    const voice = context.createOscillator(), gain = context.createGain();
+    const now = context.currentTime, clear = event === 'clear' || event === 'honey' || event === 'boost';
+    voice.type = 'triangle'; voice.frequency.setValueAtTime(clear ? 660 : 320, now);
+    voice.frequency.exponentialRampToValueAtTime(clear ? 1100 : 120, now + 0.09);
+    gain.gain.setValueAtTime(0.065, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    voice.connect(gain); gain.connect(context.destination); voice.start(now); voice.stop(now + 0.13);
+    voice.onended = () => { voice.disconnect(); gain.disconnect(); };
+  } catch { /* Optional audio never blocks gameplay. */ }
+}
+
 export function AudioControls({ scene }: { scene: 'lobby' | 'board' | 'crossword' }) {
   const [, render] = useState(0);
   useEffect(() => {

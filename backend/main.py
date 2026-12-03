@@ -366,4 +366,6 @@ def create_app(db_path: str | Path | None = None, origin: str | None = None) -> 
         with db() as conn:
             return profile(conn, identify(conn, request))
     register_room_routes(app, stage_transaction, room_limit, room_profile)
+    from backend.arcade_api import register_arcade_routes
+    register_arcade_routes(app, stage_transaction, room_limit, room_profile)
     return app

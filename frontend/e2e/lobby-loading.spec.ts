@@ -19,7 +19,7 @@ test('profile-ready lobby works while avatar artwork is pending, then reveals th
   release();
   await expect(page.locator('.lobby-shell')).toBeVisible();
   await expect(page.locator('.lobby-loading')).toHaveCount(0);
-  await expect(page.locator('.game-cabinet')).toHaveCount(3);
+  await expect(page.locator('.game-cabinet')).toHaveCount(6);
   await page.getByRole('button', {name:'코디샵', exact:true}).first().click();
   const stylebook = page.getByRole('button', {name:'스타일북', exact:true});
   await stylebook.click();

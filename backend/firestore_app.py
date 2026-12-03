@@ -245,6 +245,9 @@ def create_app(store=None, origin=None):
     from backend.board_rooms import register_room_routes
     register_room_routes(app, stage_transaction, authenticated_rate,
                          lambda request: store.run(lambda work: profile(*who(work, request))))
+    from backend.arcade_api import register_arcade_routes
+    register_arcade_routes(app, stage_transaction, authenticated_rate,
+                           lambda request: store.run(lambda work: profile(*who(work, request))))
     dist = Path(__file__).resolve().parents[1]/'frontend/dist'
     if dist.exists():
         for folder in ('assets','audio','fonts'):

@@ -22,6 +22,7 @@ import './flash-ui.css';
 import './readability.css';
 import './stages.css';
 import './playpop.css';
+import './new-arcade.css';
 
 /** Invite links look like /?game=gomoku&room=ABC123: open that board game with the code prefilled. */
 function readInvite(): { game: 'gomoku' | 'reversi'; code: string } | null {
@@ -99,8 +100,8 @@ function Arcade() {
           <div class="mode-filters" role="group" aria-label="게임 모드 필터">{([{ id: 'all', text: '전체 게임' }, { id: 'single', text: '혼자 하기' }, { id: 'multi', text: '함께 하기' }] as const).map(m =>
             <button key={m.id} aria-pressed={mode === m.id} class={mode === m.id ? 'selected-filter' : ''} onClick={() => setMode(m.id)}>{m.text}</button>)}</div>
           <div class="game-cabinets">{GAMES.filter(g => mode !== 'multi' || g.playerMode === 'both').map(g => <article key={g.id} class={`game-cabinet cabinet-${g.id}`}>
-            <div class="cabinet-top"><span><GameIcon kind={g.id} />{g.title}</span><span>{g.id === 'crossword' ? '혼자 즐기기' : '최대 2인'}</span></div>
-            <div class="cabinet-art">{g.id === 'crossword' ? <div class="mini-game-art mini-crossword">{'낱말■한■판글■자■퍼즐■■■'.slice(0,16).padEnd(16,'■').split('').map((c,i) => <i class={c === '■' ? 'mini-black' : ''} key={i}>{c === '■' ? '' : c}</i>)}</div> : <div class={`piece-game-preview preview-${g.id}`}><span class="preview-board" aria-hidden="true" /><PieceStone skin={g.mascot} color={1} /><PieceStone skin="rat" color={2} /></div>}</div>
+            <div class="cabinet-top"><span><GameIcon kind={g.id} />{g.title}</span><span>{g.playerMode === 'single' ? '혼자 즐기기' : '최대 2인'}</span></div>
+            <div class="cabinet-art">{['honey','blocks','bricks'].includes(g.id)?<div class={`new-cover cover-${g.id}`}>{g.id==='honey'?<span class="new-cover-bear"/>:<span class={`new-cover-pieces cover-pieces-${g.id}`}/>}</div>:g.id === 'crossword' ? <div class="mini-game-art mini-crossword">{'낱말■한■판글■자■퍼즐■■■'.slice(0,16).padEnd(16,'■').split('').map((c,i) => <i class={c === '■' ? 'mini-black' : ''} key={i}>{c === '■' ? '' : c}</i>)}</div> : <div class={`piece-game-preview preview-${g.id}`}><span class="preview-board" aria-hidden="true" /><PieceStone skin={g.mascot} color={1} /><PieceStone skin="rat" color={2} /></div>}</div>
             <div class="cabinet-info"><h3>{g.title}</h3><button class="orange-button" onClick={() => setGame(g.id)} disabled={!profile}>지금 한판!</button></div>
           </article>)}</div>
         </section>

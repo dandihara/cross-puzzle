@@ -38,6 +38,7 @@ jobs:
       - name: Start isolated mobile QA API
         run: |
           APP_ORIGIN=http://127.0.0.1:8899 NATMAL_DB=.local/ci-mobile-webkit.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8899 > /tmp/playpop-mobile-webkit.log 2>&1 &
+          APP_ORIGIN=http://127.0.0.1:8887 NATMAL_DB=.local/ci-mobile-new-arcade.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8887 > /tmp/playpop-mobile-new.log 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8899/api/games/crossword/today; then exit 0; fi
             sleep 1
@@ -50,7 +51,12 @@ jobs:
       - name: Touch move confirmation and keyboard viewport checks
         run: npx playwright test --config playwright.webkit.config.ts e2e/boards.spec.ts e2e/arcade.spec.ts --grep 'Gomoku touch confirmation|answer panel follows'
         working-directory: frontend
-      - name: Save failed browser evidence
+      - name: New games touch, keyboard and input recovery
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8887
+        run: npx playwright test --config playwright.webkit.config.ts e2e/new-arcade.spec.ts
+        working-directory: frontend
+      - name: Save failed new-game browser evidence
         if: failure()
         uses: actions/upload-artifact@v6
         with:
