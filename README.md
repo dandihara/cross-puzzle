@@ -60,9 +60,11 @@ npm run build
 
 ## 구조와 다음 단계
 
+- [문서 안내](docs/README.md)
+- [남은 작업·미검증·보류 항목](docs/remaining-work.md)
 - [구현 상태와 검증](docs/implementation-status.md)
 - [게임 확장과 공통 서버](docs/architecture.md)
-- [후속 멀티플레이 규격](docs/future-rooms.md)
+- [온라인 대국 정책과 API](docs/board-online.md)
 - [디자인 결정과 Claude 협업](docs/design-and-review.md)
 - [캐릭터 원본과 생성 프롬프트](docs/assets.md)
 - [Vercel 1차 공개와 추후 앱 확장](docs/vercel-and-apps.md)
