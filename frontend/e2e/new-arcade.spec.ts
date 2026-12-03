@@ -101,3 +101,81 @@ test('new arcade chunk response loss reuses the same verified input',async({page
   await expect(page.getByText('주간 기록 반영 완료',{exact:true})).toBeVisible();
   expect(await page.request.get('/api/arcade/honey/leaders').then(r=>r.json()).then(r=>r.best)).toBe(10);
 });
+
+test('new arcade ignores a delayed leaderboard from the previous input mode',async({page})=>{
+  let markKeyboard!:()=>void, releaseKeyboard!:()=>void;
+  const keyboardStarted=new Promise<void>(resolve=>{markKeyboard=resolve;});
+  const gate=new Promise<void>(resolve=>{releaseKeyboard=resolve;});
+  await page.route('**/arcade/honey/leaders?*',async route=>{
+    const keyboard=new URL(route.request().url()).searchParams.get('input_mode')==='keyboard';
+    if(keyboard){markKeyboard();await gate;}
+    await route.fulfill({json:{week:'2026-11-30',best:keyboard?100:200,entries:[
+      {rank:1,nickname:keyboard?'PC 기록':'터치 기록',score:keyboard?100:200,mine:false},
+    ]}});
+  });
+  try{
+    // Force a keyboard initial load even on the mobile WebKit config.
+    await page.addInitScript(()=>{
+      const original=window.matchMedia.bind(window);
+      window.matchMedia=query=>original(query==='(pointer:coarse)'?'not all':query);
+    });
+    await enter(page,'honey');
+    await keyboardStarted;
+    await page.getByRole('button',{name:'모바일 터치',exact:true}).click();
+    await expect(page.getByText('터치 기록',{exact:true})).toBeVisible();
+    const arrived=page.waitForResponse(r=>r.url().includes('/leaders?input_mode=keyboard'));
+    releaseKeyboard();
+    await (await arrived).finished();
+    // Give the delivered JSON response a chance to render before checking the board.
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await expect(page.getByText('터치 기록',{exact:true})).toBeVisible();
+    await expect(page.getByText('PC 기록',{exact:true})).toHaveCount(0);
+  }finally{releaseKeyboard();}
+});
+
+test('new arcade help pauses practice but not the weekly challenge',async({page})=>{
+  const fuel=page.getByRole('progressbar',{name:'생존 게이지'});
+  const help=page.getByRole('dialog',{name:'게임 방법'});
+  const open=page.getByRole('button',{name:'게임 방법',exact:true});
+  const value=async()=>Number(await fuel.getAttribute('aria-valuenow'));
+  await enter(page,'honey');await start(page,'honey');
+  await open.click();await expect(help).toBeVisible();
+  await page.waitForTimeout(150);
+  const paused=await value();
+  await page.waitForTimeout(550);
+  expect(await value()).toBe(paused);
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await expect.poll(value).toBeLessThan(paused);
+  await open.click();await help.getByRole('button',{name:'확인',exact:true}).click();
+  await expect(help).toBeHidden();
+  await finish(page);
+  await page.getByRole('button',{name:'다시 하기',exact:true}).click();
+  await page.getByRole('button',{name:'주간 도전',exact:true}).click();
+  await start(page,'honey');
+  await open.click();await expect(help).toBeVisible();
+  const running=await value();
+  await expect.poll(value).toBeLessThan(running);
+});
+
+test('new arcade recovery can stop local checking without deleting a saved record',async({page})=>{
+  await enter(page,'honey');await page.getByRole('button',{name:'주간 도전',exact:true}).click();
+  const row=await start(page,'honey');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');
+  await page.route('**/arcade/honey/runs/*/chunks',async route=>{
+    if(route.request().postDataJSON().finish){
+      const stored=await route.fetch();
+      expect(stored.ok()).toBe(true);
+      await route.abort();
+    }else await route.continue();
+  });
+  await page.getByRole('button',{name:'게임 메뉴',exact:true}).click();
+  await page.getByRole('button',{name:'기록 저장',exact:true}).click();
+  await expect(page.getByText('기록이 저장됐는지 아직 확인하지 못했어요.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'새 도전',exact:true}).click();
+  await expect(page.getByText('기록 확인을 중단했어요. 이미 저장된 기록은 유지돼요.',{exact:true})).toBeVisible();
+  const saved=await page.request.get('/api/arcade/honey/runs/'+row.id).then(r=>r.json());
+  expect(saved.ended).toBe(true);
+  expect(saved.state.score).toBe(10);
+});

@@ -35,6 +35,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  const [leaders,setLeaders]=useState<Leaders>({week:'',best:null,entries:[]});
  const [help,setHelp]=useState(false),[confirm,setConfirm]=useState(false),[saved,setSaved]=useState(false);
  const [owner,setOwner]=useState('');
+ const refreshGeneration=useRef(0),helpOpen=useRef(false);
  const canvas=useRef<HTMLCanvasElement>(null),helpDialog=useRef<HTMLDialogElement>(null),result=useRef<HTMLDialogElement>(null),exit=useRef<HTMLDialogElement>(null);
  const phaseRef=useRef('intro'),sim=useRef<State>(initial(kind,1)),run=useRef<Run|null>(null),log=useRef<number[][]>([]);
  const art=useRef<Record<string,HTMLImageElement>>({}),held=useRef(0),pulses=useRef<number[]>([]),target=useRef(500),pending=useRef<Pending|null>(null);
@@ -42,13 +43,28 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  const base='/arcade/'+kind,cache='playpop:arcade-pending:'+owner+':'+kind;
  useEffect(()=>{let live=true;void api<Profile>('/me').then(p=>{if(live)setOwner(p.device_id);}).catch(()=>setMessage('계정을 다시 연결해 주세요.'));return()=>{live=false;};},[]);
  function phaseTo(next: string){phaseRef.current=next;setPhaseState(next);}
- async function refresh() {
-  const [a,b]=await Promise.all([api<Summary>(base+'/summary'),api<Leaders>(base+'/leaders?input_mode='+inputMode)]);
-  if(alive.current){setSummary(a);setLeaders(b);}
+ async function refresh(reportError=false) {
+  const generation=++refreshGeneration.current;
+  const latest=()=>alive.current&&generation===refreshGeneration.current;
+  try{
+   const [a,b]=await Promise.all([api<Summary>(base+'/summary'),api<Leaders>(base+'/leaders?input_mode='+inputMode)]);
+   if(latest()){setSummary(a);setLeaders(b);}
+  }catch{
+   if(latest()&&reportError)setMessage('기록을 불러오지 못했어요. 다시 확인해 주세요.');
+  }
  }
- useEffect(()=>{alive.current=true;void refresh().catch(()=>setMessage('기록을 불러오지 못했어요. 다시 확인해 주세요.'));
-  return ()=>{alive.current=false;held.current=0;pulses.current=[];};
- },[inputMode]);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;refreshGeneration.current++;};},[]);
+ useEffect(()=>{void refresh(true);
+  return ()=>{refreshGeneration.current++;held.current=0;pulses.current=[];};
+ },[kind,inputMode]);
+ function changeInputMode(mode: InputMode){
+  if(mode===inputMode)return;
+  refreshGeneration.current++;
+  createId.current=null;
+  setLeaders({week:'',best:null,entries:[]});
+  setMessage('');
+  setInputMode(mode);
+ }
  useEffect(()=>{let live=true;setLoaded(false);setArtFailed(false);
   void loadArt(kind).then(images=>{if(live){art.current=images;setLoaded(true);}}).catch(()=>{if(live)setArtFailed(true);});
   return()=>{live=false;};
@@ -119,7 +135,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const frame=(now: number)=>{
    const dt=Math.min(200,now-last);last=now;
-   if(phaseRef.current==='playing'&&(!document.hidden)){
+   if(phaseRef.current==='playing'&&!document.hidden&&(!helpOpen.current||run.current?.ranked)){
     acc+=dt;
     while(acc>=20&&phaseRef.current==='playing'){
      acc-=20;
@@ -160,15 +176,18 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  }
  const busy=['starting','saving'].includes(phase),intro=phase==='intro'||phase==='starting';
  const upcoming=kind==='blocks'?nextPiece(snapshot):null;
+ function toggleHelp(open: boolean){
+  helpOpen.current=open;held.current=0;pulses.current=[];target.current=sim.current.paddle??500;setHelp(open);
+ }
  function openMenu(){held.current=0;pulses.current=[];if(!run.current?.ranked)phaseTo('paused');setConfirm(true);}
  return <main class={'new-arcade new-'+kind} data-game={kind} data-phase={phase} data-score={snapshot.score} data-steps={snapshot.steps??0}>
   <header class="new-header"><button class="chrome-button new-home" aria-label="게임 로비" onClick={()=>{if(['playing','paused','recover'].includes(phase))openMenu();else onBack();}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
-   <h1>{TITLES[kind]}</h1>{phase==='playing'&&<button class="chrome-button new-menu" aria-label="게임 메뉴" onClick={openMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>}<button class="new-help" aria-label="게임 방법" onClick={()=>{held.current=0;pulses.current=[];setHelp(true);}}><img src="/assets/playpop-rules-icon-v1.png" alt=""/></button></header>
+   <h1>{TITLES[kind]}</h1>{phase==='playing'&&<button class="chrome-button new-menu" aria-label="게임 메뉴" onClick={openMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>}<button class="new-help" aria-label="게임 방법" onClick={()=>toggleHelp(true)}><img src="/assets/playpop-rules-icon-v1.png" alt=""/></button></header>
   {message&&<p class="status-message" role="status">{message}</p>}
   {intro?<section class="new-setup">
    <div class={'new-cover cover-'+kind}>{kind==='honey'?<span class="new-cover-bear"/>:<span class={'new-cover-pieces cover-pieces-'+kind}/>}</div>
    <div class="new-start">
-    <div class="new-switch" role="group" aria-label="조작 방식">{(['keyboard','touch'] as const).map(m=><button class="chrome-button" aria-pressed={inputMode===m} onClick={()=>{createId.current=null;setInputMode(m);}} disabled={busy}>{m==='keyboard'?'PC 키보드':'모바일 터치'}</button>)}</div>
+    <div class="new-switch" role="group" aria-label="조작 방식">{(['keyboard','touch'] as const).map(m=><button class="chrome-button" aria-pressed={inputMode===m} onClick={()=>changeInputMode(m)} disabled={busy}>{m==='keyboard'?'PC 키보드':'모바일 터치'}</button>)}</div>
     <p>{INSTRUCTIONS[kind][inputMode==='keyboard'?0:1]}</p>
     {ITEMS[kind].length>0&&<ul class="new-item-list">{ITEMS[kind].map(([title,description,index])=><li><ArtSprite kind={kind} index={index}/><div><strong>{title}</strong><p>{description}</p></div></li>)}</ul>}
     {kind==='blocks'&&<p>가로줄을 채워 블록을 터뜨리세요. 위까지 쌓이면 끝나요.</p>}
@@ -191,7 +210,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
       {!snapshot.launched&&phase==='playing'&&<button class="orange-button new-launch" aria-label="발사" {...touch(128)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 12 8-12 8z"/></svg></button>}</>}
     </div>}</div>
     {phase==='paused'&&<button class="orange-button" onClick={()=>phaseTo('playing')}>계속하기</button>}
-    {phase==='recover'&&<div class="new-recover"><p>기록은 아직 반영되지 않았어요.</p><button class="orange-button" disabled={sending.current} onClick={()=>void (pending.current?flush():recoverSaved())}>같은 기록 다시 확인</button><button class="chrome-button" onClick={()=>{if(sending.current)return;writeCache(cache,null);pending.current=null;run.current=null;finishing.current=false;phaseTo('intro');setMessage('이전 도전의 저장되지 않은 기록을 취소했어요.');}}>새 도전</button></div>}
+    {phase==='recover'&&<div class="new-recover"><p>기록이 저장됐는지 아직 확인하지 못했어요.</p><button class="orange-button" disabled={sending.current} onClick={()=>void (pending.current?flush():recoverSaved())}>같은 기록 다시 확인</button><button class="chrome-button" onClick={()=>{if(sending.current)return;writeCache(cache,null);pending.current=null;run.current=null;finishing.current=false;phaseTo('intro');setMessage('기록 확인을 중단했어요. 이미 저장된 기록은 유지돼요.');}}>새 도전</button></div>}
     {phase==='saving'&&<p role="status">기록을 확인하고 있어요…</p>}
    </section>}
   {(intro||phase==='result')&&<section class="new-records"><h2>내 앨범</h2><div class="new-album">{Array.from({length:6},(_,i)=><span class={summary.album.includes(i)?'earned':''} aria-label={summary.album.includes(i)?'목표 '+(i+1)+' 달성':'목표 '+(i+1)+' 미달성'}>{summary.album.includes(i)?'★':'☆'}</span>)}</div><p>최고 {summary.best.toLocaleString()}점</p>
@@ -199,10 +218,10 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
    {leaders.entries.length?<ol class="new-leaders">{leaders.entries.map(e=><li class={e.mine?'mine':''}><span>{e.rank}</span><strong>{e.nickname}</strong><span>{e.score.toLocaleString()}점</span></li>)}</ol>:<p>이번 주 첫 기록을 남겨 보세요.</p>}
    {leaders.best!==null&&<p>내 주간 최고 {leaders.best.toLocaleString()}점</p>}
   </section>}
-  <dialog ref={helpDialog} class="retro-dialog new-dialog" aria-labelledby="new-help-title" onCancel={()=>setHelp(false)} onClose={()=>setHelp(false)}><div class="dialog-body"><h2 id="new-help-title">게임 방법</h2><p>{INSTRUCTIONS[kind][inputMode==='keyboard'?0:1]}</p>{kind==='honey'?<><p>곰이 향한 방향으로 올라가요. 계단이 반대로 이어지면 방향을 바꿔 주세요.</p><p>게이지가 바닥나거나 발을 헛디디면 끝나요. 높이 올라가도 감소 속도에는 상한이 있어요.</p></>:kind==='blocks'?<p>가로줄을 채우면 사라져요. 점선은 떨어질 위치예요.</p>:<p>공을 튕겨 벽돌을 모두 깨면 다음 스테이지예요. 모든 공을 놓치면 기회가 하나 줄어요. 총 12스테이지예요.</p>}
+  <dialog ref={helpDialog} class="retro-dialog new-dialog" aria-labelledby="new-help-title" onCancel={()=>toggleHelp(false)} onClose={()=>{if(!helpDialog.current?.open)toggleHelp(false);}}><div class="dialog-body"><h2 id="new-help-title">게임 방법</h2><p>{INSTRUCTIONS[kind][inputMode==='keyboard'?0:1]}</p>{kind==='honey'?<><p>곰이 향한 방향으로 올라가요. 계단이 반대로 이어지면 방향을 바꿔 주세요.</p><p>게이지가 바닥나거나 발을 헛디디면 끝나요. 높이 올라가도 감소 속도에는 상한이 있어요.</p></>:kind==='blocks'?<p>가로줄을 채우면 사라져요. 점선은 떨어질 위치예요.</p>:<p>공을 튕겨 벽돌을 모두 깨면 다음 스테이지예요. 모든 공을 놓치면 기회가 하나 줄어요. 총 12스테이지예요.</p>}
     {ITEMS[kind].map(([title,description,index])=><p class="new-help-item"><ArtSprite kind={kind} index={index}/><span><b>{title}</b> · {description}</span></p>)}
     <p>앨범 목표: {kind==='honey'?'24·75·150·300·600·1,000계단':kind==='blocks'?'1·5·10·20·40·80줄':'1·2·4·6·9·12스테이지 완료'}.</p><AudioControls scene="board"/>
-    <p>주간 도전은 같은 주차·규칙·코스로 진행해요. 광고 부활이나 추가 지급은 없어요. 입력 기록을 서버에서 계산한 뒤 반영해요.</p><button class="orange-button" onClick={()=>setHelp(false)}>확인</button></div></dialog>
+    <p>주간 도전은 같은 주차·규칙·코스로 진행해요. 광고 부활이나 추가 지급은 없어요. 입력 기록을 서버에서 계산한 뒤 반영해요.</p><button class="orange-button" onClick={()=>toggleHelp(false)}>확인</button></div></dialog>
   <dialog ref={result} class="retro-dialog new-dialog" aria-labelledby="new-result-title" onCancel={()=>{setSaved(false);phaseTo('intro');}} onClose={()=>{if(phaseRef.current==='result')phaseTo('intro');}}>
    <div class="dialog-body"><h2 id="new-result-title">{snapshot.won?'모두 완성!':'이번 기록'}</h2><p class="new-result-score">{snapshot.score.toLocaleString()}점</p><p>{saved?(run.current?.ranked?'주간 기록 반영 완료':'내 기록 저장 완료'):'기록 확인 중'}</p><button class="orange-button" onClick={()=>{phaseTo('intro');setMessage('');}}>다시 하기</button><button class="chrome-button" onClick={onBack}>게임 로비</button></div></dialog>
   <dialog ref={exit} class="retro-dialog new-dialog" aria-labelledby="new-exit-title" onCancel={()=>{setConfirm(false);if(phaseRef.current==='paused')phaseTo('playing');}} onClose={()=>setConfirm(false)}><div class="dialog-body"><h2 id="new-exit-title">게임 메뉴</h2><p>{run.current?.ranked?'주간 도전의 시간은 계속 흘러요.':'잠시 쉬었다 이어 할 수 있어요.'}</p><button class="chrome-button" onClick={()=>{setConfirm(false);if(phaseRef.current==='paused')phaseTo('playing');}}>계속하기</button><button class="orange-button" onClick={finish}>기록 저장</button></div></dialog>
