@@ -63,7 +63,7 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8893
         working-directory: frontend
-      - run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/shop.spec.ts e2e/rules.spec.ts e2e/buttons.spec.ts e2e/accessory-fit.spec.ts
+      - run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/shop.spec.ts e2e/rules.spec.ts e2e/buttons.spec.ts e2e/accessory-fit.spec.ts e2e/avatar-clipping.spec.ts
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8892
         working-directory: frontend
@@ -143,7 +143,7 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8897
           PLAYWRIGHT_CATALOG_START: '2026-12-03'
-        run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/shop.spec.ts e2e/rules.spec.ts e2e/buttons.spec.ts e2e/accessory-fit.spec.ts
+        run: npx playwright test e2e/audio.spec.ts e2e/boards.spec.ts e2e/shop.spec.ts e2e/rules.spec.ts e2e/buttons.spec.ts e2e/accessory-fit.spec.ts e2e/avatar-clipping.spec.ts
         working-directory: frontend
       - name: First visit and recovery in a separate catalog namespace
         env:

@@ -163,6 +163,9 @@ test('invite link prefills the code; wrong codes explain; host leaving closes th
   const host = a.page, guest = b.page;
   await openOnline(host, 'reversi');
   const code = await createRoom(host, '내 말 호랑이 범이');
+  const inviteBox = (await host.locator('.room-code-box').boundingBox())!;
+  expect(inviteBox.width).toBeLessThan(560);
+  expect(inviteBox.height).toBeLessThan(85);
   await host.getByRole('button', { name: '링크 복사' }).click();
   const link = await host.evaluate(() => navigator.clipboard.readText());
   expect(link).toBe(`${baseURL}/?game=reversi&room=${code}`);

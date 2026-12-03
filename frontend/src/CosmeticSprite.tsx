@@ -11,6 +11,6 @@ export function CosmeticSprite({ atlas, index, columns, rows, x = 0, y = 0, widt
   return <svg x={x} y={y} width={width} height={height} viewBox={`${col+(half === 1 ? .5 : 0)} ${row} ${half === undefined ? 1 : .5} 1`}
     aria-hidden="true" overflow="hidden" preserveAspectRatio={stretch ? 'none' : 'xMidYMid meet'}>
     <defs><clipPath id={clip} clipPathUnits="userSpaceOnUse"><rect x={left} y={row} width={span} height={1} /></clipPath></defs>
-    <g clipPath={`url(#${clip})`}><image href={`/assets/${atlas}.png`} width={columns} height={rows} preserveAspectRatio="none" /></g>
+    <g clip-path={`url(#${clip})`}><image href={`/assets/${atlas}.png`} width={columns} height={rows} preserveAspectRatio="none" /></g>
   </svg>;
 }

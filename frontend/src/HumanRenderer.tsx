@@ -50,7 +50,7 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
     // region towards that waist while keeping its ankle anchor unchanged.
     const scaleY = part === 'bottom' && top < 0 ? 1.11 : 1;
     const offsetY = part === 'bottom' && top < 0 ? 446*(1-scaleY) : 0;
-    return <g clipPath={`url(#worn-${part}-${id})`} mask={`url(#hands-${id})`}>
+    return <g clip-path={`url(#worn-${part}-${id})`} mask={`url(#hands-${id})`}>
       <image href="/assets/worn-outfits-v2.png" x={-col*512-[38,19,0,-19,-38][col]} y={(-sourceRow*512+8)*scaleY+offsetY} width={2560} height={1536*scaleY} preserveAspectRatio="none" />
     </g>;
   };
@@ -82,11 +82,11 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
       <CosmeticSprite atlas="accessories-v1" index={held} columns={6} rows={4} x={332} y={78} width={142} height={205} /></g>}
     {held === 22 && <g class="held-behind-hand"><CosmeticSprite atlas="accessories-v1" index={held} columns={6} rows={4} x={324} y={236} width={100} height={150} /></g>}
     {held === 23 && <g class="held-behind-hand"><CosmeticSprite atlas="accessories-v1" index={held} columns={6} rows={4} x={326} y={324} width={100} /></g>}
-    {scarf >= 0 && <g class="neckwear-back" clipPath={`url(#neck-back-${id})`}><CosmeticSprite atlas="accessories-v1" index={scarf} columns={6} rows={4} x={194} y={neckY} width={124} /></g>}
-    <g mask={`url(#base-clothes-${id})`}><g clipPath={`url(#body-${id})`} mask={`url(#hands-${id})`}><image {...image} />
-      {look.hair_color !== 'natural' && <g clipPath={`url(#hair-${id})`} mask={`url(#hair-face-${id})`}><image {...image} filter={`url(#dye-${id})`} /></g>}</g>
+    {scarf >= 0 && <g class="neckwear-back" clip-path={`url(#neck-back-${id})`}><CosmeticSprite atlas="accessories-v1" index={scarf} columns={6} rows={4} x={194} y={neckY} width={124} /></g>}
+    <g mask={`url(#base-clothes-${id})`}><g clip-path={`url(#body-${id})`} mask={`url(#hands-${id})`}><image {...image} />
+      {look.hair_color !== 'natural' && <g clip-path={`url(#hair-${id})`} mask={`url(#hair-face-${id})`}><image {...image} filter={`url(#dye-${id})`} /></g>}</g>
     </g>
-    {top >= 0 && gender === 'female' && index > 0 && <g clipPath={`url(#trailing-hair-${id})`}><image {...image} filter={look.hair_color === 'natural' ? undefined : `url(#dye-${id})`} /></g>}
+    {top >= 0 && gender === 'female' && index > 0 && <g clip-path={`url(#trailing-hair-${id})`}><image {...image} filter={look.hair_color === 'natural' ? undefined : `url(#dye-${id})`} /></g>}
     {bottom >= 0 && worn('bottom', bottom)}
     {top >= 0 && worn('top', top)}
     {shoes >= 0 && worn('shoes', shoes)}
@@ -101,7 +101,7 @@ export function HumanAvatar({ look: supplied, className = '', label = true }: {
         <g transform="rotate(-10 340 332)"><CosmeticSprite atlas="accessories-v1" index={gloves} columns={6} rows={4} x={322} y={gloveY} width={40} height={gloveHeight} half={0} /></g>
       </g>}
     </g>
-    {scarf >= 0 && <g class="neckwear-front" clipPath={`url(#neck-front-${id})`}><CosmeticSprite atlas="accessories-v1" index={scarf} columns={6} rows={4} x={194} y={neckY} width={124} /></g>}
+    {scarf >= 0 && <g class="neckwear-front" clip-path={`url(#neck-front-${id})`}><CosmeticSprite atlas="accessories-v1" index={scarf} columns={6} rows={4} x={194} y={neckY} width={124} /></g>}
     {glasses >= 0 && <g class="worn-eyewear"><CosmeticSprite atlas="accessories-v1" index={glasses} columns={6} rows={4} x={164} y={glassesY} width={184} /></g>}
     {hat >= 0 && <CosmeticSprite atlas="zodiac-hats-v1" index={hat} columns={4} rows={3} x={(512-hatSize)/2} y={hatY} width={hatSize} height={hatSize} />}
   </svg>;
