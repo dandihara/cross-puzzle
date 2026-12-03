@@ -407,6 +407,27 @@ test('crossing square asks numbered across/down choices, then opens clue with an
   await expect(page.getByLabel('선택한 낱말의 정답')).toBeFocused();
   await page.getByLabel('선택한 낱말의 정답').press('Escape');
   await expect(page.locator('.answer-popover')).toHaveCount(0);
+  await page.getByRole('button', { name: new RegExp(`^${Math.floor(cell/9)+1}행 ${cell%9+1}열`) }).click();
+  await page.locator('.crossing-choices').getByRole('button', { name: new RegExp(`^${w.number}번 ${w.direction === 'across' ? '가로' : '세로'}`) }).click();
+  await page.getByLabel('선택한 낱말의 정답').fill(w.answer);
+  await page.getByLabel('선택한 낱말의 정답').press('Enter');
+  await expect(page.locator('.answer-popover')).toHaveCount(0);
+  const solvedClue = page.locator('.clue.done-clue').filter({ hasText: w.clue });
+  await page.getByRole('tab', { name: w.direction === 'across' ? '가로' : '세로', exact: true }).click();
+  await expect(solvedClue.locator('b')).toContainText('✓');
+  const remaining = choices[1];
+  await page.getByRole('button', { name: new RegExp(`^${Math.floor(cell/9)+1}행 ${cell%9+1}열`) }).click();
+  await expect(page.locator('.crossing-choices')).toHaveCount(0);
+  await expect(page.locator('.answer-popover .active-clue')).toHaveText(remaining.clue);
+  await page.getByLabel('선택한 낱말의 정답').press('Escape');
+  await page.reload();
+  await page.locator('.cabinet-crossword button').click();
+  await enterStage(page);
+  await page.getByRole('tab', { name: w.direction === 'across' ? '가로' : '세로', exact: true }).click();
+  await expect(page.locator('.clue.done-clue').filter({ hasText: w.clue }).locator('b')).toContainText('✓');
+  await page.getByRole('button', { name: new RegExp(`^${Math.floor(cell/9)+1}행 ${cell%9+1}열`) }).click();
+  await expect(page.locator('.crossing-choices')).toHaveCount(0);
+  await expect(page.locator('.answer-popover .active-clue')).toHaveText(remaining.clue);
 });
 
 test('reading text stays large and layout fits narrow phones and tablets', async ({ page }) => {

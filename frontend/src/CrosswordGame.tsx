@@ -334,8 +334,10 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
   function clickCell(cell: number) {
     if (!puzzle || ended) return;
     const candidates = wordsAtCell(puzzle.words, cell);
+    const unsolved = candidates.filter(candidate => !current.current?.solved.includes(candidate.id));
     setCursor(cell);
-    if (candidates.length > 1) setPopup({ cell, choosing: true });
+    if (unsolved.length === 1) selectWord(unsolved[0], cell, current.current, true);
+    else if (candidates.length > 1) setPopup({ cell, choosing: true });
     else if (candidates[0]) selectWord(candidates[0], cell, current.current, true);
   }
 
@@ -472,7 +474,7 @@ export default function CrosswordGame({ onBack, onProfileChange, attempt, initia
               <div class="panel-heading"><h2>문제</h2></div>
               <div class="direction-tabs" role="tablist" aria-label="문제 방향"><button role="tab" aria-selected={direction === 'across'} class={direction === 'across' ? 'on' : ''} onClick={() => setDirection('across')}>가로</button><button role="tab" aria-selected={direction === 'down'} class={direction === 'down' ? 'on' : ''} onClick={() => setDirection('down')}>세로</button></div>
               <div class="clue-list" role="tabpanel" aria-label={direction === 'across' ? '가로' : '세로'}>
-                {puzzle.words.filter(w => w.direction === direction).map(w => <button key={w.id} class={`clue ${selected === w.id ? 'active-clue-row' : ''} ${progress.solved.includes(w.id) ? 'done-clue' : ''}`} onClick={() => selectWord(w, undefined, current.current, true)} aria-pressed={selected === w.id}><b>{w.number}</b><span>{w.clue}<small>{progress.initials[w.id] ? `초성 ${progress.initials[w.id]} · ` : ''}{w.length}글자{progress.solved.includes(w.id) ? ' · 정답 ✓' : ''}</small></span></button>)}
+                {puzzle.words.filter(w => w.direction === direction).map(w => <button key={w.id} class={`clue ${selected === w.id ? 'active-clue-row' : ''} ${progress.solved.includes(w.id) ? 'done-clue' : ''}`} onClick={() => selectWord(w, undefined, current.current, true)} aria-pressed={selected === w.id}><b>{progress.solved.includes(w.id) ? '✓ ' : ''}{w.number}</b><span>{w.clue}<small>{progress.initials[w.id] ? `초성 ${progress.initials[w.id]} · ` : ''}{w.length}글자{progress.solved.includes(w.id) ? ' · 정답 ✓' : ''}</small></span></button>)}
               </div>
               <div class="tip-box"><b>★ 한판 꿀팁</b><p>교차하는 글자가 힌트예요.<br />아는 낱말부터 차근차근!</p></div>
             </aside>
