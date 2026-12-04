@@ -102,6 +102,64 @@ test('new arcade chunk response loss reuses the same verified input',async({page
   expect(await page.request.get('/api/arcade/honey/leaders').then(r=>r.json()).then(r=>r.best)).toBe(10);
 });
 
+test('new arcade landscape blocks keep a readable board beside reachable controls',async({page,browserName})=>{
+  await enter(page,'blocks',true);
+  await page.setViewportSize({width:568,height:320});
+  const row=await start(page,'blocks');
+  const canvas=page.locator('.new-canvas');
+  const box=await canvas.boundingBox();
+  // The 600x840 canvas uses object-fit: contain; its CSS box alone can hide a tiny board.
+  const scale=Math.min(box!.width/600,box!.height/840);
+  await test.info().attach('board-geometry',{body:JSON.stringify({canvas:box,board:{width:440*scale,height:792*scale},cell:44*scale}),contentType:'application/json'});
+  expect(44*scale).toBeGreaterThanOrEqual(10);
+  for(const button of await page.locator('.new-touch button').all()){
+    const r=(await button.boundingBox())!;
+    expect(r.width).toBeGreaterThanOrEqual(44);expect(r.height).toBeGreaterThanOrEqual(44);
+    expect(r.x).toBeGreaterThanOrEqual(0);expect(r.y).toBeGreaterThanOrEqual(0);
+    expect(r.x+r.width).toBeLessThanOrEqual(568);expect(r.y+r.height).toBeLessThanOrEqual(320);
+    expect(r.x).toBeGreaterThanOrEqual(box!.x+box!.width);
+  }
+  expect(box!.y+box!.height).toBeLessThanOrEqual(320);
+  const score=page.locator('.new-hud strong');
+  expect(await score.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+  await page.getByRole('button',{name:'회전',exact:true}).tap();await page.waitForTimeout(150);
+  await page.getByRole('button',{name:'낙하',exact:true}).tap();await page.waitForTimeout(150);
+  await page.screenshot({path:'../.local/screens/blocks-landscape-'+browserName+'.png'});
+  for(const viewport of [{width:390,height:844},{width:1440,height:1100}]){
+    await page.setViewportSize(viewport);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const portrait=await canvas.boundingBox();
+    expect(44*Math.min(portrait!.width/600,portrait!.height/840)).toBeGreaterThanOrEqual(10);
+    await page.screenshot({path:`../.local/screens/blocks-layout-${viewport.width}-${browserName}.png`});
+  }
+  await finish(page);
+  const ended=await page.request.get('/api/arcade/blocks/runs/'+row.id).then(r=>r.json());
+  expect(ended.ended).toBe(true);expect(ended.state.board.filter(Boolean)).toHaveLength(4);
+});
+
+test('new arcade bricks paddle target stays at least 44px and separate from launch',async({page,browserName})=>{
+  await enter(page,'bricks',true);const row=await start(page,'bricks');
+  for(const viewport of [{width:568,height:320},{width:390,height:844},{width:1440,height:1100}]){
+    await page.setViewportSize(viewport);
+    const slider=page.getByRole('slider',{name:'패들 이동'});
+    const r=(await slider.boundingBox())!,launch=(await page.getByRole('button',{name:'발사',exact:true}).boundingBox())!;
+    await test.info().attach('touch-geometry-'+viewport.width,{body:JSON.stringify({viewport,slider:r,launch}),contentType:'application/json'});
+    expect(r.height).toBeGreaterThanOrEqual(44);expect(r.width).toBeGreaterThanOrEqual(44);
+    expect(r.x+r.width+12).toBeLessThanOrEqual(launch.x+1);
+    expect(r.y).toBeGreaterThanOrEqual(0);expect(r.y+r.height).toBeLessThanOrEqual(viewport.height);
+    await page.touchscreen.tap(r.x+r.width*.3,r.y+r.height/2);
+    await expect(slider).toHaveAttribute('aria-valuenow',/^(2\d\d|3\d\d)$/);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.screenshot({path:`../.local/screens/bricks-target-${viewport.width}-${browserName}.png`});
+  }
+  await page.setViewportSize({width:568,height:320});
+  await page.getByRole('button',{name:'발사',exact:true}).tap();
+  await expect(page.getByRole('button',{name:'발사',exact:true})).toHaveCount(0);
+  await finish(page);
+  const ended=await page.request.get('/api/arcade/bricks/runs/'+row.id).then(r=>r.json());
+  expect(ended.ended).toBe(true);expect(ended.state.launched).toBe(true);
+});
+
 test('new arcade ignores a delayed leaderboard from the previous input mode',async({page})=>{
   let markKeyboard!:()=>void, releaseKeyboard!:()=>void;
   const keyboardStarted=new Promise<void>(resolve=>{markKeyboard=resolve;});
