@@ -1,6 +1,38 @@
 import { test, expect } from './fixtures';
 import fs from 'node:fs';
 
+test('clothing item cards show garments alone and keep equipment on save', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '코디샵', exact: true }).first().click();
+  const dialog = page.locator('.wardrobe-dialog');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const [category, count] of [['상의', 19], ['하의', 16], ['신발', 16]] as const) {
+      await dialog.getByRole('navigation', { name: '코디샵 분류' }).getByRole('button', { name: category, exact: true }).click();
+      await expect(dialog.locator('.shop-items button')).toHaveCount(count);
+      await expect(dialog.locator('.shop-items .human-avatar')).toHaveCount(0);
+      await expect(dialog.locator('.shop-items button>svg')).toHaveCount(count);
+      expect(await dialog.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+      await dialog.locator('.shop-items').screenshot({ path: `../.local/screens/clothing-only-${category}-${width}.png` });
+      await dialog.locator('.shop-items button').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await dialog.locator('.shop-items button').first().screenshot({ path: `../.local/screens/clothing-only-first-${category}-${width}.png` });
+    }
+  }
+  await dialog.getByRole('button', { name: '상의', exact: true }).click();
+  await dialog.getByRole('button', { name: '소다 반팔', exact: true }).click();
+  await dialog.getByRole('button', { name: '하의', exact: true }).click();
+  await dialog.getByRole('button', { name: '기본 네이비 반바지', exact: true }).click();
+  await dialog.getByRole('button', { name: '신발', exact: true }).click();
+  await dialog.getByRole('button', { name: '기본 흰 운동화', exact: true }).click();
+  await expect(dialog.locator('.wardrobe-preview>.human-avatar')).toHaveAttribute('data-outfit', 'sky');
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  await page.reload();
+  await expect(page.locator('.hero-avatar')).toHaveAttribute('data-outfit', 'sky');
+  await expect(page.locator('.hero-avatar')).toHaveAttribute('data-bottom', 'navy-shorts');
+  await expect(page.locator('.hero-avatar')).toHaveAttribute('data-shoes', 'white-sneakers');
+});
+
 test('fifteen fashion looks, separate zodiac hats, accessories and dye stay equipped across games', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 2000 });
   await page.goto('/');

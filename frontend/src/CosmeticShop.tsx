@@ -2,6 +2,7 @@ import { useId, useState } from 'preact/hooks';
 import { AVATARS } from './avatars';
 import { HumanAvatar, accessoryIndex } from './HumanRenderer';
 import { CosmeticSprite } from './CosmeticSprite';
+import { BasicClothingPreview } from './BasicClothingPreview';
 import { ACCESSORIES, DEFAULT_LOOK, DYES, FASHIONS, HAIRS, OUTFITS, fashionLook, pickLook } from './cosmetics';
 import type { AccessorySlot, HumanLook } from './cosmetics';
 
@@ -27,7 +28,7 @@ export function HumanCustomizer({ value, onChange, disabled = false }: { value: 
     {clothing && <section aria-label={`${CATEGORIES.find(item => item.id === category)?.name} 아이템`}><div class="shop-items">
       {(clothing === 'outfit' ? OUTFITS : [{ id: DEFAULT_LOOK[clothing], name: clothing === 'bottom' ? '기본 네이비 반바지' : '기본 흰 운동화' }]).map(item =>
         <button type="button" key={item.id} disabled={disabled} aria-pressed={look[clothing] === item.id} onClick={() => equip(clothing, item.id as HumanLook[typeof clothing])}>
-          <HumanAvatar look={{ ...look, [clothing]: item.id }} label={false} /><b>{item.name}</b></button>)}
+          <BasicClothingPreview slot={clothing} item={item.id} /><b>{item.name}</b></button>)}
       {FASHIONS.map((item, index) => <button type="button" key={item.id} disabled={disabled} aria-pressed={look[clothing] === item.id} onClick={() => equip(clothing, item.id)}>
         <CosmeticSprite atlas={`fashion-${clothing === 'outfit' ? 'tops' : clothing === 'bottom' ? 'bottoms' : 'shoes'}-v1`} index={index} columns={5} rows={3} /><b>{item.name}</b><small>{item.mood}</small></button>)}
     </div></section>}
