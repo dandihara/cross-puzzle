@@ -7,6 +7,22 @@ async function open(page: import('@playwright/test').Page, kind: string) {
   await expect(page.getByRole('button', { name: '게임 시작' })).toBeEnabled();
 }
 
+async function reenterFinished(page: import('@playwright/test').Page, kind: string) {
+  const old=await page.request.get(`/api/games/${kind}/current?mode=local`).then(r=>r.json());
+  expect(old.status).toBe('finished');
+  await page.getByRole('dialog',{name:'대국 결과'}).getByRole('button',{name:'게임 로비',exact:true}).click();
+  await open(page,kind);
+  await expect(page.locator('.match-setup')).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'대국 결과'})).not.toBeVisible();
+  await page.screenshot({path:`../.local/screens/${kind}-finished-reentry-${page.context().browser()!.browserType().name()}.png`,fullPage:true});
+  const saved=await page.request.get(`/api/games/${kind}/matches/${old.id}`).then(r=>r.json());
+  expect(saved).toEqual(old);
+  await page.getByRole('button',{name:'게임 시작',exact:true}).click();
+  await expect(page.locator('.game-board')).toBeVisible();
+  const next=await page.request.get(`/api/games/${kind}/current?mode=local`).then(r=>r.json());
+  expect(next.id).not.toBe(old.id);expect(next.status).toBe('playing');
+}
+
 test('local Gomoku chooses two face skins, resumes and wins a real five', async ({ page }) => {
   await open(page, 'gomoku');
   await expect(page.locator('.piece-options button')).toHaveCount(24);
@@ -19,6 +35,8 @@ test('local Gomoku chooses two face skins, resumes and wins a real five', async 
   for (let i = 0; i < sequence.length; i++) {
     const [r,c] = sequence[i];
     await page.getByRole('gridcell', { name: new RegExp(`^${r}행 ${c}열 빈 칸`) }).click();
+    const touchConfirm=page.locator('.gomoku-touch-actions').getByRole('button',{name:'착수',exact:true});
+    if(await touchConfirm.isVisible())await touchConfirm.click();
     await expect(page.locator('.game-board .piece-stone')).toHaveCount(i+1);
     if (i === 3) {
       await page.reload();
@@ -36,6 +54,7 @@ test('local Gomoku chooses two face skins, resumes and wins a real five', async 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: '../.local/screens/gomoku-mobile.png', fullPage: true });
+  await reenterFinished(page,'gomoku');
 });
 
 test('Othello legal moves flip faces and the whole local game finishes', async ({ page }) => {
@@ -58,6 +77,7 @@ test('Othello legal moves flip faces and the whole local game finishes', async (
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: '../.local/screens/reversi-mobile.png', fullPage: true });
+  await reenterFinished(page,'reversi');
 });
 
 test.describe('Gomoku touch confirmation', () => {

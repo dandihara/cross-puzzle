@@ -92,7 +92,7 @@ export default function BoardGame({ kind, onBack, onProfileChange, invite }: Gam
         setMode(previousMode);
         if (previousMode === 'online') return;
         const previous = await api<State | null>(`${base}/current?mode=${previousMode}`);
-        if (live && previous) { setState(previous); setSetup(false); }
+        if (live && previous) { setState(previous); setSetup(previous.status !== 'playing' && !uncertain); }
       } catch { if (live) setMessage('대국을 불러오지 못했어요. 로비로 돌아가 다시 연결해 주세요.'); }
       finally { if (live) setBusy(false); }
     })();

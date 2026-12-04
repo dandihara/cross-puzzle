@@ -57,7 +57,15 @@ test('hint stock survives a clear, the next stage and reload', async ({ page }) 
     await page.getByLabel('선택한 낱말의 정답').press('Enter');
     await expect(page.locator('.answer-popover')).toHaveCount(0);
   }
-  await page.getByRole('button', { name: '다음 스테이지', exact: true }).click();
+  const ended=await page.locator('.arcade').getAttribute('data-attempt');
+  const saved=await page.request.get('/api/games/crossword/attempts/'+ended).then(r=>r.json());
+  expect(saved.progress.completed).toBe(true);
+  await page.reload();await page.locator('.cabinet-crossword button').click();
+  await expect(page.locator('.stage-grid')).toBeVisible();
+  await page.screenshot({path:`../.local/screens/crossword-finished-reentry-${page.context().browser()!.browserType().name()}.png`,fullPage:true});
+  await expect(page.getByRole('dialog',{name:'스테이지 클리어'})).not.toBeVisible();
+  expect(await page.request.get('/api/games/crossword/attempts/'+ended).then(r=>r.json())).toEqual(saved);
+  await page.getByRole('button',{name:'스테이지 2',exact:true}).click();
   await expect(page.locator('.arcade')).toHaveAttribute('data-stage', '2');
   await expect(page.getByRole('button', { name: /초성 보기/ })).toContainText('×1');
   await page.reload();
