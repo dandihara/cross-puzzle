@@ -10,7 +10,7 @@ Firebase 프로젝트 `moon-play-77fcc`의 Standard `(default)` DB는 `asia-nort
 
 | 서버 환경변수 | 용도 |
 |---|---|
-| `APP_ORIGIN` | 정확한 운영 HTTPS origin; 다른 출처의 변경 요청 차단 |
+| `APP_ORIGIN` | 명시한 정확한 origin 우선. Preview에서 미설정 시에만 검증된 `VERCEL_URL`에 `https://`를 붙임; 운영·로컬은 기존 명시 설정 필수 |
 | `NATMAL_STORAGE=firestore` | 영속 Firestore 선택 |
 | `FIREBASE_PROJECT_ID` | Firebase 프로젝트 식별 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Vercel Secret; 프런트 번들·Git에 포함하지 않음 |
@@ -19,6 +19,10 @@ Firebase 프로젝트 `moon-play-77fcc`의 Standard `(default)` DB는 `asia-nort
 미리보기는 별도 정확한 `APP_ORIGIN`과 데이터 영역을 설정한 뒤 배포한다. 운영 origin을 넓게 허용하거나 운영 이용자 데이터를 미리보기에서 쓰지 않는다. 같은 Firebase 프로젝트의 서버 자격 증명을 쓰더라도 해당 미리보기 데이터만 생성하며, 클라이언트에는 자격 증명을 전달하지 않는다.
 
 Vercel의 [시스템 환경변수](https://vercel.com/docs/environment-variables/system-environment-variables) `VERCEL_ENV=preview`에서는 namespace가 없거나 위 형식에 맞지 않으면 자격 처리·DB 클라이언트 생성 전에 기동을 거부한다. QA 후보마다 새 테스트 namespace를 지정하고 재사용 여부를 배포 담당자가 확인한다. 형식 검사는 후보별 고유성을 자동 증명하거나 서버 자격 증명의 IAM 권한을 축소하지 않는다.
+
+Firestore 앱 origin 우선순위는 함수의 명시 인자 → 비어 있지 않은 `APP_ORIGIN` → Preview에 한정한 시스템 `VERCEL_URL`이다. 마지막 경로는 단일 DNS label(1~63자)의 `*.vercel.app` hostname만 허용하고 정확히 `https://HOST`를 사용한다. 경로·포트·scheme·와일드카드·여러 host·외부 도메인·하위 도메인 중첩은 거부한다. 누락/오류 시 DB 초기화 전에 기동 실패하며 운영 URL로 폴백하지 않는다. 요청 Host, X-Forwarded-Host, Origin과 VERCEL_PROJECT_PRODUCTION_URL은 설정값 생성에 사용하지 않는다. 기존 명시 APP_ORIGIN이 있으면 자동 URL보다 우선하므로 배포 담당자는 Preview에 운영 APP_ORIGIN을 물려주지 않아야 한다.
+
+공식 문서는 VERCEL_URL이 build/runtime에 제공되는 scheme 없는 배포 도메인임을 명시하지만 Standard Deployment Protection과 함께 사용할 수 없다고도 안내한다. 보호 방식에 따라 시스템 값이 제공되지 않으면 이 경로는 실패하며, 보호를 해제/우회하거나 별칭을 자동 추가하지 않는다. 실제 프로젝트의 시스템 환경변수 노출·보호 호환성은 배포 담당자의 별도 확인 대상이다.
 
 Sonilo 키는 배포 환경에 필요하지 않습니다. WAV를 정적으로 제공합니다. CLI의 로컬 OIDC 파일도 Git에서 제외합니다. 자동 preview 도메인을 운영 API의 origin으로 임의 허용하지 않습니다.
 
