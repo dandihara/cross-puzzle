@@ -14,9 +14,11 @@ Firebase 프로젝트 `moon-play-77fcc`의 Standard `(default)` DB는 `asia-nort
 | `NATMAL_STORAGE=firestore` | 영속 Firestore 선택 |
 | `FIREBASE_PROJECT_ID` | Firebase 프로젝트 식별 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Vercel Secret; 프런트 번들·Git에 포함하지 않음 |
-| `FIRESTORE_NAMESPACE` | 선택 사항. 미리보기는 `cross_puzzle_test_…`의 별도 영역을 사용하며 미설정 운영 기본값은 `cross_puzzle_v1` 유지 |
+| `FIRESTORE_NAMESPACE` | `VERCEL_ENV=preview`에서는 `cross_puzzle_test_…` 형식의 명시적 값 필수. 운영·비-Preview 기본값은 `cross_puzzle_v1` 유지 |
 
 미리보기는 별도 정확한 `APP_ORIGIN`과 데이터 영역을 설정한 뒤 배포한다. 운영 origin을 넓게 허용하거나 운영 이용자 데이터를 미리보기에서 쓰지 않는다. 같은 Firebase 프로젝트의 서버 자격 증명을 쓰더라도 해당 미리보기 데이터만 생성하며, 클라이언트에는 자격 증명을 전달하지 않는다.
+
+Vercel의 [시스템 환경변수](https://vercel.com/docs/environment-variables/system-environment-variables) `VERCEL_ENV=preview`에서는 namespace가 없거나 위 형식에 맞지 않으면 자격 처리·DB 클라이언트 생성 전에 기동을 거부한다. QA 후보마다 새 테스트 namespace를 지정하고 재사용 여부를 배포 담당자가 확인한다. 형식 검사는 후보별 고유성을 자동 증명하거나 서버 자격 증명의 IAM 권한을 축소하지 않는다.
 
 Sonilo 키는 배포 환경에 필요하지 않습니다. WAV를 정적으로 제공합니다. CLI의 로컬 OIDC 파일도 Git에서 제외합니다. 자동 preview 도메인을 운영 API의 origin으로 임의 허용하지 않습니다.
 

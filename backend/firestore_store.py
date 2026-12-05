@@ -133,6 +133,13 @@ def profile_from_record(device, record, today):
 
 
 def configured_store():
+    namespace = os.environ.get('FIRESTORE_NAMESPACE', 'cross_puzzle_v1')
+    if os.environ.get('VERCEL_ENV') == 'preview' and not re.fullmatch(
+        r'cross_puzzle_test_[a-zA-Z0-9_-]+', namespace
+    ):
+        # Fail before credential parsing/client creation: Preview must never inherit
+        # the production default, even when it uses the same Firebase project.
+        raise RuntimeError('Vercel Preview requires an explicit cross_puzzle_test_ namespace.')
     project = os.environ.get('FIREBASE_PROJECT_ID', '')
     if not project:
         raise RuntimeError('FIREBASE_PROJECT_ID is required for durable Firestore storage.')
@@ -154,4 +161,4 @@ def configured_store():
         else:
             # Local ADC or Google workload identity is supported; credentials never go to the client.
             client = firestore.Client(project=project)
-    return FirestoreStore(client, os.environ.get('FIRESTORE_NAMESPACE', 'cross_puzzle_v1'))
+    return FirestoreStore(client, namespace)
