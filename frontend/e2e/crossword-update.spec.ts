@@ -1,7 +1,5 @@
 import { test, expect } from './fixtures';
-import fs from 'node:fs';
-
-const catalog = JSON.parse(fs.readFileSync('../backend/data/stage-catalog-v2.json', 'utf8'));
+import { currentStageWords } from './stage-words';
 async function play(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.locator('.cabinet-crossword button').click();
@@ -22,7 +20,8 @@ test('Korean-only answers, uncluttered clues and joined stage header work on des
   await expect(page.getByRole('heading', { name: '낱말판', exact: true })).toHaveCount(0);
   await expect(page.locator('.tip-box,.reward-note,.board-caption')).toHaveCount(0);
   await expect(page.locator('.clue-list')).not.toContainText(/\d+글자/);
-  const word = catalog.stages[0].words[0];
+  const word = (await currentStageWords(page))[0];
+  await page.getByRole('tab', { name: word.direction === 'across' ? '가로' : '세로', exact: true }).click();
   await page.locator('.clue-list .clue').filter({ hasText: word.clue }).click();
   const input = page.getByLabel('선택한 낱말의 정답');
   await input.pressSequentially('abcXYZ123');
@@ -45,8 +44,9 @@ test('Korean-only answers, uncluttered clues and joined stage header work on des
 
 test('hint stock survives a clear, the next stage and reload', async ({ page }) => {
   await play(page);
-  const words = catalog.stages[0].words;
+  const words = await currentStageWords(page);
   const first = words[0];
+  await page.getByRole('tab', { name: first.direction === 'across' ? '가로' : '세로', exact: true }).click();
   await page.locator('.clue-list .clue').filter({ hasText: first.clue }).click();
   await page.getByRole('button', { name: /초성 보기/ }).click();
   await expect(page.getByRole('button', { name: /초성 보기/ })).toContainText('×1');

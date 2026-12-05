@@ -1,10 +1,10 @@
 import { test, expect } from './fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
+import { currentStageWords } from './stage-words';
 
 const out = path.resolve('../.local/screens');
 fs.mkdirSync(out, { recursive: true });
-const catalog = JSON.parse(fs.readFileSync('../backend/data/stage-catalog-v1.json', 'utf8'));
 const base = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8891';
 async function enterStage(page: import('@playwright/test').Page) {
   await expect(page.locator('.stage-card, .arcade')).not.toHaveCount(0);
@@ -13,8 +13,7 @@ async function enterStage(page: import('@playwright/test').Page) {
 }
 async function todayWords(page: import('@playwright/test').Page) {
   const date = await page.locator('.arcade').getAttribute('data-attempt');
-  const stage = Number(await page.locator('.arcade').getAttribute('data-stage'));
-  return { date, words: catalog.stages[stage-1].words };
+  return { date, words: await currentStageWords(page) };
 }
 async function getProgress(page: import('@playwright/test').Page, id: string | null) {
   return page.request.get(`/api/games/crossword/attempts/${id}`).then(r => r.json()).then(r => r.progress);

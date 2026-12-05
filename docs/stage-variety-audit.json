@@ -1,0 +1,427 @@
+{
+  "version": "stage-variants-v1",
+  "users": 128,
+  "stages_per_user": 60,
+  "cohort_ids": "cohort-000..cohort-127",
+  "pools": {
+    "0:6": 64,
+    "0:7": 64,
+    "0:8": 64,
+    "1:10": 64,
+    "1:8": 64,
+    "1:9": 64,
+    "2:10": 64,
+    "2:11": 64,
+    "2:12": 64,
+    "2:13": 64,
+    "2:14": 64
+  },
+  "total_variants": 704,
+  "source_vocabulary": 404,
+  "used_vocabulary": 372,
+  "unannotated_source_answers": [],
+  "baseline": {
+    "unique_answers": 204,
+    "word_occurrences": 654,
+    "max_occurrences_per_answer": 20,
+    "recent_three_overlap": 253,
+    "max_adjacent_overlap": 9,
+    "duplicate_answer_sets": 0
+  },
+  "players": {
+    "unique_answers": {
+      "min": 228,
+      "max": 256,
+      "mean": 239.40625
+    },
+    "word_occurrences": {
+      "min": 654,
+      "max": 654,
+      "mean": 654.0
+    },
+    "max_occurrences_per_answer": {
+      "min": 9,
+      "max": 10,
+      "mean": 9.734375
+    },
+    "recent_three_overlap": {
+      "min": 39,
+      "max": 75,
+      "mean": 56.9921875
+    },
+    "max_adjacent_overlap": {
+      "min": 1,
+      "max": 2,
+      "mean": 1.8359375
+    },
+    "duplicate_answer_sets": {
+      "min": 0,
+      "max": 0,
+      "mean": 0.0
+    }
+  },
+  "per_stage_collisions": [
+    {
+      "stage": 1,
+      "distinct_assignments": 54,
+      "collision_pairs": 143,
+      "pair_collision_rate": 0.017593503937007874
+    },
+    {
+      "stage": 2,
+      "distinct_assignments": 59,
+      "collision_pairs": 111,
+      "pair_collision_rate": 0.013656496062992126
+    },
+    {
+      "stage": 3,
+      "distinct_assignments": 58,
+      "collision_pairs": 109,
+      "pair_collision_rate": 0.013410433070866142
+    },
+    {
+      "stage": 4,
+      "distinct_assignments": 53,
+      "collision_pairs": 129,
+      "pair_collision_rate": 0.015871062992125984
+    },
+    {
+      "stage": 5,
+      "distinct_assignments": 53,
+      "collision_pairs": 145,
+      "pair_collision_rate": 0.017839566929133858
+    },
+    {
+      "stage": 6,
+      "distinct_assignments": 50,
+      "collision_pairs": 156,
+      "pair_collision_rate": 0.019192913385826772
+    },
+    {
+      "stage": 7,
+      "distinct_assignments": 53,
+      "collision_pairs": 140,
+      "pair_collision_rate": 0.0172244094488189
+    },
+    {
+      "stage": 8,
+      "distinct_assignments": 54,
+      "collision_pairs": 138,
+      "pair_collision_rate": 0.016978346456692914
+    },
+    {
+      "stage": 9,
+      "distinct_assignments": 53,
+      "collision_pairs": 143,
+      "pair_collision_rate": 0.017593503937007874
+    },
+    {
+      "stage": 10,
+      "distinct_assignments": 54,
+      "collision_pairs": 140,
+      "pair_collision_rate": 0.0172244094488189
+    },
+    {
+      "stage": 11,
+      "distinct_assignments": 53,
+      "collision_pairs": 130,
+      "pair_collision_rate": 0.015994094488188976
+    },
+    {
+      "stage": 12,
+      "distinct_assignments": 53,
+      "collision_pairs": 129,
+      "pair_collision_rate": 0.015871062992125984
+    },
+    {
+      "stage": 13,
+      "distinct_assignments": 54,
+      "collision_pairs": 141,
+      "pair_collision_rate": 0.01734744094488189
+    },
+    {
+      "stage": 14,
+      "distinct_assignments": 45,
+      "collision_pairs": 285,
+      "pair_collision_rate": 0.035063976377952756
+    },
+    {
+      "stage": 15,
+      "distinct_assignments": 52,
+      "collision_pairs": 169,
+      "pair_collision_rate": 0.02079232283464567
+    },
+    {
+      "stage": 16,
+      "distinct_assignments": 45,
+      "collision_pairs": 189,
+      "pair_collision_rate": 0.023252952755905512
+    },
+    {
+      "stage": 17,
+      "distinct_assignments": 50,
+      "collision_pairs": 161,
+      "pair_collision_rate": 0.019808070866141732
+    },
+    {
+      "stage": 18,
+      "distinct_assignments": 46,
+      "collision_pairs": 205,
+      "pair_collision_rate": 0.025221456692913386
+    },
+    {
+      "stage": 19,
+      "distinct_assignments": 48,
+      "collision_pairs": 172,
+      "pair_collision_rate": 0.021161417322834646
+    },
+    {
+      "stage": 20,
+      "distinct_assignments": 50,
+      "collision_pairs": 162,
+      "pair_collision_rate": 0.019931102362204724
+    },
+    {
+      "stage": 21,
+      "distinct_assignments": 46,
+      "collision_pairs": 153,
+      "pair_collision_rate": 0.018823818897637797
+    },
+    {
+      "stage": 22,
+      "distinct_assignments": 49,
+      "collision_pairs": 173,
+      "pair_collision_rate": 0.021284448818897638
+    },
+    {
+      "stage": 23,
+      "distinct_assignments": 43,
+      "collision_pairs": 219,
+      "pair_collision_rate": 0.026943897637795276
+    },
+    {
+      "stage": 24,
+      "distinct_assignments": 40,
+      "collision_pairs": 263,
+      "pair_collision_rate": 0.03235728346456693
+    },
+    {
+      "stage": 25,
+      "distinct_assignments": 50,
+      "collision_pairs": 168,
+      "pair_collision_rate": 0.02066929133858268
+    },
+    {
+      "stage": 26,
+      "distinct_assignments": 50,
+      "collision_pairs": 181,
+      "pair_collision_rate": 0.022268700787401573
+    },
+    {
+      "stage": 27,
+      "distinct_assignments": 44,
+      "collision_pairs": 223,
+      "pair_collision_rate": 0.027436023622047244
+    },
+    {
+      "stage": 28,
+      "distinct_assignments": 43,
+      "collision_pairs": 250,
+      "pair_collision_rate": 0.030757874015748032
+    },
+    {
+      "stage": 29,
+      "distinct_assignments": 40,
+      "collision_pairs": 238,
+      "pair_collision_rate": 0.029281496062992126
+    },
+    {
+      "stage": 30,
+      "distinct_assignments": 47,
+      "collision_pairs": 175,
+      "pair_collision_rate": 0.021530511811023622
+    },
+    {
+      "stage": 31,
+      "distinct_assignments": 38,
+      "collision_pairs": 258,
+      "pair_collision_rate": 0.03174212598425197
+    },
+    {
+      "stage": 32,
+      "distinct_assignments": 41,
+      "collision_pairs": 246,
+      "pair_collision_rate": 0.03026574803149606
+    },
+    {
+      "stage": 33,
+      "distinct_assignments": 41,
+      "collision_pairs": 265,
+      "pair_collision_rate": 0.03260334645669291
+    },
+    {
+      "stage": 34,
+      "distinct_assignments": 39,
+      "collision_pairs": 235,
+      "pair_collision_rate": 0.02891240157480315
+    },
+    {
+      "stage": 35,
+      "distinct_assignments": 44,
+      "collision_pairs": 200,
+      "pair_collision_rate": 0.024606299212598427
+    },
+    {
+      "stage": 36,
+      "distinct_assignments": 34,
+      "collision_pairs": 263,
+      "pair_collision_rate": 0.03235728346456693
+    },
+    {
+      "stage": 37,
+      "distinct_assignments": 41,
+      "collision_pairs": 258,
+      "pair_collision_rate": 0.03174212598425197
+    },
+    {
+      "stage": 38,
+      "distinct_assignments": 41,
+      "collision_pairs": 222,
+      "pair_collision_rate": 0.027312992125984252
+    },
+    {
+      "stage": 39,
+      "distinct_assignments": 41,
+      "collision_pairs": 235,
+      "pair_collision_rate": 0.02891240157480315
+    },
+    {
+      "stage": 40,
+      "distinct_assignments": 40,
+      "collision_pairs": 238,
+      "pair_collision_rate": 0.029281496062992126
+    },
+    {
+      "stage": 41,
+      "distinct_assignments": 32,
+      "collision_pairs": 478,
+      "pair_collision_rate": 0.058809055118110236
+    },
+    {
+      "stage": 42,
+      "distinct_assignments": 35,
+      "collision_pairs": 611,
+      "pair_collision_rate": 0.0751722440944882
+    },
+    {
+      "stage": 43,
+      "distinct_assignments": 37,
+      "collision_pairs": 350,
+      "pair_collision_rate": 0.043061023622047244
+    },
+    {
+      "stage": 44,
+      "distinct_assignments": 29,
+      "collision_pairs": 530,
+      "pair_collision_rate": 0.06520669291338582
+    },
+    {
+      "stage": 45,
+      "distinct_assignments": 31,
+      "collision_pairs": 461,
+      "pair_collision_rate": 0.05671751968503937
+    },
+    {
+      "stage": 46,
+      "distinct_assignments": 27,
+      "collision_pairs": 422,
+      "pair_collision_rate": 0.051919291338582675
+    },
+    {
+      "stage": 47,
+      "distinct_assignments": 32,
+      "collision_pairs": 341,
+      "pair_collision_rate": 0.04195374015748032
+    },
+    {
+      "stage": 48,
+      "distinct_assignments": 30,
+      "collision_pairs": 361,
+      "pair_collision_rate": 0.044414370078740155
+    },
+    {
+      "stage": 49,
+      "distinct_assignments": 30,
+      "collision_pairs": 431,
+      "pair_collision_rate": 0.05302657480314961
+    },
+    {
+      "stage": 50,
+      "distinct_assignments": 30,
+      "collision_pairs": 401,
+      "pair_collision_rate": 0.049335629921259845
+    },
+    {
+      "stage": 51,
+      "distinct_assignments": 29,
+      "collision_pairs": 922,
+      "pair_collision_rate": 0.11343503937007875
+    },
+    {
+      "stage": 52,
+      "distinct_assignments": 31,
+      "collision_pairs": 431,
+      "pair_collision_rate": 0.05302657480314961
+    },
+    {
+      "stage": 53,
+      "distinct_assignments": 29,
+      "collision_pairs": 452,
+      "pair_collision_rate": 0.05561023622047244
+    },
+    {
+      "stage": 54,
+      "distinct_assignments": 28,
+      "collision_pairs": 478,
+      "pair_collision_rate": 0.058809055118110236
+    },
+    {
+      "stage": 55,
+      "distinct_assignments": 25,
+      "collision_pairs": 555,
+      "pair_collision_rate": 0.06828248031496063
+    },
+    {
+      "stage": 56,
+      "distinct_assignments": 29,
+      "collision_pairs": 450,
+      "pair_collision_rate": 0.055364173228346455
+    },
+    {
+      "stage": 57,
+      "distinct_assignments": 24,
+      "collision_pairs": 463,
+      "pair_collision_rate": 0.05696358267716536
+    },
+    {
+      "stage": 58,
+      "distinct_assignments": 27,
+      "collision_pairs": 374,
+      "pair_collision_rate": 0.04601377952755906
+    },
+    {
+      "stage": 59,
+      "distinct_assignments": 29,
+      "collision_pairs": 415,
+      "pair_collision_rate": 0.05105807086614173
+    },
+    {
+      "stage": 60,
+      "distinct_assignments": 28,
+      "collision_pairs": 455,
+      "pair_collision_rate": 0.055979330708661415
+    }
+  ],
+  "overall_pair_collision_rate": 0.034737942913385826,
+  "limit": "Finite 64 variants per profile; collisions across users are expected, not a global uniqueness guarantee."
+}

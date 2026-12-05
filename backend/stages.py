@@ -10,11 +10,13 @@ from pydantic import Field
 from backend.catalog import fingerprint, validate_board
 from backend.game import apply
 from backend.models import Action, Items, Progress, Puzzle, ResponseModel, StrictModel, Word
+from backend.stage_variety import answer_signature, choose_variant, load_variants, normalize
 
 CATALOG = json.loads((Path(__file__).with_name('data')/'stage-catalog-v2.json').read_text('utf-8'))
 STAGES = CATALOG['stages']
 for stage in STAGES:
     validate_board(stage['words'], minimum=6)
+VARIANTS = load_variants(CATALOG)
 
 
 class StageProgress(Progress):
@@ -118,6 +120,37 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
             raise HTTPException(404, '도전 기록을 찾을 수 없어요.')
         return row
 
+    def assignment(work, device, stage, saved, current):
+        key = fingerprint([device, stage['id']])
+        assigned = work.get('stage_assignments', key)
+        history = saved.get('puzzle_history')
+        if history is None:
+            # One-time adoption of the latest retained snapshot for each old stage.
+            # At most 60 point reads; never scan old runs or change their content.
+            history = {}
+            for number, run_id in saved.get('active', {}).items():
+                old = current if current and current['id'] == run_id else work.get('stage_runs', run_id)
+                if old and old['device'] == device:
+                    history[number] = {'signature': answer_signature(old['words']),
+                                       'answers': [normalize(w['answer']) for w in old['words']]}
+            saved['puzzle_history'] = history
+        if assigned is None:
+            if current:
+                # A retry after a catalog update keeps even pre-variation words.
+                assigned = {k: current[k] for k in ('version', 'words')}
+                assigned['variant_id'] = current.get('variant_id', 'legacy-'+fingerprint(current['words']))
+            else:
+                variant = choose_variant(VARIANTS, stage, device, history)
+                assigned = {'version': VARIANTS['version'], 'variant_id': variant['id'],
+                            'words': variant['words']}
+            assigned.update(device=device, stage=stage['id'])
+            work.set('stage_assignments', key, assigned)
+        if assigned['device'] != device or assigned['stage'] != stage['id']:
+            raise HTTPException(409, '문제 배정을 확인할 수 없어요.')
+        history[str(stage['id'])] = {'signature': answer_signature(assigned['words']),
+                                     'answers': [normalize(w['answer']) for w in assigned['words']]}
+        return assigned
+
     @app.get(base+'/stages', response_model=StageMap)
     def stage_map(request: Request):
         def load(work, device):
@@ -170,8 +203,9 @@ def register_stage_routes(app, transaction, rate, *, authenticated_rate=None):
             elif body.retry:
                 raise HTTPException(409, '재도전할 기록을 찾을 수 없어요.')
             stage = STAGES[stage_id-1]
+            assigned = assignment(work, device, stage, saved, current)
             row = {'id': new_id, 'device': device, 'stage': stage_id, 'difficulty': stage['difficulty'],
-                   'version': CATALOG['version'], 'words': stage['words'],
+                   'version': assigned['version'], 'variant_id': assigned['variant_id'], 'words': assigned['words'],
                    'state': StageProgress(started_at=now, items=stock).model_dump()}
             saved['active'][str(stage_id)] = new_id
             saved['current'] = new_id

@@ -13,7 +13,7 @@ def cells(word):
             for i in range(len(word['answer']))]
 
 
-def build(seed, pool, max_words=22, weights=None):
+def build(seed, pool, max_words=22, weights=None, accept=None):
     rng = random.Random(seed)
     grid, used, placed = {}, {}, []
 
@@ -43,6 +43,8 @@ def build(seed, pool, max_words=22, weights=None):
     while remaining and len(placed) < max_words:
         options = []
         for answer, clue in remaining:
+            if accept is not None and not accept(answer, placed):
+                continue
             for direction in ('across', 'down'):
                 positions = ({(SIZE//2, (SIZE-len(answer))//2)} if direction == 'across'
                              else {((SIZE-len(answer))//2, SIZE//2)}) if not placed else set()

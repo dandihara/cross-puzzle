@@ -1,8 +1,5 @@
 import { test, expect } from './fixtures';
-import fs from 'node:fs';
-
-const catalog = JSON.parse(fs.readFileSync('../backend/data/stage-catalog-v1.json', 'utf8'));
-const words = catalog.stages[0].words;
+import { currentStageWords } from './stage-words';
 async function open(page: any, w: any) {
   await page.getByRole('button', {name: new RegExp(`^${w.row+1}행 ${w.col+1}열`)}).click();
   if (await page.locator('.crossing-choices').isVisible()) await page.locator('.crossing-choices button').filter({hasText: `${w.number}번 ${w.direction === 'across' ? '가로' : '세로'}`}).click();
@@ -13,11 +10,13 @@ async function play(page: any) {
   await page.locator('.cabinet-crossword button').click();
   await page.getByRole('button', {name:'스테이지 1', exact:true}).click();
   await expect(page.locator('.arcade')).toBeVisible();
+  const words = await currentStageWords(page);
   await open(page,words[0]);
+  return words;
 }
 
 for (const correct of [true,false]) test(`independent held draft queued ${correct ? 'correct' : 'wrong'} preserves other selection and focus`, async ({page}) => {
-  await play(page);
+  const words = await play(page);
   let release!:()=>void, started!:()=>void;
   const gate = new Promise<void>(r=>release=r), seen = new Promise<void>(r=>started=r);
   const submits: any[]=[];
@@ -48,7 +47,7 @@ for (const correct of [true,false]) test(`independent held draft queued ${correc
 
 for (const [width,height] of [[320,740],[390,844],[568,320]]) test(`independent popup input fits ${width}x${height}`,async({page})=>{
   await page.setViewportSize({width,height});
-  await play(page);
+  const words = await play(page);
   const score=await page.locator('.score-lcd strong').evaluate(el=>{
     const range=document.createRange();range.selectNodeContents(el);
     const text=range.getBoundingClientRect(), lcd=el.parentElement!.getBoundingClientRect();
@@ -70,7 +69,7 @@ for (const [width,height] of [[320,740],[390,844],[568,320]]) test(`independent 
 });
 
 test('independent uncertain draft replay is idempotent and needs a fresh explicit submit',async({page})=>{
-  await play(page);
+  const words = await play(page);
   let release!:()=>void, started!:()=>void;
   const gate=new Promise<void>(r=>release=r), seen=new Promise<void>(r=>started=r);
   const drafts:string[]=[], submits:any[]=[];
@@ -139,7 +138,7 @@ test('independent held WebP icons leave profile-ready mobile games playable and 
 });
 
 for(const recovery of ['button','online'])test(`independent ${recovery} replay recovery retains queued Enter and pending submission`,async({page})=>{
-  await play(page);
+  const words = await play(page);
   let replayStarted!:()=>void, releaseReplay!:()=>void;
   const replaySeen=new Promise<void>(r=>replayStarted=r), gate=new Promise<void>(r=>releaseReplay=r);
   let submitStarted!:()=>void, releaseSubmit!:()=>void;
