@@ -7,6 +7,7 @@ from backend.catalog import fingerprint
 from backend.generate import build
 from backend.stage_variety import (
     TOPIC_BY_ANSWER,
+    VARIANT_VERSION,
     answer_signature,
     profile_key,
     related,
@@ -26,6 +27,8 @@ def main():
         source = [r for r in records.values() if r['game_grade'] <= grade and r['answer'] in TOPIC_BY_ANSWER]
         variants = []
         for seed in range(4000):
+            # Keep the original geometric seed schedule; version the released
+            # pool separately so sense corrections do not gratuitously reshuffle layouts.
             rng = random.Random(f'stage-variety-v1:{key}:{seed}')
             selected = sorted(source, key=lambda r: r['answer'])
             rng.shuffle(selected)
@@ -53,10 +56,10 @@ def main():
         pools[key] = variants
         print(f'{key}: {len(variants)} variants, last seed {seed}', flush=True)
     release = {k: catalog[k] for k in ('license', 'attribution', 'source_commit')}
-    release.update(version='stage-variants-v1', base_version=catalog['version'],
-                   changes='기존 선정 어휘·단서 재사용; 의미 분류/어근/유사어/단서 편중 제한 후 새 연결 격자 생성',
+    release.update(version=VARIANT_VERSION, base_version=catalog['version'],
+                   changes='기존 선정 어휘·단서 보존; 선택된 사전 뜻 기준 분류·유사어 교정 후 연결 격자 생성',
                    policy='backend.stage_variety', pools=pools)
-    (DATA/'stage-variants-v1.json').write_text(json.dumps(release, ensure_ascii=False, indent=2)+'\n', 'utf-8')
+    (DATA/f'{VARIANT_VERSION}.json').write_text(json.dumps(release, ensure_ascii=False, indent=2)+'\n', 'utf-8')
 
 
 if __name__ == '__main__':

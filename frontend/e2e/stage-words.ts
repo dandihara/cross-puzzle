@@ -5,10 +5,12 @@ import type { Page } from '@playwright/test';
 type Word = { id: string; number: number; row: number; col: number;
   direction: string; clue: string; answer: string; length?: number };
 const legacy = JSON.parse(fs.readFileSync('../backend/data/stage-catalog-v2.json', 'utf8'));
-const variants = JSON.parse(fs.readFileSync('../backend/data/stage-variants-v1.json', 'utf8'));
+const variants = ['v1', 'v2'].map(version =>
+  JSON.parse(fs.readFileSync(`../backend/data/stage-variants-${version}.json`, 'utf8')));
 const boards: Word[][] = [
   ...legacy.stages.map((stage: { words: Word[] }) => stage.words),
-  ...Object.values(variants.pools).flatMap(pool => (pool as { words: Word[] }[]).map(v => v.words)),
+  ...variants.flatMap(release => Object.values(release.pools)
+    .flatMap(pool => (pool as { words: Word[] }[]).map(v => v.words))),
 ];
 function shape(words: Word[]) {
   return JSON.stringify(words.map(w => [w.id, w.number, w.row, w.col, w.direction,

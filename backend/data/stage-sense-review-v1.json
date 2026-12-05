@@ -1,0 +1,277 @@
+{
+  "license": "CC-BY-SA-2.0-KR",
+  "attribution": "국립국어원 한국어기초사전; 비공식 미러 spellcheck-ko/korean-dict-nikl 경유",
+  "source_commit": "42c0d01889f34536e9cf94fe57f62bd2055b1bde",
+  "review_scope": "짧은 낱말·추상어 후보29개 및 추가 지적 소포1개(총30개), 기존 유사어 그룹16개를 원문 첫 뜻 기준으로 대조. 전체404개 뜻의 재검수나 사람 난도 검수로 확대하지 않는다.",
+  "base_commit": "60b94e509b2e8c4e714aea61f4c794420473de00",
+  "changed_topics": 17,
+  "protected_files": {
+    "stage-catalog-v1.json": "cda5f15525fcfa6fe296c90bd53012b6fdeb28c41dd0982d67c5f69a4c23cad1",
+    "stage-catalog-v2.json": "71c83810436eebc42f3dc0d9610532e029c5729f74ccd381fda0769b77407ac1",
+    "stage-variants-v1.json": "de6970fa2660f3953a41b64582a069d6f1aac342cd4cd6be3d7eda8e17d40d53"
+  },
+  "records": [
+    {
+      "answer": "과도",
+      "record_id": "krdict-25439-1",
+      "clue": "과일을 깎거나 자르는 데 사용하는 칼.",
+      "before": "math",
+      "after": "tools",
+      "reason": "과일칼이며 정도/수학 개념이 아니다."
+    },
+    {
+      "answer": "가설",
+      "record_id": "krdict-14602-1",
+      "clue": "전깃줄, 전화선, 다리 등의 시설을 설치함.",
+      "before": "science",
+      "after": "construction",
+      "reason": "시설 설치이며 검증할 학설/추측이 아니다."
+    },
+    {
+      "answer": "가정",
+      "record_id": "krdict-59900-1",
+      "clue": "한 가족으로 이루어진 공동체나 그들이 생활하는 집.",
+      "before": "thinking",
+      "after": "family",
+      "reason": "가족/집이며 사고상의 전제가 아니다."
+    },
+    {
+      "answer": "개관",
+      "record_id": "krdict-23686-1",
+      "clue": "도서관, 박물관, 체육관 등의 기관이 운영 준비를 하여 처음으로 문을 엶.",
+      "before": "thinking",
+      "after": "public",
+      "reason": "기관 개장으로 전체 개요를 살피는 뜻이 아니다."
+    },
+    {
+      "answer": "공유",
+      "record_id": "krdict-85032-1",
+      "clue": "국가나 공공 단체의 소유.",
+      "before": "cooperation",
+      "after": "public",
+      "reason": "공공 소유로 여럿이 함께 사용하는 뜻이 아니다."
+    },
+    {
+      "answer": "공리",
+      "record_id": "krdict-22848-1",
+      "clue": "공공의 이익.",
+      "before": "philosophy",
+      "after": "public",
+      "reason": "공공 이익으로 자명한 원리나 철학 학설이 아니다."
+    },
+    {
+      "answer": "가책",
+      "record_id": "krdict-14215-1",
+      "clue": "자기나 남의 잘못을 꾸짖음.",
+      "before": "emotion",
+      "after": "ethics",
+      "reason": "잘못을 꾸짖는 행위로 죄책감을 느끼는 뜻과 구별한다."
+    },
+    {
+      "answer": "감수",
+      "record_id": "krdict-31758-1",
+      "clue": "괴롭고 힘든 일을 달갑게 받아들임.",
+      "before": "emotion",
+      "after": "effort",
+      "reason": "고통을 받아들이는 행위로 감각/감수성 뜻이 아니다."
+    },
+    {
+      "answer": "각성",
+      "record_id": "krdict-14947-2",
+      "clue": "잃었던 의식을 되찾거나 정신을 차림.",
+      "before": "change",
+      "after": "health",
+      "reason": "의식 회복으로 사상 계몽/마음가짐 변화와 구별한다."
+    },
+    {
+      "answer": "거시",
+      "record_id": "krdict-27346-1",
+      "clue": "어떤 사물이나 현상을 개별이나 부분으로 나누지 않고 전체적으로 생각함.",
+      "before": "space",
+      "after": "thinking",
+      "reason": "전체적으로 사고하는 방식으로 물리적 공간이 아니다."
+    },
+    {
+      "answer": "결론",
+      "record_id": "krdict-15966-1",
+      "clue": "말이나 글을 마무리하는 부분.",
+      "before": "thinking",
+      "after": "language",
+      "reason": "말/글의 마무리 부분으로 판단 결과의 뜻과 구별한다."
+    },
+    {
+      "answer": "과제",
+      "record_id": "krdict-18308-2",
+      "clue": "주로 사회적으로 처리하거나 해결해야 할 문제.",
+      "before": "education",
+      "after": "planning",
+      "reason": "사회적으로 해결할 문제로 학교 숙제와 구별한다."
+    },
+    {
+      "answer": "고전",
+      "record_id": "krdict-27125-1",
+      "clue": "오래전부터 내려오던 방식이나 형식.",
+      "before": "arts",
+      "after": "tradition",
+      "reason": "전통적인 방식/형식으로 옛 문학 작품의 뜻과 구별한다."
+    },
+    {
+      "answer": "관료주의",
+      "record_id": "krdict-30348-1",
+      "clue": "관료가 국민에게 봉사하는 자세를 떠나 독선적이고 권위적, 억압적 태도를 취하는 것.",
+      "before": "philosophy",
+      "after": "public",
+      "reason": "권위적 행정 태도로 철학 학설과 구별한다."
+    },
+    {
+      "answer": "합리주의",
+      "record_id": "krdict-85520-1",
+      "clue": "논리나 이치에 알맞게 생각하고 판단하는 태도나 사고방식.",
+      "before": "philosophy",
+      "after": "philosophy",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "십인십색",
+      "record_id": "krdict-65833-1",
+      "clue": "열 사람의 열 가지 색이라는 뜻으로, 사람마다 생김새나 생각 등이 제각기 다 다르다는 말.",
+      "before": "fortune",
+      "after": "identity",
+      "reason": "사람들의 차이로 운명/길흉이나 물체 색깔과 구별한다."
+    },
+    {
+      "answer": "시시비비",
+      "record_id": "krdict-85271-1",
+      "clue": "잘한 것과 잘못한 것.",
+      "before": "conflict",
+      "after": "evaluation",
+      "reason": "옳고 그름의 평가 대상이며 논쟁 행위 자체와 구별한다."
+    },
+    {
+      "answer": "가능",
+      "record_id": "krdict-15310-1",
+      "clue": "할 수 있거나 될 수 있음.",
+      "before": "thinking",
+      "after": "thinking",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "가망",
+      "record_id": "krdict-15379-1",
+      "clue": "바라는 대로 이루어질 가능성이나 희망.",
+      "before": "thinking",
+      "after": "thinking",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "개연",
+      "record_id": "krdict-26666-1",
+      "clue": "일반적으로 그 일이 생길 가능성이 높음.",
+      "before": "thinking",
+      "after": "thinking",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "감각",
+      "record_id": "krdict-15430-1",
+      "clue": "눈, 코, 귀, 혀, 피부를 통하여 자극을 느낌.",
+      "before": "body",
+      "after": "body",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "감성",
+      "record_id": "krdict-31683-1",
+      "clue": "자극에 대해 마음이나 감각이 느끼고 반응하는 성질.",
+      "before": "emotion",
+      "after": "emotion",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "관념",
+      "record_id": "krdict-23980-1",
+      "clue": "어떤 일에 대한 견해나 생각.",
+      "before": "thinking",
+      "after": "thinking",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "가치",
+      "record_id": "krdict-15090-1",
+      "clue": "값이나 귀중한 정도.",
+      "before": "thinking",
+      "after": "thinking",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "경계",
+      "record_id": "krdict-17147-1",
+      "clue": "서로 다른 두 지역이나 사물이 구분되는 지점.",
+      "before": "space",
+      "after": "space",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "계기",
+      "record_id": "krdict-15267-1",
+      "clue": "어떤 일이 일어나거나 결정되도록 하는 원인이나 기회.",
+      "before": "change",
+      "after": "change",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "고유",
+      "record_id": "krdict-18809-1",
+      "clue": "한 사물이나 집단 등이 본래부터 지니고 있는 특별한 것.",
+      "before": "identity",
+      "after": "identity",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "과정",
+      "record_id": "krdict-23965-1",
+      "clue": "어떤 일이나 현상이 계속 진행되는 동안 혹은 그 사이에 일어난 일.",
+      "before": "planning",
+      "after": "planning",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "공통",
+      "record_id": "krdict-25300-1",
+      "clue": "여럿 사이에 서로 같거나 관계됨.",
+      "before": "cooperation",
+      "after": "cooperation",
+      "reason": "선택된 원문 뜻과 현재 넓은 분류의 대응을 확인하여 유지."
+    },
+    {
+      "answer": "소포",
+      "record_id": "krdict-49257-1",
+      "clue": "우편으로 보내는, 포장된 작은 짐.",
+      "before": "travel",
+      "after": "postal",
+      "reason": "우편으로 보내는 작은 짐으로 여행/이동 활동의 뜻이 아니다."
+    }
+  ],
+  "removed_related_pairs": [
+    [
+      "가정",
+      "가설"
+    ],
+    [
+      "십인십색",
+      "각양각색"
+    ],
+    [
+      "십인십색",
+      "형형색색"
+    ],
+    [
+      "시시비비",
+      "갑론을박"
+    ],
+    [
+      "시시비비",
+      "설왕설래"
+    ]
+  ]
+}

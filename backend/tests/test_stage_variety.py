@@ -1,7 +1,10 @@
 """Assignment persistence and finite-vocabulary semantic/grid regression contracts."""
 import copy
+import hashlib
+import json
 import unicodedata
 import uuid
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,11 +16,35 @@ from backend.stage_variety import (
     answer_signature,
     choose_variant,
     normalize,
+    related,
     validate_semantics,
     validate_variant,
 )
 from backend.tests.test_stages import BASE, ORIGIN, start, stored, words
 from backend.tests.test_stages import stage_client as stage_client  # noqa: PLC0414 -- pytest fixture export
+
+
+def test_selected_sense_topic_goldens_and_protected_catalogs():
+    data = Path(__file__).resolve().parents[1]/'data'
+    review = json.loads((data/'stage-sense-review-v1.json').read_text('utf-8'))
+    records = {r['answer']: r for r in stages.CATALOG['records']}
+    assert len(review['records']) == 30
+    assert sum(r['before'] != r['after'] for r in review['records']) == 17
+    for row in review['records']:
+        source = records[row['answer']]
+        assert (source['id'], source['clue']) == (row['record_id'], row['clue'])
+        assert TOPIC_BY_ANSWER[row['answer']] == row['after']
+    for left, right in review['removed_related_pairs']:
+        assert not related(left, right)
+    for name, digest in review['protected_files'].items():
+        assert hashlib.sha256((data/name).read_bytes()).hexdigest() == digest
+
+
+def test_kitchen_knife_and_household_sense_count_toward_actual_topics():
+    records = {r['answer']: r for r in stages.CATALOG['records']}
+    for answers in (('과도', '가위', '수건'), ('가정', '가족사진', '할아버지')):
+        with pytest.raises(ValueError, match='Concentrated clue topics'):
+            validate_semantics([records[a] for a in answers])
 
 
 def test_entire_catalog_passes_grid_source_semantics_and_distinct_set_checks():
@@ -153,6 +180,44 @@ def test_legacy_snapshot_retry_and_progress_remain_unchanged(stage_client):
     assert retry['progress']['items'] == run['progress']['items']
     assert stored(client, 'stage_runs', run['id']) == before
     assert stored(client, 'stage_progression', device)['puzzle_history']['1']['signature'] == answer_signature(original)
+
+
+def test_v1_assignment_survives_sense_policy_change_with_stock_stars_and_daily(stage_client):
+    from backend.tests.test_stages import hint
+
+    client, clock = stage_client
+    old = json.loads((Path(__file__).resolve().parents[1]/'data/stage-variants-v1.json').read_text())
+    variant = next(v for v in old['pools']['1:10'] if v['id'] ==
+                   '634a95a6401662d12558877c9f25201b8ca2be677203383b840a8dad712046cb')
+    # The old board now exceeds the planning-topic cap (과제/과정/가이드라인).
+    # Its assigned snapshot must still remain playable, without revalidation.
+    with pytest.raises(ValueError, match='Concentrated clue topics'):
+        validate_semantics(variant['words'])
+    start(client)
+    device = client.get('/api/me').json()['device_id']
+    stored(client, 'stage_progression', device, lambda saved: saved.update(unlocked=19))
+    run = start(client, 19)
+    snapshot = {'version': old['version'], 'variant_id': variant['id'], 'words': variant['words']}
+    stored(client, 'stage_runs', run['id'], lambda row: row.update(snapshot))
+    stored(client, 'stage_assignments', fingerprint([device, 19]), lambda row: row.update(snapshot))
+    stored(client, 'stage_progression', device, lambda saved: saved.update(
+        cleared={'19': {'best_score': 777, 'stars': 2}}, unlocked=20))
+    day = client.get(BASE+'/today').json()['date']
+    daily = client.get(BASE+'/progress/'+day).json()
+    run['progress'] = hint(client, run, variant['words'][0]).json()
+    before = stored(client, 'stage_runs', run['id'])
+    assert client.get(BASE+'/attempts/'+run['id']).json()['puzzle']['words'][0]['clue'] == variant['words'][0]['clue']
+    clock[0] += 301
+    retry = start(client, 19, retry=True, previous_attempt_id=run['id'])
+    assert words(client, retry) == variant['words']
+    assert stored(client, 'stage_runs', retry['id'])['version'] == 'stage-variants-v1'
+    assert retry['progress']['items'] == run['progress']['items']
+    assert stored(client, 'stage_runs', run['id']) == before
+    summary = client.get(BASE+'/stages').json()['stages'][18]
+    assert (summary['best_score'], summary['stars'], summary['cleared']) == (777, 2, True)
+    after = client.get(BASE+'/progress/'+day).json()
+    for field in ('solved', 'score', 'items', 'revealed'):
+        assert after[field] == daily[field]
 
 
 def test_all_stage_assignments_have_no_duplicate_sets_and_reduce_repetition():
