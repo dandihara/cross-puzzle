@@ -3,6 +3,7 @@ import { api, ApiError, readCache, writeCache } from './api';
 import type { Profile } from './game';
 import { AudioControls, playArcadeEffect } from './AudioControls';
 import { initial, nextPiece, replay, step, type State, type Kind, type InputMode } from './arcadeEngine';
+import * as arcadeRules from './arcadeEngine';
 import { loadArt, paint } from './arcadeCanvas';
 import './new-arcade.css';
 
@@ -27,7 +28,13 @@ function ArtSprite({kind,index}: {kind: Kind;index: number}) {
  return <span class="new-item-art" aria-hidden="true" style={{backgroundImage:"url('/assets/arcade/"+file+".png')",backgroundPosition:(index%4*100/3)+'% '+(Math.floor(index/4)*50)+'%'}} />;
 }
 export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) {
- const [inputMode,setInputMode]=useState<InputMode>(()=>matchMedia('(pointer:coarse)').matches?'touch':'keyboard');
+ const [inputMode,setInputMode]=useState<InputMode>(()=>{
+  const selected=readCache<InputMode>('playpop:arcade-input-mode');
+  if(selected==='keyboard'||selected==='touch')return selected;
+  const coarse=matchMedia('(pointer:coarse)').matches;
+  const mobile=navigator.maxTouchPoints>0&&(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  return coarse||mobile?'touch':'keyboard';
+ });
  const [ranked,setRanked]=useState(false),[startStage,setStartStage]=useState(1);
  const [phase,setPhaseState]=useState('intro'),[snapshot,setSnapshot]=useState<State>(initial(kind,1));
  const [message,setMessage]=useState(''),[loaded,setLoaded]=useState(false),[artFailed,setArtFailed]=useState(false),[artRetry,setArtRetry]=useState(0);
@@ -41,13 +48,16 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  const art=useRef<Record<string,HTMLImageElement>>({}),held=useRef(0),pulses=useRef<number[]>([]),target=useRef(500),pending=useRef<Pending|null>(null);
  const sending=useRef(false),finishing=useRef(false),alive=useRef(true),lastEffect=useRef(-1),createId=useRef<string|null>(null);
  const base='/arcade/'+kind,cache='playpop:arcade-pending:'+owner+':'+kind;
+ // Old engine bundles have no selector and retain the original API payload.
+ const versionSelector=Reflect.get(arcadeRules,'currentVersion') as ((game:Kind)=>string)|undefined;
+ const rulesVersion=versionSelector?.(kind);
  useEffect(()=>{let live=true;void api<Profile>('/me').then(p=>{if(live)setOwner(p.device_id);}).catch(()=>setMessage('계정을 다시 연결해 주세요.'));return()=>{live=false;};},[]);
  function phaseTo(next: string){phaseRef.current=next;setPhaseState(next);}
  async function refresh(reportError=false) {
   const generation=++refreshGeneration.current;
   const latest=()=>alive.current&&generation===refreshGeneration.current;
   try{
-   const [a,b]=await Promise.all([api<Summary>(base+'/summary'),api<Leaders>(base+'/leaders?input_mode='+inputMode)]);
+   const [a,b]=await Promise.all([api<Summary>(base+'/summary'),api<Leaders>(base+'/leaders?input_mode='+inputMode+(rulesVersion?'&rules_version='+encodeURIComponent(rulesVersion):''))]);
    if(latest()){setSummary(a);setLeaders(b);}
   }catch{
    if(latest()&&reportError)setMessage('기록을 불러오지 못했어요. 다시 확인해 주세요.');
@@ -58,6 +68,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
   return ()=>{refreshGeneration.current++;held.current=0;pulses.current=[];};
  },[kind,inputMode]);
  function changeInputMode(mode: InputMode){
+  writeCache('playpop:arcade-input-mode',mode);
   if(mode===inputMode)return;
   refreshGeneration.current++;
   createId.current=null;
@@ -106,7 +117,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
   if(phaseRef.current==='starting')return;
   phaseTo('starting');setMessage('');setSaved(false);createId.current??=crypto.randomUUID();
   try{
-   const row=await api<Run>(base+'/runs','POST',{request_id:createId.current,input_mode:inputMode,ranked,stage:ranked?1:startStage});
+   const row=await api<Run>(base+'/runs','POST',{request_id:createId.current,input_mode:inputMode,ranked,stage:ranked?1:startStage,...(rulesVersion?{rules_version:rulesVersion}:{})});
    if(!alive.current)return;
    createId.current=null;run.current=row;sim.current=structuredClone(row.state);log.current=[];pending.current=null;
    finishing.current=false;held.current=0;pulses.current=[];target.current=500;lastEffect.current=-1;
@@ -142,7 +153,8 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
      const state=sim.current;
      let mask=held.current;
      const next=pulses.current[0];
-     if(next!==undefined&&!(state.previous&next)){mask|=next;pulses.current.shift();}
+     if(next!==undefined&&!(state.previous&next)){if(next===1||next===2)mask&=~3;mask|=next;pulses.current.shift();}
+     else if(next!==undefined&&[1,2,8].includes(next))mask&=~next;
      if(mask!==state.mask||target.current!==state.target)log.current.push([state.tick,mask,target.current]);
      step(state,mask,target.current);
      if(state.event_tick>lastEffect.current){lastEffect.current=state.event_tick;if(['clear','pop','honey','boost','land','bounce'].includes(state.event))playArcadeEffect(state.event);}
@@ -161,7 +173,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
    const bit=kind==='honey'?(e.key==='ArrowLeft'?64:e.key==='ArrowRight'?32:0):e.key==='ArrowLeft'?1:e.key==='ArrowRight'?2:
     kind==='blocks'?(e.key==='ArrowUp'?4:e.key==='ArrowDown'?8:e.code==='Space'?16:0):e.code==='Space'?128:0;
    if(!bit)return;e.preventDefault();
-   if([1,2,8].includes(bit)){if(down)held.current|=bit;else {held.current&=~bit;target.current=sim.current.paddle??500;}}
+   if([1,2,8].includes(bit)){if(down){if(!e.repeat)pulses.current.push(bit);held.current|=bit;}else {held.current&=~bit;target.current=sim.current.paddle??500;}}
    else if(down&&!e.repeat)pulses.current.push(bit);
   };
   const kd=(e: KeyboardEvent)=>key(e,true),ku=(e: KeyboardEvent)=>key(e,false);
@@ -170,12 +182,17 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
   return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',stopHeld);document.removeEventListener('visibilitychange',visibility);};
  },[loaded,owner,inputMode]);
  function touch(bit: number,hold=false){
-  return {onPointerDown:(e: PointerEvent)=>{if(phaseRef.current!=='playing')return;e.preventDefault();(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);if(hold)held.current|=bit;else pulses.current.push(bit);},
+  return {onPointerDown:(e: PointerEvent)=>{if(phaseRef.current!=='playing')return;e.preventDefault();(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);if(hold)held.current|=bit;pulses.current.push(bit);},
    onPointerUp:()=>{held.current&=~bit;},onPointerCancel:()=>{held.current&=~bit;},onLostPointerCapture:()=>{held.current&=~bit;},
    onClick:(e: MouseEvent)=>{if(e.detail===0&&phaseRef.current==='playing')pulses.current.push(bit);}};
  }
  const busy=['starting','saving'].includes(phase),intro=phase==='intro'||phase==='starting';
  const upcoming=kind==='blocks'?nextPiece(snapshot):null;
+ function movePaddle(e: PointerEvent){
+  const r=canvas.current!.getBoundingClientRect(),scale=Math.min(r.width/600,r.height/840);
+  const left=r.left+(r.width-600*scale)/2+10*scale;
+  target.current=Math.max(0,Math.min(1000,Math.round((e.clientX-left)/(580*scale)*1000)));
+ }
  function toggleHelp(open: boolean){
   helpOpen.current=open;held.current=0;pulses.current=[];target.current=sim.current.paddle??500;setHelp(open);
  }
@@ -204,8 +221,8 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
      {kind==='honey'?<><button class="chrome-button" aria-label="방향 전환" {...touch(64)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 1 1-1 7M4 9V3M4 9h6"/></svg></button><button class="orange-button" aria-label="오르기" {...touch(32)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></>:kind==='blocks'?<>
       <button class="chrome-button" aria-label="왼쪽 이동" {...touch(1,true)}>←</button><button class="chrome-button" aria-label="회전" {...touch(4)}>↻</button><button class="chrome-button" aria-label="오른쪽 이동" {...touch(2,true)}>→</button><button class="chrome-button" aria-label="내리기" {...touch(8,true)}>↓</button><button class="orange-button" aria-label="낙하" {...touch(16)}>⇓</button>
      </>:<><div class="new-paddle-zone" role="slider" tabIndex={0} aria-label="패들 이동" aria-valuemin={0} aria-valuemax={1000} aria-valuenow={Math.round(snapshot.paddle)}
-       onPointerDown={e=>{if(phaseRef.current!=='playing')return;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();target.current=Math.max(0,Math.min(1000,Math.round((e.clientX-r.left)/r.width*1000)));}}
-       onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();target.current=Math.max(0,Math.min(1000,Math.round((e.clientX-r.left)/r.width*1000)));}}
+       onPointerDown={e=>{if(phaseRef.current!=='playing')return;e.currentTarget.setPointerCapture(e.pointerId);movePaddle(e);}}
+       onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;movePaddle(e);}}
        onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();target.current=Math.max(0,Math.min(1000,target.current+(e.key==='ArrowRight'?50:-50)));}}}/>
       {!snapshot.launched&&phase==='playing'&&<button class="orange-button new-launch" aria-label="발사" {...touch(128)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 12 8-12 8z"/></svg></button>}</>}
     </div>}</div>
