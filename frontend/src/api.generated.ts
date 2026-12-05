@@ -545,6 +545,8 @@ export interface components {
              * @default 1
              */
             stage: number;
+            /** Rules Version */
+            rules_version?: ("arcade-v1" | "honey-v2") | null;
         };
         /** BoardAction */
         BoardAction: {
@@ -2186,6 +2188,7 @@ export interface operations {
         parameters: {
             query?: {
                 input_mode?: "keyboard" | "touch";
+                rules_version?: ("arcade-v1" | "honey-v2") | null;
             };
             header?: never;
             path: {

@@ -3,12 +3,25 @@ export type Kind = 'honey' | 'blocks' | 'bricks';
 export type InputMode = 'keyboard' | 'touch';
 export type State = { game: Kind; seed: number; rng: number; tick: number; score: number; over: boolean; won: boolean; mask: number; target: number; previous: number; event: string; event_tick: number; stage: number; [key: string]: any };
 export const VERSION = 'arcade-v1';
+export const HONEY_VERSION = 'honey-v2';
+export function currentVersion(game: Kind) { return game==='honey'?HONEY_VERSION:VERSION; }
+const HONEY_PATTERNS=['10001110','10010110','10011010','10011100','10100110','10101010','10101100','10110010','10110100','11000110','11001010','11001100','11010010','11010100'];
 export const MAX_TICKS = 60000;
 const SHAPES = [[[0,1],[1,1],[2,1],[3,1]],[[1,0],[2,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[0,1],[1,1],[2,1]],[[2,0],[0,1],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 function random(s: State,n: number) { s.rng=(s.rng*1664525+1013904223)%4294967296;return s.rng%n; }
 function event(s: State,name: string) { s.event=name;s.event_tick=s.tick; }
-export function course(seed: number,n: number) { return n<5?1:((seed+Math.floor(n/5)*1103515245)%4294967296)%7<4?1:-1; }
+export function course(seed: number,n: number,version: string=HONEY_VERSION) {
+ if(version===VERSION)return n<5?1:((seed+Math.floor(n/5)*1103515245)%4294967296)%7<4?1:-1;
+ if(version!==HONEY_VERSION)throw new Error('Unsupported honey rules');
+ if(n<3)return 1;
+ const block=Math.floor((n-3)/8),offset=(n-3)%8;
+ let mixed=(seed^Math.imul(block+1,0x9e3779b9))>>>0;
+ mixed=Math.imul(mixed^(mixed>>>16),0x85ebca6b)>>>0;
+ mixed=Math.imul(mixed^(mixed>>>13),0xc2b2ae35)>>>0;
+ mixed=(mixed^(mixed>>>16))>>>0;
+ return (HONEY_PATTERNS[mixed%HONEY_PATTERNS.length][offset]==='1'?1:-1)*(block===0?-1:(mixed>>>31?1:-1));
+}
 export function fits(s: State,piece: number[][],x: number,y: number) { return piece.every(([dx,dy])=>x+dx>=0&&x+dx<10&&y+dy>=0&&y+dy<18&&!s.board[(y+dy)*10+x+dx]); }
 function spawn(s: State) {
  if(!s.bag.length){s.bag=[0,1,2,3,4,5,6];for(let i=6;i>0;i--){const j=random(s,i+1);[s.bag[i],s.bag[j]]=[s.bag[j],s.bag[i]];}}
@@ -30,9 +43,10 @@ function stage(s: State) {
  }
  s.balls=[];s.items=[];s.launched=false;s.width=170;s.effect_until=0;
 }
-export function initial(game: Kind,seed: number): State {
+export function initial(game: Kind,seed: number,version: string=currentVersion(game)): State {
+ if(version!==VERSION&&!(game==='honey'&&version===HONEY_VERSION))throw new Error('Unsupported game rules');
  const s: State={game,seed,rng:seed,tick:0,score:0,over:false,won:false,mask:0,target:500,previous:0,event:'',event_tick:-100,stage:1};
- if(game==='honey')Object.assign(s,{steps:0,direction:1,fuel:30000,boost:0,boost_at:0,honey:0});
+ if(game==='honey'){Object.assign(s,{steps:0,direction:1,fuel:30000,boost:0,boost_at:0,honey:0});if(version===HONEY_VERSION)s.rules_version=version;}
  else if(game==='blocks'){Object.assign(s,{board:Array(180).fill(0),bag:[],lines:0});spawn(s);}
  else {Object.assign(s,{paddle:500,width:170,lives:3,effect_until:0});stage(s);}
  return s;
@@ -41,14 +55,14 @@ export function nextPiece(s: State): {piece: number[][];color:number} {
  const preview=clone(s);spawn(preview);return {piece:preview.piece,color:preview.color};
 }
 function climb(s: State) {
- if(s.direction!==course(s.seed,s.steps)){s.over=true;event(s,'fall');return;}
+ if(s.direction!==course(s.seed,s.steps,s.rules_version??VERSION)){s.over=true;event(s,'fall');return;}
  s.steps++;s.score+=10;event(s,'step');
  if(s.steps%24===0){s.fuel=30000;s.honey++;event(s,'honey');}
  if(s.steps%100===75&&s.boost===0){s.boost=15;s.boost_at=s.tick+4;event(s,'boost');}
 }
 function honeyTick(s: State,pressed: number) {
- if(s.boost){if(s.tick>=s.boost_at){s.direction=course(s.seed,s.steps);climb(s);s.boost--;s.boost_at=s.tick+4;}return;}
- s.fuel=Math.max(0,s.fuel-20-Math.min(5,Math.floor(s.steps/200)));
+ if(s.boost){if(s.tick>=s.boost_at){s.direction=course(s.seed,s.steps,s.rules_version??VERSION);climb(s);s.boost--;s.boost_at=s.tick+4;}return;}
+ s.fuel=Math.max(0,s.fuel-(s.rules_version===HONEY_VERSION?60:20)-Math.min(5,Math.floor(s.steps/200)));
  if(!s.fuel){s.over=true;event(s,'fall');return;}
  if(pressed&64)s.direction*=-1;
  if(pressed&32)climb(s);

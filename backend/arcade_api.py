@@ -17,6 +17,7 @@ from backend import arcade_rules as rules
 
 Game = Literal['honey', 'blocks', 'bricks']
 Mode = Literal['keyboard', 'touch']
+RulesVersion = Literal['arcade-v1', 'honey-v2']
 
 
 class ArcadeStart(StrictModel):
@@ -24,6 +25,7 @@ class ArcadeStart(StrictModel):
     input_mode: Mode
     ranked: bool = False
     stage: int = Field(default=1, ge=1, le=12)
+    rules_version: RulesVersion | None = None
 
 
 class ArcadeChunk(StrictModel):
@@ -71,26 +73,37 @@ def register_arcade_routes(app, transaction, limit, load_profile):
         return transaction(request,read,write=False)
 
     @app.get(base + '/leaders')
-    def leaders(game: Game, request: Request, input_mode: Mode = 'keyboard'):
+    def leaders(game: Game, request: Request, input_mode: Mode = 'keyboard',
+                rules_version: RulesVersion | None = None):
+        version = rules_version or rules.VERSION
+        if not rules.supports_version(game, version):
+            raise HTTPException(422, '게임 규칙을 다시 확인해 주세요.')
         def read(work,device):
             current = week(app.state.clock())
-            board = work.get('arcade_leaders',digest([game,current,input_mode,rules.VERSION])) or {'entries':[]}
-            own = work.get('arcade_bests',digest([device,game,current,input_mode,rules.VERSION]))
+            board = work.get('arcade_leaders',digest([game,current,input_mode,version])) or {'entries':[]}
+            own = work.get('arcade_bests',digest([device,game,current,input_mode,version]))
             entries = []
             for i,entry in enumerate(board['entries']):
                 rank = next(j+1 for j,e in enumerate(board['entries']) if e['score'] == entry['score'])
                 entries.append({'rank':rank,'nickname':entry['nickname'],'score':entry['score'],'mine':entry['owner']==device})
-            return {'week':current,'input_mode':input_mode,'entries':entries,'best':own['score'] if own else None}
+            return {'week':current,'input_mode':input_mode,'version':version,'entries':entries,'best':own['score'] if own else None}
         return transaction(request,read,write=False)
 
     @app.post(base + '/runs')
     def start(game: Game, body: ArcadeStart, request: Request):
+        # Missing negotiation means legacy JS, not implicit adoption of new physics.
+        version = body.rules_version or rules.VERSION
+        if not rules.supports_version(game, version):
+            raise HTTPException(422, '게임 규칙을 다시 확인해 주세요.')
         limit(request,'arcade-start',60,3600)
         profile = load_profile(request)
         def create(work,device):
             receipt_key = digest([device,game,body.request_id])
             receipt = work.get('arcade_creates',receipt_key)
-            fingerprint = digest(body.model_dump())
+            payload = body.model_dump(exclude_none=True)
+            if payload.get('rules_version') == rules.VERSION:
+                payload.pop('rules_version')
+            fingerprint = digest(payload)
             if receipt:
                 if receipt['fingerprint'] != fingerprint:
                     raise HTTPException(409,'같은 요청의 내용이 달라졌어요.')
@@ -100,15 +113,15 @@ def register_arcade_routes(app, transaction, limit, load_profile):
                 raise HTTPException(409,'먼저 앞 스테이지를 완료해 주세요.')
             now = app.state.clock()
             current = week(now)
-            seed = int(digest([game,current,rules.VERSION])[:8],16)
+            seed = int(digest([game,current,version])[:8],16)
             if not body.ranked:
                 seed = int(digest([body.request_id,game])[:8],16)
-            state = rules.initial(game,seed)
+            state = rules.initial(game,seed,version)
             if game == 'bricks' and body.stage > 1:
                 state['stage'] = body.stage
                 rules.stage(state)
             row = {'id':str(uuid.uuid4()),'owner':device,'nickname':profile.nickname,'week':current,
-                   'version':rules.VERSION,'input_mode':body.input_mode,'ranked':body.ranked,
+                   'version':version,'input_mode':body.input_mode,'ranked':body.ranked,
                    'sequence':0,'state':state,'ended':False,'started':now,'last_receipt':None}
             save(work,row)
             work.set('arcade_creates',receipt_key,{'run':row['id'],'fingerprint':fingerprint})
@@ -132,7 +145,7 @@ def register_arcade_routes(app, transaction, limit, load_profile):
             row = owned(work,device,game,run_id)
             if body.sequence == row['sequence']-1 and row['last_receipt'] == fingerprint:
                 return public(row)
-            if row['ended'] or row['version'] != rules.VERSION or body.sequence != row['sequence']:
+            if row['ended'] or not rules.supports_version(game, row['version']) or body.sequence != row['sequence']:
                 raise HTTPException(409,'도전 상태가 바뀌었어요. 다시 불러와 주세요.')
             now = app.state.clock()
             if now-row['started'] > 3600:
@@ -141,7 +154,7 @@ def register_arcade_routes(app, transaction, limit, load_profile):
                 raise HTTPException(409,'기록 시간을 확인하고 있어요. 잠시 후 다시 시도해 주세요.')
             if row['ranked'] and now-row['started']-(row['state']['tick']+body.ticks)/50 > 8:
                 raise HTTPException(410,'주간 도전이 오래 중단되어 순위에 반영할 수 없어요. 새 도전을 시작해 주세요.')
-            state = rules.replay(row['state'],body.ticks,body.inputs)
+            state = rules.replay(row['state'],body.ticks,body.inputs,row['version'])
             row['state'],row['ended'] = state, bool(body.finish or state['over'])
             row['sequence'] += 1
             row['last_receipt'] = fingerprint

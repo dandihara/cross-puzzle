@@ -6,6 +6,11 @@ Input bits: left1 right2 rotate4 down8 drop16 climb32 turn64 launch128.
 import copy
 
 VERSION = 'arcade-v1'
+HONEY_VERSION = 'honey-v2'
+HONEY_PATTERNS = (
+    '10001110', '10010110', '10011010', '10011100', '10100110', '10101010', '10101100',
+    '10110010', '10110100', '11000110', '11001010', '11001100', '11010010', '11010100',
+)
 GAMES = ('honey', 'blocks', 'bricks')
 MAX_TICKS = 60_000  # twenty minutes, bounded server replay in short chunks
 SHAPES = [
@@ -29,10 +34,31 @@ def event(s, name):
     s['event'], s['event_tick'] = name, s['tick']
 
 
-def course(seed, step):
-    if step < 5:
+def current_version(game):
+    return HONEY_VERSION if game == 'honey' else VERSION
+
+
+def supports_version(game, version):
+    return version == VERSION or (game == 'honey' and version == HONEY_VERSION)
+
+
+def course(seed, step, version=HONEY_VERSION):
+    if version == VERSION:
+        if step < 5:
+            return 1
+        return 1 if ((seed + (step//5)*1103515245) % 4294967296) % 7 < 4 else -1
+    if version != HONEY_VERSION:
+        raise ValueError('Unsupported honey rules')
+    if step < 3:
         return 1
-    return 1 if ((seed + (step//5)*1103515245) % 4294967296) % 7 < 4 else -1
+    block, offset = divmod(step-3, 8)
+    mixed = (seed ^ (((block+1)*0x9E3779B9) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    mixed = ((mixed ^ (mixed >> 16))*0x85EBCA6B) & 0xFFFFFFFF
+    mixed = ((mixed ^ (mixed >> 13))*0xC2B2AE35) & 0xFFFFFFFF
+    mixed = (mixed ^ (mixed >> 16)) & 0xFFFFFFFF
+    direction = 1 if HONEY_PATTERNS[mixed % len(HONEY_PATTERNS)][offset] == '1' else -1
+    orientation = -1 if block == 0 else (1 if mixed >> 31 else -1)
+    return direction*orientation
 
 
 def spawn(s):
@@ -79,11 +105,16 @@ def stage(s):
     s['width'], s['effect_until'] = 170, 0
 
 
-def initial(game, seed):
+def initial(game, seed, version=None):
+    version = version or current_version(game)
+    if not supports_version(game, version):
+        raise ValueError('Unsupported game rules')
     s = dict(game=game, seed=seed, rng=seed, tick=0, score=0, over=False, won=False,
              mask=0, target=500, previous=0, event='', event_tick=-100, stage=1)
     if game == 'honey':
         s.update(steps=0, direction=1, fuel=30000, boost=0, boost_at=0, honey=0)
+        if version == HONEY_VERSION:
+            s['rules_version'] = version
     elif game == 'blocks':
         s.update(board=[0]*180, bag=[], lines=0)
         spawn(s)
@@ -94,7 +125,7 @@ def initial(game, seed):
 
 
 def climb(s):
-    if s['direction'] != course(s['seed'], s['steps']):
+    if s['direction'] != course(s['seed'], s['steps'], s.get('rules_version', VERSION)):
         s['over'] = True
         event(s, 'fall')
         return
@@ -113,12 +144,13 @@ def climb(s):
 def honey_tick(s, pressed):
     if s['boost']:
         if s['tick'] >= s['boost_at']:
-            s['direction'] = course(s['seed'], s['steps'])
+            s['direction'] = course(s['seed'], s['steps'], s.get('rules_version', VERSION))
             climb(s)
             s['boost'] -= 1
             s['boost_at'] = s['tick']+4
         return
-    s['fuel'] = max(0, s['fuel']-20-min(5, s['steps']//200))
+    base_drain = 60 if s.get('rules_version') == HONEY_VERSION else 20
+    s['fuel'] = max(0, s['fuel']-base_drain-min(5, s['steps']//200))
     if s['fuel'] == 0:
         s['over'] = True
         event(s, 'fall')
@@ -256,8 +288,15 @@ def step(s, mask, target=500):
         event(s,'complete')
 
 
-def replay(state, ticks, inputs):
+def replay(state, ticks, inputs, version=None):
     s = copy.deepcopy(state)
+    if version is not None:
+        if not supports_version(s['game'], version):
+            raise ValueError('Unsupported game rules')
+        if s['game'] == 'honey' and version == HONEY_VERSION:
+            s['rules_version'] = version
+        else:
+            s.pop('rules_version', None)
     index = 0
     mask,target = s['mask'],s['target']
     for t in range(ticks):
