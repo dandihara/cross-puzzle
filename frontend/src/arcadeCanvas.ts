@@ -3,6 +3,7 @@ import { course, fits, type State, type Kind } from './arcadeEngine';
 const files: Record<string,string> = {
  bear:'bear-actions-v1',forest:'forest-background-v1',wood:'forest-items-v1',blocks:'block-materials-fx-v1',paddle:'paddle-items-v1',
 };
+const versionedCourse=course as (seed:number,step:number,version?:string)=>number;
 export async function loadArt(kind: Kind) {
  const keys=kind==='honey'?['bear','forest','wood']:kind==='blocks'?['blocks']:['paddle','blocks'];
  const result: Record<string,HTMLImageElement>={};
@@ -25,12 +26,16 @@ export function paint(canvas: HTMLCanvasElement,s: State,art: Record<string,HTML
  ctx.fillStyle='#f5fcff';ctx.fillRect(0,0,w,h);
  if(s.game==='honey'){
   if(art.forest)ctx.drawImage(art.forest,0,0,w,h);
-  const positions=[0];for(let i=0;i<s.steps+12;i++)positions.push(positions[i]+course(s.seed,i));
+  const positions=[0];for(let i=0;i<s.steps+12;i++)positions.push(positions[i]+versionedCourse(s.seed,i,s.rules_version??'arcade-v1'));
   for(let i=Math.max(0,s.steps-3);i<s.steps+11;i++){
    const x=300+(positions[i]-positions[s.steps])*73,y=640-(i-s.steps)*72;
    sprite('wood',i%4,x-72,y,144,61);
-   if(i>s.steps&&i%24===0)sprite('wood',4,x-23,y-52,46,46);
-   else if(i>s.steps&&i%100===75)sprite('wood',5,x-26,y-45,52,38);
+  }
+  // Draw pickups after every stair, anchored by their bottom centre to the tread.
+  for(let i=s.steps+1;i<s.steps+11;i++){
+   const x=300+(positions[i]-positions[s.steps])*73,y=640-(i-s.steps)*72;
+   if(i%24===0)sprite('wood',4,x-23,y-46,46,46);
+   else if(i%100===75)sprite('wood',5,x-26,y-38,52,38);
   }
   const age=s.tick-s.event_tick,hop=!reduced&&s.event==='step'&&age<5?Math.sin(age/5*Math.PI)*15:0;
   let frame=s.over?6:s.boost?4:s.event==='step'&&age<5?2+s.steps%2:0;
@@ -57,7 +62,10 @@ export function paint(canvas: HTMLCanvasElement,s: State,art: Record<string,HTML
  }else{
   ctx.fillStyle='#e5f7ff';ctx.fillRect(10,12,580,814);
   ctx.strokeStyle='#a4dbf3';ctx.lineWidth=3;ctx.strokeRect(10,12,580,814);
-  const sc=.6;
+  // Physics uses 1000x1400; map the complete world into the visible inner frame.
+  ctx.save();ctx.beginPath();ctx.rect(10,12,580,814);ctx.clip();
+  ctx.translate(10,12);ctx.scale(580/1000,814/1400);
+  const sc=1;
   for(const [x,y,hp]of s.bricks)if(hp)sprite('paddle',hp>1?11:10,(x-40)*sc,(y-18)*sc,80*sc,36*sc);
   for(const [x,y,kind]of s.items)sprite('paddle',kind==='multi'?4:kind==='wide'?5:6,(x-25)*sc,(y-25)*sc,50*sc,50*sc);
   sprite('paddle',s.width>170?1:s.width<170?2:0,(s.paddle-s.width/2)*sc,1250*sc,s.width*sc,33*sc);
@@ -65,5 +73,6 @@ export function paint(canvas: HTMLCanvasElement,s: State,art: Record<string,HTML
   for(const b of balls)sprite('paddle',3,(b[0]-14)*sc,(b[1]-14)*sc,28*sc,28*sc);
   const age=s.tick-s.event_tick;
   if(s.event==='pop'&&!reduced&&age<6){const ball=s.balls[0];if(ball)sprite('blocks',9,(ball[0]-40)*sc,(ball[1]-40)*sc,80*sc,80*sc);}
+  ctx.restore();
  }
 }
