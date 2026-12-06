@@ -1,12 +1,12 @@
 import {test,expect} from './fixtures';
-import {course,replay,HONEY_TUNED_VERSION as HONEY_VERSION,VERSION} from '../src/arcadeEngine';
+import {course,replay,HONEY_RECOVERY_VERSION as HONEY_VERSION,VERSION} from '../src/arcadeEngine';
 test.use({hasTouch:true});
 
 async function enter(page:any){await page.goto('/');await page.locator('.cabinet-honey button').click();await page.getByRole('button',{name:'PC 키보드',exact:true}).click();}
 async function begin(page:any){const response=page.waitForResponse((r:any)=>r.url().endsWith('/honey/runs')&&r.request().method()==='POST');await page.getByRole('button',{name:'게임 시작',exact:true}).click();return (await response).json();}
 async function finish(page:any){await page.getByRole('button',{name:'게임 메뉴',exact:true}).click();await page.getByRole('button',{name:'기록 저장',exact:true}).click();await expect(page.getByRole('dialog',{name:'이번 기록'})).toBeVisible();}
 
-test('honey v3 actual lobby start drains base90 and stores a ranked course with fifteen auto stairs',async({page})=>{
+test('honey v4 actual lobby start drains base90 and stores a ranked course with fifteen auto stairs',async({page})=>{
  await enter(page);await page.getByRole('button',{name:'주간 도전',exact:true}).click();
  const row=await begin(page);expect(row.version).toBe(HONEY_VERSION);expect(row.state.rules_version).toBe(HONEY_VERSION);
  const chunk=page.waitForResponse(r=>r.url().includes('/chunks')&&r.request().method()==='POST');
@@ -20,7 +20,7 @@ test('honey v3 actual lobby start drains base90 and stores a ranked course with 
  }
  await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','90');
  await finish(page);
- const board=await page.request.get('/api/arcade/honey/leaders?rules_version=honey-v3').then(r=>r.json());
+ const board=await page.request.get('/api/arcade/honey/leaders?rules_version=honey-v4').then(r=>r.json());
  expect(board.best).toBe(900);
  expect(await page.request.get('/api/arcade/honey/leaders').then(r=>r.json()).then(r=>r.best)).toBeNull();
 });
@@ -46,7 +46,7 @@ test('bricks v2 actual launch replays faster movement and saves the new pool',as
  expect(await page.request.get('/api/arcade/bricks/leaders').then(r=>r.json()).then(r=>r.best)).toBeNull();
 });
 
-test('honey v1 lost finish pending replays into v1 result then switches intro leaders to v3',async({page})=>{
+test('honey v1 lost finish pending replays into v1 result then switches intro leaders to v4',async({page})=>{
  await page.goto('/');const headers={origin:new URL(page.url()).origin};
  const me=await page.request.get('/api/me').then(r=>r.json());
  const row=await page.request.post('/api/arcade/honey/runs',{headers,data:{request_id:crypto.randomUUID(),input_mode:'touch',ranked:true}}).then(r=>r.json());
@@ -66,7 +66,7 @@ test('honey v1 lost finish pending replays into v1 result then switches intro le
  const next=await begin(page);expect(next.version).toBe(HONEY_VERSION);await finish(page);
 });
 
-for(const mode of ['keyboard','touch'] as const)test('honey v3 single turn climbs exactly once with '+mode,async({page})=>{
+for(const mode of ['keyboard','touch'] as const)test('honey v4 single turn climbs exactly once with '+mode,async({page})=>{
  await enter(page);if(mode==='touch')await page.getByRole('button',{name:'모바일 터치',exact:true}).click();
  const row=await begin(page);let direction=1;
  for(let i=0;i<6;i++){
@@ -91,6 +91,7 @@ for(const mode of ['keyboard','touch'] as const)test('honey v3 single turn climb
 
 for(const [game,version,inputs] of [
  ['honey','honey-v2',[[0,32,500],[1,0,500]]],
+ ['honey','honey-v3',[[0,32,500],[1,0,500]]],
  ['bricks','arcade-v1',[[0,128,500],[1,0,500]]],
 ] as const)test(game+' old '+version+' pending restores its own board before new start',async({page})=>{
  await page.goto('/');const headers={origin:new URL(page.url()).origin};
@@ -106,6 +107,6 @@ for(const [game,version,inputs] of [
  const saved=await page.request.get('/api/arcade/'+game+'/runs/'+row.id).then(r=>r.json());expect(saved).toEqual(result);
  await page.getByRole('button',{name:'다시 하기',exact:true}).click();
  const nextResponse=page.waitForResponse(r=>r.url().endsWith('/'+game+'/runs')&&r.request().method()==='POST');
- await page.getByRole('button',{name:'게임 시작',exact:true}).click();const next=await (await nextResponse).json();expect(next.version).toBe(game==='honey'?'honey-v3':'bricks-v2');
+ await page.getByRole('button',{name:'게임 시작',exact:true}).click();const next=await (await nextResponse).json();expect(next.version).toBe(game==='honey'?'honey-v4':'bricks-v2');
  await finish(page);
 });

@@ -163,7 +163,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
     if(run.current&&sim.current.tick-run.current.state.tick>=100)void flush();
    }else acc=0;
    if(canvas.current)paint(canvas.current,sim.current,art.current,reduced.matches);
-   if(now-lastUi>100){lastUi=now;setSnapshot({...sim.current});}
+   if(now-lastUi>100||(kind==='honey'&&phaseRef.current==='playing')){lastUi=now;setSnapshot({...sim.current});}
    raf=requestAnimationFrame(frame);
   };
   raf=requestAnimationFrame(frame);

@@ -5,8 +5,9 @@ export type State = { game: Kind; seed: number; rng: number; tick: number; score
 export const VERSION = 'arcade-v1';
 export const HONEY_VERSION = 'honey-v2';
 export const HONEY_TUNED_VERSION = 'honey-v3';
+export const HONEY_RECOVERY_VERSION = 'honey-v4';
 export const BRICKS_VERSION = 'bricks-v2';
-export function currentVersion(game: Kind) { return game==='honey'?HONEY_TUNED_VERSION:game==='bricks'?BRICKS_VERSION:VERSION; }
+export function currentVersion(game: Kind) { return game==='honey'?HONEY_RECOVERY_VERSION:game==='bricks'?BRICKS_VERSION:VERSION; }
 const HONEY_PATTERNS=['10001110','10010110','10011010','10011100','10100110','10101010','10101100','10110010','10110100','11000110','11001010','11001100','11010010','11010100'];
 export const MAX_TICKS = 60000;
 const SHAPES = [[[0,1],[1,1],[2,1],[3,1]],[[1,0],[2,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[0,1],[1,1],[2,1]],[[2,0],[0,1],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
@@ -15,7 +16,7 @@ function random(s: State,n: number) { s.rng=(s.rng*1664525+1013904223)%429496729
 function event(s: State,name: string) { s.event=name;s.event_tick=s.tick; }
 export function course(seed: number,n: number,version: string=HONEY_VERSION) {
  if(version===VERSION)return n<5?1:((seed+Math.floor(n/5)*1103515245)%4294967296)%7<4?1:-1;
- if(version!==HONEY_VERSION&&version!==HONEY_TUNED_VERSION)throw new Error('Unsupported honey rules');
+ if(version!==HONEY_VERSION&&version!==HONEY_TUNED_VERSION&&version!==HONEY_RECOVERY_VERSION)throw new Error('Unsupported honey rules');
  if(n<3)return 1;
  const block=Math.floor((n-3)/8),offset=(n-3)%8;
  let mixed=(seed^Math.imul(block+1,0x9e3779b9))>>>0;
@@ -46,7 +47,7 @@ function stage(s: State) {
  s.balls=[];s.items=[];s.launched=false;s.width=170;s.effect_until=0;
 }
 export function initial(game: Kind,seed: number,version: string=currentVersion(game)): State {
- if(version!==VERSION&&!(game==='honey'&&[HONEY_VERSION,HONEY_TUNED_VERSION].includes(version))&&!(game==='bricks'&&version===BRICKS_VERSION))throw new Error('Unsupported game rules');
+ if(version!==VERSION&&!(game==='honey'&&[HONEY_VERSION,HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION].includes(version))&&!(game==='bricks'&&version===BRICKS_VERSION))throw new Error('Unsupported game rules');
  const s: State={game,seed,rng:seed,tick:0,score:0,over:false,won:false,mask:0,target:500,previous:0,event:'',event_tick:-100,stage:1};
  if(game==='honey'){Object.assign(s,{steps:0,direction:1,fuel:30000,boost:0,boost_at:0,honey:0});if(version!==VERSION)s.rules_version=version;}
  else if(game==='blocks'){Object.assign(s,{board:Array(180).fill(0),bag:[],lines:0});spawn(s);}
@@ -58,16 +59,16 @@ export function nextPiece(s: State): {piece: number[][];color:number} {
 }
 function climb(s: State) {
  if(s.direction!==course(s.seed,s.steps,s.rules_version??VERSION)){s.over=true;event(s,'fall');return;}
- s.steps++;s.score+=10;event(s,'step');
+ s.steps++;s.score+=10;if(s.rules_version===HONEY_RECOVERY_VERSION&&!s.boost)s.fuel=Math.min(30000,s.fuel+600);event(s,'step');
  if(s.steps%24===0){s.fuel=30000;s.honey++;event(s,'honey');}
  if(s.steps%100===75&&s.boost===0){s.boost=15;s.boost_at=s.tick+4;event(s,'boost');}
 }
 function honeyTick(s: State,pressed: number) {
  if(s.boost){if(s.tick>=s.boost_at){s.direction=course(s.seed,s.steps,s.rules_version??VERSION);climb(s);s.boost--;s.boost_at=s.tick+4;}return;}
- s.fuel=Math.max(0,s.fuel-(s.rules_version===HONEY_TUNED_VERSION?90:s.rules_version===HONEY_VERSION?60:20)-Math.min(5,Math.floor(s.steps/200)));
+ s.fuel=Math.max(0,s.fuel-([HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION].includes(s.rules_version)?90:s.rules_version===HONEY_VERSION?60:20)-Math.min(5,Math.floor(s.steps/200)));
  if(!s.fuel){s.over=true;event(s,'fall');return;}
  if(pressed&64)s.direction*=-1;
- if((pressed&32)||(s.rules_version===HONEY_TUNED_VERSION&&(pressed&64)))climb(s);
+ if((pressed&32)||([HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION].includes(s.rules_version)&&(pressed&64)))climb(s);
 }
 function blocksTick(s: State,mask: number,pressed: number) {
  if((mask&3)&&((pressed&3)||s.tick%5===0)){const x=s.px+(mask&2?1:-1);if(fits(s,s.piece,x,s.py))s.px=x;}

@@ -1,18 +1,18 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { initial, nextPiece, replay, step, course, VERSION, HONEY_VERSION, HONEY_TUNED_VERSION, BRICKS_VERSION, type Kind } from './arcadeEngine';
+import { initial, nextPiece, replay, step, course, VERSION, HONEY_VERSION, HONEY_TUNED_VERSION, HONEY_RECOVERY_VERSION, BRICKS_VERSION, type Kind } from './arcadeEngine';
 import readyGoldens from '../../backend/tests/fixtures/arcade-ready-replays.json';
 import legacyGoldens from '../../backend/tests/fixtures/arcade-v1-honey.json';
 
 describe('authoritative arcade parity', () => {
   it('matches the Python server for sustained keyboard, touch and item inputs', () => {
     const cases: { state: ReturnType<typeof initial>; ticks: number; inputs: number[][] }[] = [];
-    for(const version of [VERSION,HONEY_VERSION,HONEY_TUNED_VERSION])for(const seed of [0,1,42,2147483648,4294967295]) {
+    for(const version of [VERSION,HONEY_VERSION,HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION])for(const seed of [0,1,42,2147483648,4294967295]) {
       const state=initial('honey',seed,version),live=structuredClone(state),inputs:number[][]=[];
       for(let t=0;t<3000;t++){
         const turn=live.direction!==course(seed,live.steps,version);
-        const mask=t%2||live.boost?0:turn?(version===HONEY_TUNED_VERSION?64:96):32;
+        const mask=t%2||live.boost?0:turn?([HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION].includes(version)?64:96):32;
         inputs.push([t,mask,500]);step(live,mask);
       }
       cases.push({state,ticks:3000,inputs});

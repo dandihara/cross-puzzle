@@ -13,12 +13,12 @@ def test_ready_replays_remain_exact():
 
 def test_honey_single_turn_climb_and_gauge():
     for mask in [64,96]:
-        s=r.initial('honey',42);s.update(steps=3,direction=1)
+        s=r.initial('honey',42,r.HONEY_TUNED_VERSION);s.update(steps=3,direction=1)
         r.step(s,mask)
         assert not s['over'] and s['steps']==4 and s['score']==10 and s['fuel']==29910
         r.step(s,mask)
         assert s['steps']==4
-    wrong=r.initial('honey',42);r.step(wrong,64)
+    wrong=r.initial('honey',42,r.HONEY_TUNED_VERSION);r.step(wrong,64)
     assert wrong['over'] and wrong['steps']==0
     for version,base in [(r.VERSION,20),(r.HONEY_VERSION,60),(r.HONEY_TUNED_VERSION,90)]:
         s=r.initial('honey',42,version);s['steps']=1000;r.step(s,0)
@@ -68,7 +68,7 @@ def test_bricks_launch_reflection_and_multiball_keep_double_motion():
 
 def test_tuned_api_and_legacy_pool_retention(world):
     _,_,player=world;a=player()
-    for game,version in [('honey',r.HONEY_VERSION),('honey',r.HONEY_TUNED_VERSION),('bricks',r.VERSION),('bricks',r.BRICKS_VERSION)]:
+    for game,version in [('honey',r.HONEY_VERSION),('honey',r.HONEY_TUNED_VERSION),('honey',r.HONEY_RECOVERY_VERSION),('bricks',r.VERSION),('bricks',r.BRICKS_VERSION)]:
         row=start(a,game,rules_version=version)
         result=ok(send(a,row))
         assert ok(send(a,row))==result

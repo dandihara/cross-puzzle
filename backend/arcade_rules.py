@@ -8,6 +8,7 @@ import copy
 VERSION = 'arcade-v1'
 HONEY_VERSION = 'honey-v2'
 HONEY_TUNED_VERSION = 'honey-v3'
+HONEY_RECOVERY_VERSION = 'honey-v4'
 BRICKS_VERSION = 'bricks-v2'
 HONEY_PATTERNS = (
     '10001110', '10010110', '10011010', '10011100', '10100110', '10101010', '10101100',
@@ -37,11 +38,11 @@ def event(s, name):
 
 
 def current_version(game):
-    return HONEY_TUNED_VERSION if game == 'honey' else BRICKS_VERSION if game == 'bricks' else VERSION
+    return HONEY_RECOVERY_VERSION if game == 'honey' else BRICKS_VERSION if game == 'bricks' else VERSION
 
 
 def supports_version(game, version):
-    return version == VERSION or (game == 'honey' and version in (HONEY_VERSION,HONEY_TUNED_VERSION)) or (game == 'bricks' and version == BRICKS_VERSION)
+    return version == VERSION or (game == 'honey' and version in (HONEY_VERSION,HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION)) or (game == 'bricks' and version == BRICKS_VERSION)
 
 
 def course(seed, step, version=HONEY_VERSION):
@@ -49,7 +50,7 @@ def course(seed, step, version=HONEY_VERSION):
         if step < 5:
             return 1
         return 1 if ((seed + (step//5)*1103515245) % 4294967296) % 7 < 4 else -1
-    if version not in (HONEY_VERSION,HONEY_TUNED_VERSION):
+    if version not in (HONEY_VERSION,HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION):
         raise ValueError('Unsupported honey rules')
     if step < 3:
         return 1
@@ -135,6 +136,8 @@ def climb(s):
         return
     s['steps'] += 1
     s['score'] += 10
+    if s.get('rules_version') == HONEY_RECOVERY_VERSION and not s['boost']:
+        s['fuel'] = min(30000, s['fuel']+600)
     event(s, 'step')
     if s['steps'] % 24 == 0:
         s['fuel'] = 30000
@@ -153,7 +156,7 @@ def honey_tick(s, pressed):
             s['boost'] -= 1
             s['boost_at'] = s['tick']+4
         return
-    base_drain = 90 if s.get('rules_version') == HONEY_TUNED_VERSION else 60 if s.get('rules_version') == HONEY_VERSION else 20
+    base_drain = 90 if s.get('rules_version') in (HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION) else 60 if s.get('rules_version') == HONEY_VERSION else 20
     s['fuel'] = max(0, s['fuel']-base_drain-min(5, s['steps']//200))
     if s['fuel'] == 0:
         s['over'] = True
@@ -161,7 +164,7 @@ def honey_tick(s, pressed):
         return
     if pressed & 64:
         s['direction'] *= -1
-    if pressed & 32 or (s.get('rules_version') == HONEY_TUNED_VERSION and pressed & 64):
+    if pressed & 32 or (s.get('rules_version') in (HONEY_TUNED_VERSION,HONEY_RECOVERY_VERSION) and pressed & 64):
         climb(s)
 
 
