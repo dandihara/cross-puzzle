@@ -10,7 +10,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "types": "openapi-typescript openapi.json -o src/api.generated.ts",
-    "test": "vitest run"
+    "test:types": "tsc --noEmit --project tsconfig.test.json",
+    "test": "npm run test:types && vitest run"
   },
   "dependencies": {
     "preact": "^10.26.0"
