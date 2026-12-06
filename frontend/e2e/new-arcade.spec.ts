@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { course } from '../src/arcadeEngine';
+import { course, currentVersion } from '../src/arcadeEngine';
 
 test.use({hasTouch:true});
 
@@ -105,9 +105,9 @@ test('new arcade honey keyboard has bear items, exactly fifteen automatic stairs
   await page.screenshot({path:'../.local/screens/honey-keyboard-v1.png',fullPage:true});
   await finish(page);
   await expect(page.getByText('주간 기록 반영 완료',{exact:true})).toBeVisible();
-  const board=await page.request.get('/api/arcade/honey/leaders?input_mode=keyboard').then(r=>r.json());
+  const board=await page.request.get('/api/arcade/honey/leaders?input_mode=keyboard&rules_version='+currentVersion('honey')).then(r=>r.json());
   expect(board.best).toBe(900);
-  const other=await page.request.get('/api/arcade/honey/leaders?input_mode=touch').then(r=>r.json());
+  const other=await page.request.get('/api/arcade/honey/leaders?input_mode=touch&rules_version='+currentVersion('honey')).then(r=>r.json());
   expect(other.best).toBeNull();
 });
 
@@ -170,7 +170,7 @@ test('new arcade chunk response loss reuses the same verified input',async({page
   await expect(page.locator('.new-arcade')).toHaveAttribute('data-phase','recover');
   await page.getByRole('button',{name:'같은 기록 다시 확인',exact:true}).click();
   await expect(page.getByText('주간 기록 반영 완료',{exact:true})).toBeVisible();
-  expect(await page.request.get('/api/arcade/honey/leaders').then(r=>r.json()).then(r=>r.best)).toBe(10);
+  expect(await page.request.get('/api/arcade/honey/leaders?rules_version='+currentVersion('honey')).then(r=>r.json()).then(r=>r.best)).toBe(10);
 });
 
 test('new arcade landscape blocks keep a readable board beside reachable controls',async({page,browserName})=>{

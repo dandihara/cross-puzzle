@@ -11,7 +11,7 @@ type Run = { id: string; week: string; version: string; input_mode: InputMode; r
 type Chunk = { sequence: number; ticks: number; inputs: number[][]; finish: boolean };
 type Pending = { id: string; body: Chunk };
 type Summary = { unlocked: number; best: number; album: number[] };
-type Leaders = { week: string; best: number | null; entries: { rank: number; nickname: string; score: number; mine: boolean }[] };
+type Leaders = { input_mode?: InputMode; week: string; best: number | null; entries: { rank: number; nickname: string; score: number; mine: boolean }[] };
 const TITLES = { honey:'꿀따러가세', blocks:'블록팡', bricks:'통통브릭' };
 const INSTRUCTIONS = {
  honey: ['← 방향 전환 · → 오르기','방향 전환 · 오르기 버튼'],
@@ -52,12 +52,12 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  const versionSelector=Reflect.get(arcadeRules,'currentVersion') as ((game:Kind)=>string)|undefined;
  const rulesVersion=versionSelector?.(kind);
  useEffect(()=>{let live=true;void api<Profile>('/me').then(p=>{if(live)setOwner(p.device_id);}).catch(()=>setMessage('계정을 다시 연결해 주세요.'));return()=>{live=false;};},[]);
- function phaseTo(next: string){phaseRef.current=next;setPhaseState(next);}
- async function refresh(reportError=false) {
+ function phaseTo(next: string){phaseRef.current=next;setPhaseState(next);if(next==='intro'){setLeaders({week:'',best:null,entries:[]});void refresh();}}
+ async function refresh(reportError=false,version=rulesVersion,mode=inputMode) {
   const generation=++refreshGeneration.current;
   const latest=()=>alive.current&&generation===refreshGeneration.current;
   try{
-   const [a,b]=await Promise.all([api<Summary>(base+'/summary'),api<Leaders>(base+'/leaders?input_mode='+inputMode+(rulesVersion?'&rules_version='+encodeURIComponent(rulesVersion):''))]);
+   const [a,b]=await Promise.all([api<Summary>(base+'/summary'),api<Leaders>(base+'/leaders?input_mode='+mode+(version?'&rules_version='+encodeURIComponent(version):''))]);
    if(latest()){setSummary(a);setLeaders(b);}
   }catch{
    if(latest()&&reportError)setMessage('기록을 불러오지 못했어요. 다시 확인해 주세요.');
@@ -100,7 +100,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
    log.current=log.current.filter(e=>e[0]>=next.state.tick);run.current=next;
    pending.current=null;writeCache(cache,null);
    if(next.ended){
-    sim.current=next.state;setSnapshot({...next.state});setSaved(true);phaseTo('result');void refresh().catch(()=>{});
+    sim.current=next.state;setSnapshot({...next.state});setSaved(true);phaseTo('result');void refresh(false,next.version,next.input_mode).catch(()=>{});
    }else if(phaseRef.current==='recover'){phaseTo(finishing.current?'saving':'playing');setMessage('');}
   }catch(error){
    if(alive.current){held.current=0;pulses.current=[];phaseTo('recover');setMessage(error instanceof Error?error.message:'기록을 저장하지 못했어요. 같은 기록을 다시 확인해 주세요.');}
@@ -131,7 +131,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
    const next=await api<Run>(base+'/runs/'+operation.id+'/chunks','POST',operation.body);
    if(!alive.current)return;
    run.current=next;sim.current=structuredClone(next.state);log.current=[];pending.current=null;writeCache(cache,null);
-   if(next.ended){setSaved(true);setSnapshot({...next.state});phaseTo('result');void refresh().catch(()=>{});}
+   if(next.ended){setSaved(true);setSnapshot({...next.state});phaseTo('result');void refresh(false,next.version,next.input_mode).catch(()=>{});}
    else{finishing.current=true;void flush();}
   }catch(error){if(alive.current){phaseTo('recover');setMessage(error instanceof Error?error.message:'이전 기록을 확인하지 못했어요.');}}
  }
@@ -231,7 +231,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
     {phase==='saving'&&<p role="status">기록을 확인하고 있어요…</p>}
    </section>}
   {(intro||phase==='result')&&<section class="new-records"><h2>내 앨범</h2><div class="new-album">{Array.from({length:6},(_,i)=><span class={summary.album.includes(i)?'earned':''} aria-label={summary.album.includes(i)?'목표 '+(i+1)+' 달성':'목표 '+(i+1)+' 미달성'}>{summary.album.includes(i)?'★':'☆'}</span>)}</div><p>최고 {summary.best.toLocaleString()}점</p>
-   <h2>주간 순위</h2><p>{leaders.week&&leaders.week+' 시작 · '}{inputMode==='keyboard'?'PC 키보드':'모바일 터치'}</p>
+   <h2>주간 순위</h2><p>{leaders.week&&leaders.week+' 시작 · '}{(leaders.input_mode??inputMode)==='keyboard'?'PC 키보드':'모바일 터치'}</p>
    {leaders.entries.length?<ol class="new-leaders">{leaders.entries.map(e=><li class={e.mine?'mine':''}><span>{e.rank}</span><strong>{e.nickname}</strong><span>{e.score.toLocaleString()}점</span></li>)}</ol>:<p>이번 주 첫 기록을 남겨 보세요.</p>}
    {leaders.best!==null&&<p>내 주간 최고 {leaders.best.toLocaleString()}점</p>}
   </section>}
