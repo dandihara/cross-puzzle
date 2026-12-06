@@ -14,7 +14,7 @@ type Summary = { unlocked: number; best: number; album: number[] };
 type Leaders = { input_mode?: InputMode; week: string; best: number | null; entries: { rank: number; nickname: string; score: number; mine: boolean }[] };
 const TITLES = { honey:'꿀따러가세', blocks:'블록팡', bricks:'통통브릭' };
 const INSTRUCTIONS = {
- honey: ['← 방향 전환 · → 오르기','방향 전환 · 오르기 버튼'],
+ honey: ['← 전환하며 오르기 · → 오르기','전환하며 오르기 · 오르기 버튼'],
  blocks: ['← → 이동 · ↑ 회전 · ↓ 내리기 · Space 낙하','이동 · 회전 · 내리기 · 낙하 버튼'],
  bricks: ['← → 패들 이동 · Space 발사','아래 조작 영역을 드래그 · 발사 버튼'],
 };

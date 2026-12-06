@@ -17,7 +17,7 @@ from backend import arcade_rules as rules
 
 Game = Literal['honey', 'blocks', 'bricks']
 Mode = Literal['keyboard', 'touch']
-RulesVersion = Literal['arcade-v1', 'honey-v2']
+RulesVersion = Literal['arcade-v1', 'honey-v2', 'honey-v3', 'bricks-v2']
 
 
 class ArcadeStart(StrictModel):

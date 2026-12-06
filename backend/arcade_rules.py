@@ -7,6 +7,8 @@ import copy
 
 VERSION = 'arcade-v1'
 HONEY_VERSION = 'honey-v2'
+HONEY_TUNED_VERSION = 'honey-v3'
+BRICKS_VERSION = 'bricks-v2'
 HONEY_PATTERNS = (
     '10001110', '10010110', '10011010', '10011100', '10100110', '10101010', '10101100',
     '10110010', '10110100', '11000110', '11001010', '11001100', '11010010', '11010100',
@@ -35,11 +37,11 @@ def event(s, name):
 
 
 def current_version(game):
-    return HONEY_VERSION if game == 'honey' else VERSION
+    return HONEY_TUNED_VERSION if game == 'honey' else BRICKS_VERSION if game == 'bricks' else VERSION
 
 
 def supports_version(game, version):
-    return version == VERSION or (game == 'honey' and version == HONEY_VERSION)
+    return version == VERSION or (game == 'honey' and version in (HONEY_VERSION,HONEY_TUNED_VERSION)) or (game == 'bricks' and version == BRICKS_VERSION)
 
 
 def course(seed, step, version=HONEY_VERSION):
@@ -47,7 +49,7 @@ def course(seed, step, version=HONEY_VERSION):
         if step < 5:
             return 1
         return 1 if ((seed + (step//5)*1103515245) % 4294967296) % 7 < 4 else -1
-    if version != HONEY_VERSION:
+    if version not in (HONEY_VERSION,HONEY_TUNED_VERSION):
         raise ValueError('Unsupported honey rules')
     if step < 3:
         return 1
@@ -113,7 +115,7 @@ def initial(game, seed, version=None):
              mask=0, target=500, previous=0, event='', event_tick=-100, stage=1)
     if game == 'honey':
         s.update(steps=0, direction=1, fuel=30000, boost=0, boost_at=0, honey=0)
-        if version == HONEY_VERSION:
+        if version != VERSION:
             s['rules_version'] = version
     elif game == 'blocks':
         s.update(board=[0]*180, bag=[], lines=0)
@@ -121,6 +123,8 @@ def initial(game, seed, version=None):
     else:
         s.update(paddle=500, width=170, lives=3, effect_until=0)
         stage(s)
+        if version != VERSION:
+            s['rules_version'] = version
     return s
 
 
@@ -149,7 +153,7 @@ def honey_tick(s, pressed):
             s['boost'] -= 1
             s['boost_at'] = s['tick']+4
         return
-    base_drain = 60 if s.get('rules_version') == HONEY_VERSION else 20
+    base_drain = 90 if s.get('rules_version') == HONEY_TUNED_VERSION else 60 if s.get('rules_version') == HONEY_VERSION else 20
     s['fuel'] = max(0, s['fuel']-base_drain-min(5, s['steps']//200))
     if s['fuel'] == 0:
         s['over'] = True
@@ -157,7 +161,7 @@ def honey_tick(s, pressed):
         return
     if pressed & 64:
         s['direction'] *= -1
-    if pressed & 32:
+    if pressed & 32 or (s.get('rules_version') == HONEY_TUNED_VERSION and pressed & 64):
         climb(s)
 
 
@@ -216,36 +220,43 @@ def bricks_tick(s, mask, pressed):
             s['launched'], s['balls'] = True, [[s['paddle'],1215,4,-10]]
         return
     for b in s['balls']:
-        old_x,old_y = b[0],b[1]
-        b[0] += b[2]
-        b[1] += b[3]
-        if b[0] < 14 or b[0] > 986:
-            b[0] = max(14,min(986,b[0]))
-            b[2] *= -1
-        if b[1] < 35:
-            b[1], b[3] = 35, abs(b[3])
-        if b[3] > 0 and old_y <= 1234 and b[1] >= 1234 and abs(b[0]-s['paddle']) <= s['width']//2+12:
-            b[1] = 1234
-            b[2] = max(-9,min(9,trunc(b[0]-s['paddle'],12))) or 2
-            b[3] = -max(6,12-abs(b[2])//2)
-            event(s,'bounce')
-        for brick in s['bricks']:
-            if brick[2] and abs(b[0]-brick[0]) < 52 and abs(b[1]-brick[1]) < 30:
-                brick[2] -= 1
-                if abs(old_y-brick[1]) >= 30:
-                    b[3] *= -1
-                    b[1] = brick[1]-31 if old_y < brick[1] else brick[1]+31
-                else:
-                    b[2] *= -1
-                    b[0] = brick[0]-53 if old_x < brick[0] else brick[0]+53
-                s['score'] += 10
-                event(s,'pop')
-                if not brick[2] and brick[3] % 20 in [7,17]:
-                    kind = 'multi' if brick[3] % 20 == 7 else 'wide'
-                    if s['stage'] >= 4 and brick[3] == 17:
-                        kind = 'small'
-                    s['items'].append([brick[0],brick[1],kind])
-                break
+        # Double travel using the original collision step, not a larger jump.
+        for _ in range(2 if s.get('rules_version') == BRICKS_VERSION else 1):
+            old_x,old_y = b[0],b[1]
+            b[0] += b[2]
+            b[1] += b[3]
+            if b[0] < 14 or b[0] > 986:
+                b[0] = max(14,min(986,b[0]))
+                b[2] *= -1
+            if b[1] < 35:
+                b[1], b[3] = 35, abs(b[3])
+            if b[3] > 0 and old_y <= 1234 and b[1] >= 1234 and abs(b[0]-s['paddle']) <= s['width']//2+12:
+                b[1] = 1234
+                b[2] = max(-9,min(9,trunc(b[0]-s['paddle'],12))) or 2
+                b[3] = -max(6,12-abs(b[2])//2)
+                event(s,'bounce')
+            for brick in s['bricks']:
+                if brick[2] and abs(b[0]-brick[0]) < 52 and abs(b[1]-brick[1]) < 30:
+                    brick[2] -= 1
+                    if abs(old_y-brick[1]) >= 30:
+                        b[3] *= -1
+                        b[1] = brick[1]-31 if old_y < brick[1] else brick[1]+31
+                    else:
+                        b[2] *= -1
+                        b[0] = brick[0]-53 if old_x < brick[0] else brick[0]+53
+                    s['score'] += 10
+                    event(s,'pop')
+                    if not brick[2] and brick[3] % 20 in [7,17]:
+                        kind = 'multi' if brick[3] % 20 == 7 else 'wide'
+                        if s['stage'] >= 4 and brick[3] == 17:
+                            kind = 'small'
+                        s['items'].append([brick[0],brick[1],kind])
+                    break
+            if s.get('rules_version') == BRICKS_VERSION:
+                if b[0] < 14:
+                    b[0], b[2] = 14, abs(b[2])
+                elif b[0] > 986:
+                    b[0], b[2] = 986, -abs(b[2])
     s['balls'] = [b for b in s['balls'] if b[1] < 1370]
     for item in s['items']:
         item[1] += 7
@@ -293,7 +304,7 @@ def replay(state, ticks, inputs, version=None):
     if version is not None:
         if not supports_version(s['game'], version):
             raise ValueError('Unsupported game rules')
-        if s['game'] == 'honey' and version == HONEY_VERSION:
+        if version != VERSION:
             s['rules_version'] = version
         else:
             s.pop('rules_version', None)

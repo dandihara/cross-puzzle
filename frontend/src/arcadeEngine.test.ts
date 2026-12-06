@@ -1,16 +1,18 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { initial, nextPiece, replay, step, course, VERSION, HONEY_VERSION, type Kind } from './arcadeEngine';
+import { initial, nextPiece, replay, step, course, VERSION, HONEY_VERSION, HONEY_TUNED_VERSION, BRICKS_VERSION, type Kind } from './arcadeEngine';
+import readyGoldens from '../../backend/tests/fixtures/arcade-ready-replays.json';
 import legacyGoldens from '../../backend/tests/fixtures/arcade-v1-honey.json';
 
 describe('authoritative arcade parity', () => {
   it('matches the Python server for sustained keyboard, touch and item inputs', () => {
     const cases: { state: ReturnType<typeof initial>; ticks: number; inputs: number[][] }[] = [];
-    for(const version of [VERSION,HONEY_VERSION])for(const seed of [0,1,42,2147483648,4294967295]) {
+    for(const version of [VERSION,HONEY_VERSION,HONEY_TUNED_VERSION])for(const seed of [0,1,42,2147483648,4294967295]) {
       const state=initial('honey',seed,version),live=structuredClone(state),inputs:number[][]=[];
       for(let t=0;t<3000;t++){
-        const mask=t%2||live.boost?0:32|(live.direction!==course(seed,live.steps,version)?64:0);
+        const turn=live.direction!==course(seed,live.steps,version);
+        const mask=t%2||live.boost?0:turn?(version===HONEY_TUNED_VERSION?64:96):32;
         inputs.push([t,mask,500]);step(live,mask);
       }
       cases.push({state,ticks:3000,inputs});
@@ -21,6 +23,10 @@ describe('authoritative arcade parity', () => {
       for(let t=0;t<250;t++) inputs.push([t,game==='honey'?(t%2?0:32):game==='blocks'?([0,1,2,4,8,16][(t*7)%6]):(t===0?128:t%37<18?1:2),(t*31)%1001]);
       cases.push({state:initial(game,seed),ticks:250,inputs});
     }
+    const tuned=initial('honey',42,HONEY_TUNED_VERSION);tuned.steps=3;tuned.direction=1;
+    cases.push({state:tuned,ticks:4,inputs:[[0,96,500],[1,0,500],[2,64,500]]});
+    for(const x of [15,985,500]){const b=initial('bricks',42,BRICKS_VERSION);b.launched=true;b.balls=[[x,x===500?1228:800,x===15?-9:9,10]];cases.push({state:b,ticks:100,inputs:[]});}
+    const edge=initial('bricks',42);edge.launched=true;edge.bricks=[[55,500,2,1],[500,100,1,2]];edge.balls=[[30,500,8,0]];cases.push({state:edge,ticks:10,inputs:[]});
     const boosted=initial('honey',42);boosted.steps=75;boosted.boost=15;boosted.boost_at=1;boosted.fuel=1;
     cases.push({state:boosted,ticks:100,inputs:[]});
     const bricks=initial('bricks',1);bricks.launched=true;bricks.balls=[[500,1200,0,10]];bricks.items=[[500,1230,'multi'],[500,1230,'wide']];
@@ -44,13 +50,13 @@ describe('authoritative arcade parity', () => {
     expect(s.steps).toBe(90);expect(s.boost).toBe(0);expect(s.fuel).toBe(200);expect(s.over).toBe(false);
   });
   it('refills a honey pot to full and caps gradual drain',()=>{
-    const s=initial('honey',1);s.steps=23;s.direction=course(s.seed,23);s.fuel=100;
+    const s=initial('honey',1,HONEY_VERSION);s.steps=23;s.direction=course(s.seed,23);s.fuel=100;
     step(s,32);expect(s.fuel).toBe(30000);
     s.steps=10000;step(s,0);expect(s.fuel).toBe(29935);
     const old=initial('honey',1,VERSION);old.steps=10000;step(old,0);expect(old.fuel).toBe(29975);
   });
   it('preserves captured v1 replays and cross-language courses including unsigned boundaries',()=>{
-    for(const c of legacyGoldens)expect(replay(c.state as ReturnType<typeof initial>,c.ticks,c.inputs)).toEqual(c.expected);
+    for(const c of [...legacyGoldens,...readyGoldens])expect(replay(c.state as ReturnType<typeof initial>,c.ticks,c.inputs)).toEqual(c.expected);
     const cases=[0,1,42,2950641116,4294967295].flatMap(seed=>[VERSION,HONEY_VERSION].map(version=>({seed,version})));
     const script='import json,sys; from backend.arcade_rules import course; x=json.load(sys.stdin); print(json.dumps([[course(c["seed"],i,c["version"]) for i in range(1000)] for c in x]))';
     const server=spawnSync('python',['-c',script],{cwd:'..',input:JSON.stringify(cases),encoding:'utf8'});

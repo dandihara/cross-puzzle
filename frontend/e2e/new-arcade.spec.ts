@@ -97,8 +97,8 @@ test('new arcade honey keyboard has bear items, exactly fifteen automatic stairs
   const row=await start(page,'honey');let direction=1;
   for(let n=0;n<75;n++){
     const needed=(course as (seed:number,n:number,version?:string)=>number)(row.state.seed,n,row.state.rules_version??'arcade-v1');
-    if(direction!==needed){await page.keyboard.press('ArrowLeft');await page.waitForTimeout(45);direction=needed;}
-    await page.keyboard.press('ArrowRight');await page.waitForTimeout(45);
+    if(direction!==needed){await page.keyboard.press('ArrowLeft');direction=needed;if(row.version!=='honey-v3')await page.keyboard.press('ArrowRight');}else await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(45);
     if(n===21){await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','22');await page.screenshot({path:`../.local/screens/honey-item-anchor-${browserName}.png`,fullPage:true});}
   }
   await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','90',{timeout:5000});
@@ -115,8 +115,8 @@ test('new arcade honey touch controls at 320 and 390 have no overflow',async({pa
   await enter(page,'honey',true);const row=await start(page,'honey');let direction=1;
   for(let i=0;i<4;i++){
     const needed=(course as (seed:number,n:number,version?:string)=>number)(row.state.seed,i,row.state.rules_version??'arcade-v1');
-    if(direction!==needed){await page.getByRole('button',{name:'방향 전환',exact:true}).tap();await page.waitForTimeout(65);direction=needed;}
-    await page.getByRole('button',{name:'오르기',exact:true}).tap();await page.waitForTimeout(65);
+    if(direction!==needed){await page.getByRole('button',{name:'방향 전환',exact:true}).tap();direction=needed;if(row.version!=='honey-v3')await page.getByRole('button',{name:'오르기',exact:true}).tap();}else await page.getByRole('button',{name:'오르기',exact:true}).tap();
+    await page.waitForTimeout(65);
   }
   await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','4');
   for(const width of [320,390]){

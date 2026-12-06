@@ -29,7 +29,7 @@ def test_new_courses_bounded_varied_and_playable():
         assert max(len(list(g)) for _,g in groupby(course))<=4
         assert len(set(tuple(course[i:i+8]) for i in range(3,995,8)))>=8
         assert all(sum(course[i:i+8])==0 for i in range(3,995,8))
-        state=r.initial('honey',seed)
+        state=r.initial('honey',seed,r.HONEY_VERSION)
         for tick in range(3000):
             mask=0 if tick%2 or state['boost'] else 32|(64 if state['direction']!=r.course(seed,state['steps']) else 0)
             r.step(state,mask)

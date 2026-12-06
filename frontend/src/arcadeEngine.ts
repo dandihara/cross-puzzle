@@ -4,7 +4,9 @@ export type InputMode = 'keyboard' | 'touch';
 export type State = { game: Kind; seed: number; rng: number; tick: number; score: number; over: boolean; won: boolean; mask: number; target: number; previous: number; event: string; event_tick: number; stage: number; [key: string]: any };
 export const VERSION = 'arcade-v1';
 export const HONEY_VERSION = 'honey-v2';
-export function currentVersion(game: Kind) { return game==='honey'?HONEY_VERSION:VERSION; }
+export const HONEY_TUNED_VERSION = 'honey-v3';
+export const BRICKS_VERSION = 'bricks-v2';
+export function currentVersion(game: Kind) { return game==='honey'?HONEY_TUNED_VERSION:game==='bricks'?BRICKS_VERSION:VERSION; }
 const HONEY_PATTERNS=['10001110','10010110','10011010','10011100','10100110','10101010','10101100','10110010','10110100','11000110','11001010','11001100','11010010','11010100'];
 export const MAX_TICKS = 60000;
 const SHAPES = [[[0,1],[1,1],[2,1],[3,1]],[[1,0],[2,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[0,1],[1,1],[2,1]],[[2,0],[0,1],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
@@ -13,7 +15,7 @@ function random(s: State,n: number) { s.rng=(s.rng*1664525+1013904223)%429496729
 function event(s: State,name: string) { s.event=name;s.event_tick=s.tick; }
 export function course(seed: number,n: number,version: string=HONEY_VERSION) {
  if(version===VERSION)return n<5?1:((seed+Math.floor(n/5)*1103515245)%4294967296)%7<4?1:-1;
- if(version!==HONEY_VERSION)throw new Error('Unsupported honey rules');
+ if(version!==HONEY_VERSION&&version!==HONEY_TUNED_VERSION)throw new Error('Unsupported honey rules');
  if(n<3)return 1;
  const block=Math.floor((n-3)/8),offset=(n-3)%8;
  let mixed=(seed^Math.imul(block+1,0x9e3779b9))>>>0;
@@ -44,11 +46,11 @@ function stage(s: State) {
  s.balls=[];s.items=[];s.launched=false;s.width=170;s.effect_until=0;
 }
 export function initial(game: Kind,seed: number,version: string=currentVersion(game)): State {
- if(version!==VERSION&&!(game==='honey'&&version===HONEY_VERSION))throw new Error('Unsupported game rules');
+ if(version!==VERSION&&!(game==='honey'&&[HONEY_VERSION,HONEY_TUNED_VERSION].includes(version))&&!(game==='bricks'&&version===BRICKS_VERSION))throw new Error('Unsupported game rules');
  const s: State={game,seed,rng:seed,tick:0,score:0,over:false,won:false,mask:0,target:500,previous:0,event:'',event_tick:-100,stage:1};
- if(game==='honey'){Object.assign(s,{steps:0,direction:1,fuel:30000,boost:0,boost_at:0,honey:0});if(version===HONEY_VERSION)s.rules_version=version;}
+ if(game==='honey'){Object.assign(s,{steps:0,direction:1,fuel:30000,boost:0,boost_at:0,honey:0});if(version!==VERSION)s.rules_version=version;}
  else if(game==='blocks'){Object.assign(s,{board:Array(180).fill(0),bag:[],lines:0});spawn(s);}
- else {Object.assign(s,{paddle:500,width:170,lives:3,effect_until:0});stage(s);}
+ else {Object.assign(s,{paddle:500,width:170,lives:3,effect_until:0});stage(s);if(version!==VERSION)s.rules_version=version;}
  return s;
 }
 export function nextPiece(s: State): {piece: number[][];color:number} {
@@ -62,10 +64,10 @@ function climb(s: State) {
 }
 function honeyTick(s: State,pressed: number) {
  if(s.boost){if(s.tick>=s.boost_at){s.direction=course(s.seed,s.steps,s.rules_version??VERSION);climb(s);s.boost--;s.boost_at=s.tick+4;}return;}
- s.fuel=Math.max(0,s.fuel-(s.rules_version===HONEY_VERSION?60:20)-Math.min(5,Math.floor(s.steps/200)));
+ s.fuel=Math.max(0,s.fuel-(s.rules_version===HONEY_TUNED_VERSION?90:s.rules_version===HONEY_VERSION?60:20)-Math.min(5,Math.floor(s.steps/200)));
  if(!s.fuel){s.over=true;event(s,'fall');return;}
  if(pressed&64)s.direction*=-1;
- if(pressed&32)climb(s);
+ if((pressed&32)||(s.rules_version===HONEY_TUNED_VERSION&&(pressed&64)))climb(s);
 }
 function blocksTick(s: State,mask: number,pressed: number) {
  if((mask&3)&&((pressed&3)||s.tick%5===0)){const x=s.px+(mask&2?1:-1);if(fits(s,s.piece,x,s.py))s.px=x;}
@@ -87,6 +89,8 @@ function bricksTick(s: State,mask: number,pressed: number) {
  if(s.effect_until&&s.tick>=s.effect_until){s.width=170;s.effect_until=0;}
  if(!s.launched){if(pressed&128){s.launched=true;s.balls=[[s.paddle,1215,4,-10]];}return;}
  for(const b of s.balls){
+ // Keep each collision step at legacy size while doubling travel per tick.
+ for(let sub=0;sub<(s.rules_version===BRICKS_VERSION?2:1);sub++){
   const oldX=b[0],oldY=b[1];b[0]+=b[2];b[1]+=b[3];
   if(b[0]<14||b[0]>986){b[0]=Math.max(14,Math.min(986,b[0]));b[2]*=-1;}
   if(b[1]<35){b[1]=35;b[3]=Math.abs(b[3]);}
@@ -97,6 +101,8 @@ function bricksTick(s: State,mask: number,pressed: number) {
    brick[2]--;if(Math.abs(oldY-brick[1])>=30){b[3]*=-1;b[1]=oldY<brick[1]?brick[1]-31:brick[1]+31;}else{b[2]*=-1;b[0]=oldX<brick[0]?brick[0]-53:brick[0]+53;}s.score+=10;event(s,'pop');
    if(!brick[2]&&[7,17].includes(brick[3]%20)){let kind=brick[3]%20===7?'multi':'wide';if(s.stage>=4&&brick[3]===17)kind='small';s.items.push([brick[0],brick[1],kind]);}break;
   }}
+  if(s.rules_version===BRICKS_VERSION){if(b[0]<14){b[0]=14;b[2]=Math.abs(b[2]);}else if(b[0]>986){b[0]=986;b[2]=-Math.abs(b[2]);}}
+ }
  }
  s.balls=s.balls.filter((b: number[])=>b[1]<1370);
  for(const item of s.items){item[1]+=7;if(item[1]>=1220&&item[1]<=1270&&Math.abs(item[0]-s.paddle)<=Math.floor(s.width/2)+15){power(s,item[2]);item[1]=1500;}}

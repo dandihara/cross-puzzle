@@ -1253,7 +1253,9 @@
                 {
                   "enum": [
                     "arcade-v1",
-                    "honey-v2"
+                    "honey-v2",
+                    "honey-v3",
+                    "bricks-v2"
                   ],
                   "type": "string"
                 },
@@ -1598,7 +1600,9 @@
                 "type": "string",
                 "enum": [
                   "arcade-v1",
-                  "honey-v2"
+                  "honey-v2",
+                  "honey-v3",
+                  "bricks-v2"
                 ]
               },
               {
