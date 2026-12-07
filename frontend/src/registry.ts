@@ -1,5 +1,14 @@
 /** Shared identity and cosmetics remain outside the game modules. */
 export const GAMES = [
+  { id: 'honey', title: '꿀따러가세', english: 'HONEY TRAIL', status: 'playable',
+    playerMode: 'single', minPlayers: 1, maxPlayers: 1, transport: 'http', mascot: 'tiger',
+    load: () => import('./HoneyGame') },
+  { id: 'blocks', title: '블록팡', english: 'BLOCK POP', status: 'playable',
+    playerMode: 'single', minPlayers: 1, maxPlayers: 1, transport: 'http', mascot: 'tiger',
+    load: () => import('./BlocksGame') },
+  { id: 'bricks', title: '통통브릭', english: 'BOUNCE BRICKS', status: 'playable',
+    playerMode: 'single', minPlayers: 1, maxPlayers: 1, transport: 'http', mascot: 'tiger',
+    load: () => import('./BricksGame') },
   { id: 'crossword', title: '낱말 퍼즐', english: 'DAILY CROSSWORD', status: 'playable',
     playerMode: 'single', minPlayers: 1, maxPlayers: 1, transport: 'http',
     mascot: 'tiger',

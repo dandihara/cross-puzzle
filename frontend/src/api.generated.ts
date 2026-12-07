@@ -398,6 +398,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/arcade/{game}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_arcade__game__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arcade/{game}/leaders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leaders */
+        get: operations["leaders_api_arcade__game__leaders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arcade/{game}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_arcade__game__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arcade/{game}/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_arcade__game__runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arcade/{game}/runs/{run_id}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chunk */
+        post: operations["chunk_api_arcade__game__runs__run_id__chunks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -422,6 +507,46 @@ export interface components {
             guess: string;
             /** Cell */
             cell?: number | null;
+        };
+        /** ArcadeChunk */
+        ArcadeChunk: {
+            /** Sequence */
+            sequence: number;
+            /** Ticks */
+            ticks: number;
+            /** Inputs */
+            inputs?: [
+                number,
+                number,
+                number
+            ][];
+            /**
+             * Finish
+             * @default false
+             */
+            finish: boolean;
+        };
+        /** ArcadeStart */
+        ArcadeStart: {
+            /** Request Id */
+            request_id: string;
+            /**
+             * Input Mode
+             * @enum {string}
+             */
+            input_mode: "keyboard" | "touch";
+            /**
+             * Ranked
+             * @default false
+             */
+            ranked: boolean;
+            /**
+             * Stage
+             * @default 1
+             */
+            stage: number;
+            /** Rules Version */
+            rules_version?: ("arcade-v1" | "honey-v2" | "honey-v3" | "honey-v4" | "bricks-v2") | null;
         };
         /** BoardAction */
         BoardAction: {
@@ -2015,6 +2140,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoomView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_arcade__game__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "honey" | "blocks" | "bricks";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leaders_api_arcade__game__leaders_get: {
+        parameters: {
+            query?: {
+                input_mode?: "keyboard" | "touch";
+                rules_version?: ("arcade-v1" | "honey-v2" | "honey-v3" | "honey-v4" | "bricks-v2") | null;
+            };
+            header?: never;
+            path: {
+                game: "honey" | "blocks" | "bricks";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_arcade__game__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "honey" | "blocks" | "bricks";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArcadeStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_arcade__game__runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "honey" | "blocks" | "bricks";
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chunk_api_arcade__game__runs__run_id__chunks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: "honey" | "blocks" | "bricks";
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArcadeChunk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

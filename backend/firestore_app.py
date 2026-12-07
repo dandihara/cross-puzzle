@@ -1,5 +1,6 @@
 """The same game contract with durable Firestore storage for Vercel and future apps."""
 import os
+import re
 import secrets
 import time
 import uuid
@@ -28,9 +29,21 @@ from backend.web import install_policy
 COOKIE, SESSION_TTL = 'natmal_session', 365*86400
 
 
+def configured_origin(origin=None):
+    explicit = origin or os.getenv('APP_ORIGIN', '')
+    if explicit:
+        return explicit.rstrip('/')
+    if os.getenv('VERCEL_ENV') == 'preview':
+        host = os.getenv('VERCEL_URL', '')
+        if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app', host):
+            raise RuntimeError('Preview requires APP_ORIGIN or a single valid VERCEL_URL hostname.')
+        return 'https://' + host
+    raise RuntimeError('APP_ORIGIN must be the exact public HTTPS origin.')
+
+
 def create_app(store=None, origin=None):
     app = FastAPI(title='PLAYPOP API', version='0.1.0', docs_url=None, redoc_url=None)
-    app.state.origin = (origin or os.getenv('APP_ORIGIN', '')).rstrip('/')
+    app.state.origin = configured_origin(origin)
     if not app.state.origin:
         raise RuntimeError('APP_ORIGIN must be the exact public HTTPS origin.')
     app.state.clock = time.time
@@ -245,6 +258,9 @@ def create_app(store=None, origin=None):
     from backend.board_rooms import register_room_routes
     register_room_routes(app, stage_transaction, authenticated_rate,
                          lambda request: store.run(lambda work: profile(*who(work, request))))
+    from backend.arcade_api import register_arcade_routes
+    register_arcade_routes(app, stage_transaction, authenticated_rate,
+                           lambda request: store.run(lambda work: profile(*who(work, request))))
     dist = Path(__file__).resolve().parents[1]/'frontend/dist'
     if dist.exists():
         for folder in ('assets','audio','fonts'):
