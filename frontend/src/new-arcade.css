@@ -5,8 +5,9 @@
 
 /* Keep the drag target separate from the launch button, including short viewports. */
 .new-bricks .new-touch{min-height:68px}
-.new-bricks .new-paddle-zone{right:88px}
-.new-bricks .new-touch .new-launch{left:auto;right:12px}
+.new-bricks .new-paddle-zone{right:0}
+/* The bar can reach either edge; reserve space vertically instead of excluding its right end. */
+.new-bricks .new-touch .new-launch{left:auto;right:12px;bottom:calc(100% + 12px)}
 
 /* A vertical board and two rows of controls cannot share a short portrait column. */
 @media (orientation:landscape) and (min-width:480px) and (max-height:450px){

@@ -1,3 +1,4 @@
+import type {Page} from '@playwright/test';
 import { test, expect } from './fixtures';
 import { course, currentVersion } from '../src/arcadeEngine';
 
@@ -216,7 +217,7 @@ test('new arcade bricks paddle target stays at least 44px and separate from laun
     const r=(await slider.boundingBox())!,launch=(await page.getByRole('button',{name:'발사',exact:true}).boundingBox())!;
     await test.info().attach('touch-geometry-'+viewport.width,{body:JSON.stringify({viewport,slider:r,launch}),contentType:'application/json'});
     expect(r.height).toBeGreaterThanOrEqual(44);expect(r.width).toBeGreaterThanOrEqual(44);
-    expect(r.x+r.width+12).toBeLessThanOrEqual(launch.x+1);
+    expect(launch.y+launch.height+12).toBeLessThanOrEqual(r.y+1);
     expect(r.y).toBeGreaterThanOrEqual(0);expect(r.y+r.height).toBeLessThanOrEqual(viewport.height);
     const point=await paddlePoint(page,.3);await page.touchscreen.tap(point.x,point.y);
     await expect(slider).toHaveAttribute('aria-valuenow',/^(2\d\d|3\d\d)$/);
@@ -307,4 +308,82 @@ test('new arcade recovery can stop local checking without deleting a saved recor
   const saved=await page.request.get('/api/arcade/honey/runs/'+row.id).then(r=>r.json());
   expect(saved.ended).toBe(true);
   expect(saved.state.score).toBe(10);
+});
+
+
+test.describe('new arcade touch regrab',()=>{
+ test.use({hasTouch:true,isMobile:true});
+
+async function enter(page:Page,game:string){
+ await page.goto('/');await page.locator('.cabinet-'+game+' button').click();
+ await page.getByRole('button',{name:'모바일 터치',exact:true}).click();
+ const response=page.waitForResponse(r=>r.url().endsWith('/'+game+'/runs')&&r.request().method()==='POST');
+ await page.getByRole('button',{name:'게임 시작',exact:true}).click();return (await response).json();
+}
+async function point(page:Page,world:number){
+ const r=(await page.locator('.new-canvas').boundingBox())!,s=Math.min(r.width/600,r.height/840);
+ return {x:r.x+(r.width-600*s)/2+(10+580*world/1000)*s,y:r.y+(r.height-840*s)/2+(12+1266*814/1400)*s};
+}
+async function finger(page:Page,browser:string){
+ const cdp=browser==='chromium'?await page.context().newCDPSession(page):null;
+ return {
+  down:async(p:{x:number;y:number})=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...p,id:0}]});else{await page.mouse.move(p.x,p.y);await page.mouse.down();}},
+  move:async(p:{x:number;y:number})=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...p,id:0}]});else await page.mouse.move(p.x,p.y,{steps:3});},
+  up:async()=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.mouse.up();},
+  cancel:async(selector='.new-paddle-zone')=>{if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});else{await page.evaluate(selector=>{const el=document.querySelector(selector)!;el.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:1,pointerType:'mouse'}));if(el.hasPointerCapture(1))el.releasePointerCapture(1);},selector);await page.mouse.up();}},
+  close:async()=>{await cdp?.detach();}
+ };
+}
+for(const viewport of [{width:390,height:844},{width:568,height:320}])test('paddle regrab after release and cancellation '+viewport.width,async({page,browserName})=>{
+ await page.setViewportSize(viewport);const row=await enter(page,'bricks');
+ await page.evaluate(()=>{(window as any).__pointerLog=[];for(const type of ['pointerdown','pointerup','pointercancel','gotpointercapture','lostpointercapture'])window.addEventListener(type,e=>{const p=e as PointerEvent;(window as any).__pointerLog.push({type,pointerType:p.pointerType,id:p.pointerId,target:(p.target as Element).className});});});
+ const slider=page.getByRole('slider',{name:'패들 이동'}),launch=page.getByRole('button',{name:'발사',exact:true}),f=await finger(page,browserName);
+ const canvas=(await page.locator('.new-canvas').boundingBox())!,scale=Math.min(canvas.width/600,canvas.height/840);
+ // WebKit rounds native mouse coordinates to CSS pixels; allow at most one pixel.
+ const tolerance=Math.ceil(1000/(580*scale))+1;
+ const reached=async(to:number)=>{await expect.poll(async()=>Math.abs(Number(await slider.getAttribute('aria-valuenow'))-to)).toBeLessThanOrEqual(tolerance);};
+ const move=async(from:number,to:number)=>{await f.down(await point(page,from));await f.move(await point(page,to));await reached(to);await f.up();};
+ try{
+  await move(500,915);
+  const p=await point(page,915);
+  const hit=await page.evaluate(p=>{const target=document.elementFromPoint(p.x,p.y);return {target:target?.outerHTML.slice(0,220),slider:!!target?.closest('.new-paddle-zone')};},p);
+  await test.info().attach('right-hit',{body:JSON.stringify({viewport,point:p,hit,slider:await slider.boundingBox(),launch:await launch.boundingBox()}),contentType:'application/json'});
+  await page.screenshot({path:test.info().outputPath('right-before-regrab.png')});
+  await move(915,650);
+  expect(hit.slider).toBe(true);
+  await expect(launch).toBeVisible();
+  // Native touch tap at the displayed bar must also reach the slider, never launch.
+  const tap=await point(page,650);await page.touchscreen.tap(tap.x,tap.y);await expect(launch).toBeVisible();
+  await f.down(await point(page,650));await f.move(await point(page,915));await reached(915);
+  const pointer=await page.evaluate(()=>(window as any).__pointerLog.filter((e:any)=>e.type==='gotpointercapture').at(-1).id);
+  expect(await slider.evaluate((el,id)=>el.hasPointerCapture(id),pointer)).toBe(true);
+  await f.cancel();
+  await expect.poll(()=>slider.evaluate((el,id)=>el.hasPointerCapture(id),pointer)).toBe(false);
+  await move(915,500);await expect(launch).toBeVisible();
+  await launch.tap();await expect(launch).toHaveCount(0);
+  await move(500,915);await move(915,650);
+  await page.screenshot({path:test.info().outputPath('after-regrab.png')});
+  await page.getByRole('button',{name:'게임 메뉴',exact:true}).click();await page.getByRole('button',{name:'기록 저장',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'이번 기록'})).toBeVisible();
+  const saved=await page.request.get('/api/arcade/bricks/runs/'+row.id).then(r=>r.json());expect(saved.ended).toBe(true);
+ }finally{await f.up().catch(()=>{});await f.close();await test.info().attach('pointer-log',{body:JSON.stringify(await page.evaluate(()=>(window as any).__pointerLog)),contentType:'application/json'});}
+});
+
+for(const viewport of [{width:390,height:844},{width:568,height:320}])test('blocks buttons release cancel and press again '+viewport.width,async({page,browserName})=>{
+ await page.setViewportSize(viewport);const row=await enter(page,'blocks'),inputs:number[][]=[];
+ page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/chunks'))inputs.push(...r.postDataJSON().inputs);});
+ const f=await finger(page,browserName);
+ const center=async(name:string)=>{const r=(await page.getByRole('button',{name,exact:true}).boundingBox())!;return {x:r.x+r.width/2,y:r.y+r.height/2};};
+ try{
+  await f.down(await center('왼쪽 이동'));await page.waitForTimeout(130);await f.up();await page.waitForTimeout(80);
+  await f.down(await center('오른쪽 이동'));await page.waitForTimeout(50);await f.cancel('[aria-label="오른쪽 이동"]');await page.waitForTimeout(80);
+  await page.getByRole('button',{name:'오른쪽 이동',exact:true}).tap();await page.waitForTimeout(80);
+  await page.getByRole('button',{name:'낙하',exact:true}).tap();await page.waitForTimeout(100);
+  await page.getByRole('button',{name:'게임 메뉴',exact:true}).click();await page.getByRole('button',{name:'기록 저장',exact:true}).click();await expect(page.getByRole('dialog',{name:'이번 기록'})).toBeVisible();
+  const movement=inputs.map(row=>row[1]&3).filter((value,i,values)=>i===0||value!==values[i-1]);
+  expect(movement.slice(0,6)).toEqual([1,0,2,0,2,0]);
+  const saved=await page.request.get('/api/arcade/blocks/runs/'+row.id).then(r=>r.json());expect(saved.ended).toBe(true);expect(saved.state.board.filter(Boolean)).toHaveLength(4);
+  await test.info().attach('direction-inputs',{body:JSON.stringify(inputs),contentType:'application/json'});
+ }finally{await f.up().catch(()=>{});await f.close();}
+});
 });
