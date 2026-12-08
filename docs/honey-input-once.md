@@ -37,3 +37,12 @@ Honey에만 버튼별 pointer 처리 표식을 두고 후속 click을 중복 입
 후속 증거: `/private/tmp/playpop-feedback-49rri40z/before`(capture loss 2실패, blur-only 2통과), `/private/tmp/playpop-feedback-49rri40z/after`(입력 그룹 전체). 규칙/API/저장계약은 계속 무변경이며, 새 개발 합의 전 정식 QA 인계는 보류한다.
 
 최종 제품 빌드 통과. 종료 보완 후 입력 그룹은 Chrome/WebKit 합계13통과·WebKit멀티터치1skip(최종증거 `/private/tmp/playpop-feedback-8titz3q8/final`). 중간 보완의 WebKit 실패 trace도 49rri40z/after, h8i4knnr/final 및 end-final에 별도 보존하며 최종 통과로 지우지 않는다.
+
+
+## CI 발급 제한과 실행 DB 분리
+
+QA 후 a33593a의 원격 Firestore/Mobile WebKit은 기존20건 통과 뒤 신규7건의 fixture POST /api/devices가429로 막혔다. 제품 단언 이전 실패이며 원실패를 보존한다. 운영 발급20/3600 제한, fixture 및 게임 제품 코드는 변경하지 않는다.
+
+CI만 기존 new-arcade20건(`--grep-invert "new arcade honey input"`)은8887, 새입력7건(`--grep "new arcade honey input"`)은8886으로 분리한다. SQLite는 전용파일, Firestore는 기존 serve_catalog 별도프로세스의 cross_puzzle_test_browser_UUID namespace로 격리한다. 두서버 readiness도 확인한다. emulator는 기존127.0.0.1:8088/demo-cross-puzzle 경계와 AnonymousCredentials 경로를 유지한다. BE가 사전 설계에 동의했다.
+
+Chrome/WebKit 모두 수집 전수27=기존20+신규7, 교집합0 및 합집합동일을 실제 Playwright --list로 확인했다. 검사를 삭제하거나 retry/제한완화/대기시간으로 회피하지 않는다. 원격 CI 최종상태는 이 후속커밋 exact SHA에 연결된 Actions 결과를 확인해야 하며, 수집검사를 실행성공으로 간주하지 않는다.
