@@ -460,4 +460,18 @@ test('honey overlapping native touch contacts each enqueue once',async({page,bro
   await save(page,row,2);
  }finally{await cdp.detach();}
 });
+for(const ending of ['blur','capture loss'] as const)test('honey independent assistive click after pointer '+ending,async({page})=>{
+ const row=await enter(page),button=page.getByRole('button',{name:'오르기',exact:true}),r=(await button.boundingBox())!;
+ await page.evaluate(()=>{(window as any).__gesture=[];for(const type of ['pointerdown','pointerup','lostpointercapture','click'])window.addEventListener(type,e=>{const p=e as PointerEvent;(window as any).__gesture.push({type,id:p.pointerId,buttons:p.buttons,x:p.clientX,y:p.clientY,target:(p.target as Element).getAttribute('aria-label'),time:performance.now()});},true);});
+ await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();
+ await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');
+ const id=await page.evaluate(()=>(window as any).__gesture.find((e:any)=>e.type==='pointerdown').id);
+ if(ending==='blur')await button.evaluate((el,id)=>{window.dispatchEvent(new Event('blur'));el.releasePointerCapture(id);},id);
+ else await button.evaluate((el,id)=>el.releasePointerCapture(id),id);
+ await page.mouse.move(0,0);await page.mouse.up();
+ await button.dispatchEvent('click',{detail:0});
+ await test.info().attach('gesture-ending',{body:JSON.stringify(await page.evaluate(()=>(window as any).__gesture)),contentType:'application/json'});
+ await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','2');await save(page,row,2);
+});
+
 });
