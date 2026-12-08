@@ -46,6 +46,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  const canvas=useRef<HTMLCanvasElement>(null),helpDialog=useRef<HTMLDialogElement>(null),result=useRef<HTMLDialogElement>(null),exit=useRef<HTMLDialogElement>(null);
  const phaseRef=useRef('intro'),sim=useRef<State>(initial(kind,1)),run=useRef<Run|null>(null),log=useRef<number[][]>([]);
  const art=useRef<Record<string,HTMLImageElement>>({}),held=useRef(0),pulses=useRef<number[]>([]),target=useRef(500),pending=useRef<Pending|null>(null);
+ const honeyPointerClicks=useRef(new WeakSet<EventTarget>());
  const sending=useRef(false),finishing=useRef(false),alive=useRef(true),lastEffect=useRef(-1),createId=useRef<string|null>(null);
  const base='/arcade/'+kind,cache='playpop:arcade-pending:'+owner+':'+kind;
  // Old engine bundles have no selector and retain the original API payload.
@@ -182,9 +183,11 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
   return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',stopHeld);document.removeEventListener('visibilitychange',visibility);};
  },[loaded,owner,inputMode]);
  function touch(bit: number,hold=false){
-  return {onPointerDown:(e: PointerEvent)=>{if(phaseRef.current!=='playing')return;e.preventDefault();(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);if(hold)held.current|=bit;pulses.current.push(bit);},
-   onPointerUp:()=>{held.current&=~bit;},onPointerCancel:()=>{held.current&=~bit;},onLostPointerCapture:()=>{held.current&=~bit;},
-   onClick:(e: MouseEvent)=>{if(e.detail===0&&phaseRef.current==='playing')pulses.current.push(bit);}};
+  return {onPointerDown:(e: PointerEvent)=>{if(phaseRef.current!=='playing')return;e.preventDefault();if(kind==='honey')honeyPointerClicks.current.add(e.currentTarget!);(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);if(hold)held.current|=bit;pulses.current.push(bit);},
+   onPointerUp:()=>{held.current&=~bit;},onPointerCancel:(e: PointerEvent)=>{held.current&=~bit;if(kind==='honey')honeyPointerClicks.current.delete(e.currentTarget!);},onLostPointerCapture:()=>{held.current&=~bit;},
+   // A pointer gesture already queued its pulse on down, even if its click has detail 0.
+   onKeyDown:(e: KeyboardEvent)=>{if(kind==='honey'&&(e.key==='Enter'||e.key===' '))honeyPointerClicks.current.delete(e.currentTarget!);},
+   onClick:(e: MouseEvent)=>{const pointer=kind==='honey'&&(honeyPointerClicks.current.delete(e.currentTarget!)||Boolean((e as PointerEvent).pointerType));if(!pointer&&e.detail===0&&phaseRef.current==='playing')pulses.current.push(bit);}};
  }
  const busy=['starting','saving'].includes(phase),intro=phase==='intro'||phase==='starting';
  const upcoming=kind==='blocks'?nextPiece(snapshot):null;
