@@ -52,8 +52,9 @@ jobs:
           APP_ORIGIN=http://127.0.0.1:8894 NATMAL_DB=.local/ci-entry.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8894 > /tmp/playpop-entry-api.log 2>&1 &
           APP_ORIGIN=http://127.0.0.1:8889 NATMAL_DB=.local/ci-online.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8889 > /tmp/playpop-online-api.log 2>&1 &
           APP_ORIGIN=http://127.0.0.1:8887 NATMAL_DB=.local/ci-new-arcade.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8887 > /tmp/playpop-new-arcade.log 2>&1 &
+          APP_ORIGIN=http://127.0.0.1:8886 NATMAL_DB=.local/ci-honey-input.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8886 > /tmp/playpop-honey-input.log 2>&1 &
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8891/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8892/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8893/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8894/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8889/api/games/crossword/today; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8891/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8892/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8893/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8894/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8889/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8887/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8886/api/games/crossword/today; then exit 0; fi
             sleep 1
           done
           cat /tmp/hanpan-api.log
@@ -76,9 +77,14 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8889
         working-directory: frontend
-      - run: npx playwright test e2e/new-arcade.spec.ts
+      - run: npx playwright test e2e/new-arcade.spec.ts --grep-invert "new arcade honey input"
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8887
+        working-directory: frontend
+      - name: Honey input gestures on a separate database
+        run: npx playwright test e2e/new-arcade.spec.ts --grep "new arcade honey input"
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8886
         working-directory: frontend
   firestore:
     runs-on: ubuntu-latest
@@ -128,8 +134,9 @@ jobs:
           QA_PORT=8895 python -m backend.tests.serve_catalog > /tmp/catalog-entry-api.log 2>&1 &
           QA_PORT=8889 python -m backend.tests.serve_catalog > /tmp/catalog-online-api.log 2>&1 &
           QA_PORT=8887 python -m backend.tests.serve_catalog > /tmp/catalog-new-arcade-api.log 2>&1 &
+          QA_PORT=8886 python -m backend.tests.serve_catalog > /tmp/catalog-honey-input-api.log 2>&1 &
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8896/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8897/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8898/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8895/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8889/api/games/crossword/today; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8896/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8897/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8898/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8895/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8889/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8887/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8886/api/games/crossword/today; then exit 0; fi
             sleep 1
           done
           cat /tmp/catalog-api.log
@@ -164,5 +171,10 @@ jobs:
       - name: New games, input replay and leaderboard on Firestore
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8887
-        run: npx playwright test e2e/new-arcade.spec.ts
+        run: npx playwright test e2e/new-arcade.spec.ts --grep-invert "new arcade honey input"
+        working-directory: frontend
+      - name: Honey input gestures on a separate emulator namespace
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8886
+        run: npx playwright test e2e/new-arcade.spec.ts --grep "new arcade honey input"
         working-directory: frontend

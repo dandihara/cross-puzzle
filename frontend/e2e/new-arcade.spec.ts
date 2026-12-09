@@ -387,3 +387,91 @@ for(const viewport of [{width:390,height:844},{width:568,height:320}])test('bloc
  }finally{await f.up().catch(()=>{});await f.close();}
 });
 });
+
+
+test.describe('new arcade honey input',()=>{
+ test.use({hasTouch:true});
+async function enter(page:Page){
+ await page.goto('/');await page.locator('.cabinet-honey button').click();
+ await page.getByRole('button',{name:'모바일 터치',exact:true}).click();
+ const started=page.waitForResponse((r)=>r.url().endsWith('/honey/runs')&&r.request().method()==='POST');
+ await page.getByRole('button',{name:'게임 시작',exact:true}).click();return (await started).json();
+}
+async function save(page:Page,row:any,steps:number){
+ await page.getByRole('button',{name:'게임 메뉴',exact:true}).click();await page.getByRole('button',{name:'기록 저장',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'이번 기록'})).toBeVisible();
+ const saved=await page.request.get('/api/arcade/honey/runs/'+row.id).then(r=>r.json());
+ expect(saved.state.steps).toBe(steps);expect(saved.state.score).toBe(steps*10);expect(saved.version).toBe(row.version);
+}
+test('honey native rapid taps and held pointer match manual stairs',async({page})=>{
+ const row=await enter(page);let direction=1;
+ for(let n=0;n<12;n++){
+  const needed=course(row.state.seed,n,row.version),button=page.getByRole('button',{name:needed===direction?'오르기':'방향 전환',exact:true});
+  if(n===0){const r=(await button.boundingBox())!;await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.waitForTimeout(180);await page.mouse.up();}
+  else await button.tap();
+  direction=needed;await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps',String(n+1));
+ }
+ await save(page,row,12);
+});
+test('honey pointer follow-up zero-detail click is one gesture',async({page})=>{
+ const row=await enter(page);
+ await page.evaluate(()=>{(window as any).__events=[];for(const type of ['pointerdown','pointerup','click'])window.addEventListener(type,e=>{if(!(e.target as Element).closest('[aria-label="오르기"]'))return;if(type==='click')Object.defineProperty(e,'detail',{value:0});(window as any).__events.push({type,detail:(e as MouseEvent).detail,pointerType:(e as PointerEvent).pointerType});},true);});
+ await page.getByRole('button',{name:'오르기',exact:true}).tap();
+ await page.waitForTimeout(120);
+ await test.info().attach('events',{body:JSON.stringify(await page.evaluate(()=>(window as any).__events)),contentType:'application/json'});
+ await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');await save(page,row,1);
+});
+test('honey standalone assistive click and focused keyboard activation survive pointer',async({page})=>{
+ const row=await enter(page),button=page.getByRole('button',{name:'오르기',exact:true});
+ await button.tap();await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');
+ await button.dispatchEvent('click',{detail:0});await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','2');
+ const needed=course(row.state.seed,2,row.version),next=page.getByRole('button',{name:needed===1?'오르기':'방향 전환',exact:true});
+ await next.focus();await page.keyboard.press('Enter');await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','3');await save(page,row,3);
+});
+
+test('honey cancelled pointer can be grabbed again without losing assistive click',async({page,browserName})=>{
+ const row=await enter(page),button=page.getByRole('button',{name:'오르기',exact:true}),r=(await button.boundingBox())!,point={x:r.x+r.width/2,y:r.y+r.height/2};
+ if(browserName==='chromium'){
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:0}]});
+  await page.waitForTimeout(180);await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await cdp.detach();
+ }else{
+  await page.mouse.move(point.x,point.y);await page.mouse.down();await page.waitForTimeout(180);
+  await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');
+  await button.dispatchEvent('pointercancel',{pointerId:1,pointerType:'mouse'});await page.mouse.move(0,0);await page.mouse.up();
+ }
+ await button.dispatchEvent('click',{detail:0});await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','2');
+ const needed=course(row.state.seed,2,row.version);await page.getByRole('button',{name:needed===1?'오르기':'방향 전환',exact:true}).tap();
+ await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','3');await save(page,row,3);
+});
+
+test('honey overlapping native touch contacts each enqueue once',async({page,browserName})=>{
+ test.skip(browserName!=='chromium','WebKit public API has no multitouch contacts');
+ const row=await enter(page),r=(await page.getByRole('button',{name:'오르기',exact:true}).boundingBox())!;
+ await page.evaluate(()=>window.addEventListener('click',e=>{if((e.target as Element).closest('[aria-label="오르기"]'))Object.defineProperty(e,'detail',{value:0});},true));
+ const cdp=await page.context().newCDPSession(page),a={x:r.x+r.width/2-5,y:r.y+r.height/2,id:0},b={...a,x:a.x+10,id:1};
+ try{
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a,b]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[b]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.waitForTimeout(120);await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','2');
+  await save(page,row,2);
+ }finally{await cdp.detach();}
+});
+for(const ending of ['blur','capture loss'] as const)test('honey independent assistive click after pointer '+ending,async({page})=>{
+ const row=await enter(page),button=page.getByRole('button',{name:'오르기',exact:true}),r=(await button.boundingBox())!;
+ await page.evaluate(()=>{(window as any).__gesture=[];for(const type of ['pointerdown','pointerup','lostpointercapture','click'])window.addEventListener(type,e=>{const p=e as PointerEvent;(window as any).__gesture.push({type,id:p.pointerId,buttons:p.buttons,x:p.clientX,y:p.clientY,target:(p.target as Element).getAttribute('aria-label'),time:performance.now()});},true);});
+ await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();
+ await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','1');
+ const id=await page.evaluate(()=>(window as any).__gesture.find((e:any)=>e.type==='pointerdown').id);
+ if(ending==='blur')await button.evaluate((el,id)=>{window.dispatchEvent(new Event('blur'));el.releasePointerCapture(id);},id);
+ else await button.evaluate((el,id)=>el.releasePointerCapture(id),id);
+ await page.mouse.move(0,0);await page.mouse.up();
+ await button.dispatchEvent('click',{detail:0});
+ await test.info().attach('gesture-ending',{body:JSON.stringify(await page.evaluate(()=>(window as any).__gesture)),contentType:'application/json'});
+ await expect(page.locator('.new-arcade')).toHaveAttribute('data-steps','2');await save(page,row,2);
+});
+
+});

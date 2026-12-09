@@ -39,8 +39,9 @@ jobs:
         run: |
           APP_ORIGIN=http://127.0.0.1:8899 NATMAL_DB=.local/ci-mobile-webkit.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8899 > /tmp/playpop-mobile-webkit.log 2>&1 &
           APP_ORIGIN=http://127.0.0.1:8887 NATMAL_DB=.local/ci-mobile-new-arcade.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8887 > /tmp/playpop-mobile-new.log 2>&1 &
+          APP_ORIGIN=http://127.0.0.1:8886 NATMAL_DB=.local/ci-mobile-honey-input.sqlite3 python -m uvicorn backend.asgi:app --host 127.0.0.1 --port 8886 > /tmp/playpop-mobile-honey-input.log 2>&1 &
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8899/api/games/crossword/today; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:8899/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8887/api/games/crossword/today && curl --fail --silent http://127.0.0.1:8886/api/games/crossword/today; then exit 0; fi
             sleep 1
           done
           cat /tmp/playpop-mobile-webkit.log
@@ -54,7 +55,12 @@ jobs:
       - name: New games touch, keyboard and input recovery
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:8887
-        run: npx playwright test --config playwright.webkit.config.ts e2e/new-arcade.spec.ts
+        run: npx playwright test --config playwright.webkit.config.ts e2e/new-arcade.spec.ts --grep-invert "new arcade honey input"
+        working-directory: frontend
+      - name: Honey input gestures on a separate database
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8886
+        run: npx playwright test --config playwright.webkit.config.ts e2e/new-arcade.spec.ts --grep "new arcade honey input"
         working-directory: frontend
       - name: Save failed new-game browser evidence
         if: failure()

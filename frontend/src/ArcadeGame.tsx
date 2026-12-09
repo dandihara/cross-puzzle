@@ -46,13 +46,14 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
  const canvas=useRef<HTMLCanvasElement>(null),helpDialog=useRef<HTMLDialogElement>(null),result=useRef<HTMLDialogElement>(null),exit=useRef<HTMLDialogElement>(null);
  const phaseRef=useRef('intro'),sim=useRef<State>(initial(kind,1)),run=useRef<Run|null>(null),log=useRef<number[][]>([]);
  const art=useRef<Record<string,HTMLImageElement>>({}),held=useRef(0),pulses=useRef<number[]>([]),target=useRef(500),pending=useRef<Pending|null>(null);
+ const honeyPointerClicks=useRef(new WeakSet<EventTarget>()),honeyReleasedPointers=useRef(new Set<number>());
  const sending=useRef(false),finishing=useRef(false),alive=useRef(true),lastEffect=useRef(-1),createId=useRef<string|null>(null);
  const base='/arcade/'+kind,cache='playpop:arcade-pending:'+owner+':'+kind;
  // Old engine bundles have no selector and retain the original API payload.
  const versionSelector=Reflect.get(arcadeRules,'currentVersion') as ((game:Kind)=>string)|undefined;
  const rulesVersion=versionSelector?.(kind);
  useEffect(()=>{let live=true;void api<Profile>('/me').then(p=>{if(live)setOwner(p.device_id);}).catch(()=>setMessage('계정을 다시 연결해 주세요.'));return()=>{live=false;};},[]);
- function phaseTo(next: string){phaseRef.current=next;setPhaseState(next);if(next==='intro'){setLeaders({week:'',best:null,entries:[]});void refresh();}}
+ function phaseTo(next: string){honeyPointerClicks.current=new WeakSet();honeyReleasedPointers.current.clear();phaseRef.current=next;setPhaseState(next);if(next==='intro'){setLeaders({week:'',best:null,entries:[]});void refresh();}}
  async function refresh(reportError=false,version=rulesVersion,mode=inputMode) {
   const generation=++refreshGeneration.current;
   const latest=()=>alive.current&&generation===refreshGeneration.current;
@@ -167,7 +168,7 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
    raf=requestAnimationFrame(frame);
   };
   raf=requestAnimationFrame(frame);
-  const stopHeld=()=>{held.current=0;pulses.current=[];target.current=sim.current.paddle??500;};
+  const stopHeld=()=>{honeyPointerClicks.current=new WeakSet();honeyReleasedPointers.current.clear();held.current=0;pulses.current=[];target.current=sim.current.paddle??500;};
   const key=(e: KeyboardEvent,down: boolean)=>{
    if(phaseRef.current!=='playing'||run.current?.input_mode!=='keyboard'||document.querySelector('dialog[open]'))return;
    const bit=kind==='honey'?(e.key==='ArrowLeft'?64:e.key==='ArrowRight'?32:0):e.key==='ArrowLeft'?1:e.key==='ArrowRight'?2:
@@ -177,14 +178,18 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
    else if(down&&!e.repeat)pulses.current.push(bit);
   };
   const kd=(e: KeyboardEvent)=>key(e,true),ku=(e: KeyboardEvent)=>key(e,false);
+  const endOutside=(e: PointerEvent)=>{if(kind==='honey'&&!(e.target instanceof Element&&e.target.closest('.new-honey .new-touch button'))){honeyPointerClicks.current=new WeakSet();honeyReleasedPointers.current.clear();}};
   const visibility=()=>{stopHeld();if(document.hidden&&phaseRef.current==='playing'){if(run.current?.ranked)finish();else phaseTo('paused');}};
+  window.addEventListener('pointerup',endOutside,true);window.addEventListener('pointercancel',endOutside,true);
   window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',stopHeld);document.addEventListener('visibilitychange',visibility);
-  return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',stopHeld);document.removeEventListener('visibilitychange',visibility);};
+  return()=>{cancelAnimationFrame(raf);window.removeEventListener('pointerup',endOutside,true);window.removeEventListener('pointercancel',endOutside,true);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',stopHeld);document.removeEventListener('visibilitychange',visibility);};
  },[loaded,owner,inputMode]);
  function touch(bit: number,hold=false){
-  return {onPointerDown:(e: PointerEvent)=>{if(phaseRef.current!=='playing')return;e.preventDefault();(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);if(hold)held.current|=bit;pulses.current.push(bit);},
-   onPointerUp:()=>{held.current&=~bit;},onPointerCancel:()=>{held.current&=~bit;},onLostPointerCapture:()=>{held.current&=~bit;},
-   onClick:(e: MouseEvent)=>{if(e.detail===0&&phaseRef.current==='playing')pulses.current.push(bit);}};
+  return {onPointerDown:(e: PointerEvent)=>{if(phaseRef.current!=='playing')return;e.preventDefault();if(kind==='honey'){honeyReleasedPointers.current.delete(e.pointerId);honeyPointerClicks.current.add(e.currentTarget!);}(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);if(hold)held.current|=bit;pulses.current.push(bit);},
+   onPointerUp:(e: PointerEvent)=>{held.current&=~bit;if(kind==='honey'){if((e.currentTarget as HTMLElement).contains(document.elementFromPoint(e.clientX,e.clientY)))honeyReleasedPointers.current.add(e.pointerId);else honeyPointerClicks.current.delete(e.currentTarget!);}},onPointerCancel:(e: PointerEvent)=>{held.current&=~bit;if(kind==='honey'){honeyReleasedPointers.current.delete(e.pointerId);honeyPointerClicks.current.delete(e.currentTarget!);}},onLostPointerCapture:(e: PointerEvent)=>{held.current&=~bit;if(kind==='honey'&&!honeyReleasedPointers.current.delete(e.pointerId))honeyPointerClicks.current.delete(e.currentTarget!);},
+   // A pointer gesture already queued its pulse on down, even if its click has detail 0.
+   onKeyDown:(e: KeyboardEvent)=>{if(kind==='honey'&&(e.key==='Enter'||e.key===' '))honeyPointerClicks.current.delete(e.currentTarget!);},
+   onClick:(e: MouseEvent)=>{const pointer=kind==='honey'&&(honeyPointerClicks.current.delete(e.currentTarget!)||Boolean((e as PointerEvent).pointerType));if(!pointer&&e.detail===0&&phaseRef.current==='playing')pulses.current.push(bit);}};
  }
  const busy=['starting','saving'].includes(phase),intro=phase==='intro'||phase==='starting';
  const upcoming=kind==='blocks'?nextPiece(snapshot):null;
@@ -194,9 +199,9 @@ export default function ArcadeGame({kind,onBack}: {kind: Kind;onBack:()=>void}) 
   target.current=Math.max(0,Math.min(1000,Math.round((e.clientX-left)/(580*scale)*1000)));
  }
  function toggleHelp(open: boolean){
-  helpOpen.current=open;held.current=0;pulses.current=[];target.current=sim.current.paddle??500;setHelp(open);
+  helpOpen.current=open;honeyPointerClicks.current=new WeakSet();honeyReleasedPointers.current.clear();held.current=0;pulses.current=[];target.current=sim.current.paddle??500;setHelp(open);
  }
- function openMenu(){held.current=0;pulses.current=[];if(!run.current?.ranked)phaseTo('paused');setConfirm(true);}
+ function openMenu(){honeyPointerClicks.current=new WeakSet();honeyReleasedPointers.current.clear();held.current=0;pulses.current=[];if(!run.current?.ranked)phaseTo('paused');setConfirm(true);}
  return <main class={'new-arcade new-'+kind} data-game={kind} data-phase={phase} data-score={snapshot.score} data-steps={snapshot.steps??0}>
   <header class="new-header"><button class="chrome-button new-home" aria-label="게임 로비" onClick={()=>{if(['playing','paused','recover'].includes(phase))openMenu();else onBack();}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
    <h1>{TITLES[kind]}</h1>{phase==='playing'&&<button class="chrome-button new-menu" aria-label="게임 메뉴" onClick={openMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>}<button class="new-help" aria-label="게임 방법" onClick={()=>toggleHelp(true)}><img src="/assets/playpop-rules-icon-v1.png" alt=""/></button></header>
